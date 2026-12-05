@@ -72,6 +72,11 @@ def analyze(text: str, candidates: list[dict]) -> dict:
         points.append(_point(category, "unclear", text[span[0]:span[1]], span, scores,
                              f"'{term}' cannot be measured."))
 
+    # "login" cannot be confirmed when it is only part of an unclear "custom login".
+    unclear = [(p["category"], s) for p in points if p["status"] == "unclear" for s in p["spans"]]
+    points = [p for p in points if not (p["status"] == "confirmed" and any(
+        c == p["category"] and s[0] <= p["spans"][0][0] and p["spans"][0][1] <= s[1] for c, s in unclear))]
+
     covered = {p["category"] for p in points}
     points += [_point(c, "missing", note="The request never settles this.") for c in CATEGORIES if c not in covered]
     points = merge(points)

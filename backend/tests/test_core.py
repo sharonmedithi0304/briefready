@@ -89,3 +89,9 @@ def test_verify_endpoint():
     good = client.post("/api/verify", json={"text": BAKERY, "quote": "MODERN website"}).json()
     fake = client.post("/api/verify", json={"text": BAKERY, "quote": "online payments"}).json()
     assert good == {"found": True, "match": "modern website"} and fake == {"found": False, "match": None}
+
+
+def test_part_of_a_vague_phrase_is_not_confirmed():
+    result = analyze("We need a custom login for staff.", [{"category": "features", "quote": "login"}])
+    features = [p for p in result["points"] if p["category"] == "features"]
+    assert [(p["status"], p["quotes"]) for p in features] == [("unclear", ["custom login"])]

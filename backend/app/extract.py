@@ -1,5 +1,6 @@
 """Candidate extraction. Output is untrusted until engine.analyze verifies it."""
 import json
+import logging
 import os
 import re
 
@@ -29,6 +30,9 @@ SCHEMA = {
 }
 
 
+log = logging.getLogger("uvicorn.error")
+
+
 class ExtractionError(Exception):
     pass
 
@@ -54,6 +58,9 @@ async def gemini(text: str, key: str, client: httpx.AsyncClient | None = None) -
                     raise ValueError("not a list")
                 return data
             except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError) as error:
+                response = getattr(error, "response", None)
+                detail = f"HTTP {response.status_code}: {response.text[:400]}" if response is not None else repr(error)
+                log.warning("Gemini call failed (model %s): %s", model, detail.replace(key, "[key]"))
                 if attempt:
                     raise ExtractionError(type(error).__name__) from error
     finally:
