@@ -36,4 +36,4 @@ Risk = scope impact + unverifiability + pricing dependency (each 1â€“3): High â‰
 - Nothing is stored by this app. Gemini's data terms apply to submitted text.
 
 ## Disclosures
-Gemini API for extraction. Initial code base generated with Claude (AI assistance). Libraries: FastAPI, HTTPX, React, Vite.
+Gemini API for extraction. Initial code base generated with Claude (AI assistance). Libraries: FastAPI, HTTPX, React, Vite, Three.js, React Three Fiber. Fonts: Inter and Space Grotesk (Google Fonts).

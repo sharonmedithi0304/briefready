@@ -1,4 +1,6 @@
 import { useState } from "react";
+import Landing from "./Landing";
+import Stage from "./Stage";
 import { analyze, brief, checklist, Point, questions, resolved, Result, Status } from "./model";
 
 const SAMPLES = [
@@ -20,7 +22,7 @@ export default function App() {
 
   async function run() {
     setBusy(true); setError("");
-    try { setResult(await analyze(text)); setSource(text); setActive(""); }
+    try { setResult(await analyze(text)); setSource(text); setActive(""); scrollTo(0, 0); }
     catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
   }
@@ -30,98 +32,126 @@ export default function App() {
   };
 
   const points = result?.points ?? [];
-  const must = points.filter((p) => p.risk === "High");
-  const ready = must.length ? Math.round((100 * must.filter(resolved).length) / must.length) : 100;
+  const high = points.filter((p) => p.risk === "High");
+  const ready = high.length ? Math.round((100 * high.filter(resolved).length) / high.length) : 100;
   const output = result ? TABS[tab](points) : "";
+  const count = (status: Status) => points.filter((p) => (resolved(p) ? "confirmed" : p.status) === status).length;
 
   async function copy() {
     try { await navigator.clipboard.writeText(output); setCopied("Copied"); }
     catch { setCopied("Copy failed. Select the text manually."); }
   }
+  function focus(id: string) {
+    setActive(id);
+    document.getElementById(id)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
 
-  return (
-    <main>
-      <header>
-        <h1>BriefReady</h1>
-        <p>Know which unknowns will cost you money before you quote.</p>
-      </header>
-
-      <section className="panel">
-        <label htmlFor="request">Paste the client request</label>
-        <textarea id="request" rows={5} maxLength={5000} value={text} onChange={(e) => setText(e.target.value)} />
+  const composer = (
+    <div className="composer">
+      <h2>Your turn. <span>Paste the request.</span></h2>
+      <div className="panel">
+        <label htmlFor="request">Client message</label>
+        <textarea id="request" rows={6} maxLength={5000} value={text} onChange={(e) => setText(e.target.value)} placeholder="Hi! We need a website…" />
         <small>{text.length}/5000 · Text may be processed by Google Gemini. Do not paste confidential or personal data.</small>
         <div className="row">
           {SAMPLES.map(([name, sample]) => <button key={name} className="ghost" onClick={() => setText(sample)}>{name} sample</button>)}
-          <button onClick={run} disabled={busy || text.trim().length < 10}>{busy ? "Analysing…" : "Analyse request"}</button>
+          <button className="primary" onClick={run} disabled={busy || text.trim().length < 10}>{busy ? "Analysing…" : "Analyse request"}</button>
         </div>
+        {busy && <div className="scan" role="status"><span>Reading, verifying quotes and ranking risks…</span></div>}
         {error && <p role="alert" className="alert">{error}</p>}
-      </section>
+      </div>
+    </div>
+  );
 
-      {result && (
-        <>
-          {result.warning && <p className="alert">{result.warning}</p>}
-          <section className="panel">
-            <div className="row between"><strong>Quote readiness</strong><span>{ready}% of high-risk decisions settled</span></div>
-            <progress max={100} value={ready} aria-label="Quote readiness" />
-            <div className="structure">
-              {points.map((p) => (
-                <button key={p.id} title={`${p.title}: ${p.status}`} aria-label={`${p.title}: ${p.status}`}
-                  className={`block ${resolved(p) ? "confirmed" : p.status} ${resolved(p) ? "" : p.risk}`}
-                  onClick={() => { setActive(p.id); document.getElementById(p.id)?.scrollIntoView({ block: "center" }); }}>{p.title}</button>
-              ))}
-            </div>
-          </section>
+  const card = (p: Point) => (
+    <article id={p.id} key={p.id} className={`card ${resolved(p) ? "confirmed" : p.status} ${active === p.id ? "active" : ""}`} onClick={() => setActive(p.id)}>
+      <div className="row between">
+        <strong>{p.title}</strong>
+        <span className="row tight">
+          {!resolved(p) && <em className={p.risk}>{p.risk}</em>}
+          <select aria-label={`Status of ${p.title}`} value={p.status}
+            onChange={(e) => {
+              const status = e.target.value as Status;
+              update(p.id, { status, risk: status === "confirmed" ? "Low" : p.risk === "Low" ? "Medium" : p.risk,
+                question: p.question ?? `Can you confirm the details for ${p.title.toLowerCase()}?` });
+            }}>
+            <option value="confirmed" disabled={!p.quotes.length}>Confirmed</option>
+            <option value="unclear" disabled={!p.quotes.length}>Unclear</option>
+            <option value="missing">Missing</option>
+          </select>
+        </span>
+      </div>
+      {p.status !== "missing" && p.quotes.length > 0 && <blockquote>{p.quotes.map((q) => `“${q}”`).join(" · ")}</blockquote>}
+      {p.status === "missing" && p.asked && <blockquote>Client asked: “{p.asked}”</blockquote>}
+      {active === p.id && p.status !== "missing" && p.spans.length > 0 && <small className="context">In: {sentences(source, p.spans)}</small>}
+      {p.note && p.status !== "confirmed" && <small>{p.note}</small>}
+      {!resolved(p) && p.question && <p className="ask">Ask: {p.question}</p>}
+      <input aria-label={`Client answer for ${p.title}`} placeholder="Add the client's answer or your edit"
+        value={p.answer ?? ""} onChange={(e) => update(p.id, { answer: e.target.value })} />
+    </article>
+  );
 
-          <div className="grid">
-            <section className="panel sticky">
-              <h2>Original request</h2>
-              <p className="source"><Highlighted text={source} points={points} active={active} pick={setActive} /></p>
-              {result.unclaimed.length > 0 && <><h3>Not covered by any point</h3><ul>{result.unclaimed.map((s, i) => <li key={i}>{s}</li>)}</ul></>}
-              {result.rejected > 0 && <small>{result.rejected} unverifiable AI suggestion(s) discarded.</small>}
-            </section>
+  // Grouping ignores answers so a card never jumps away while it is being typed in.
+  const groups: [string, Point[]][] = [
+    ["Ask before quoting", points.filter((p) => p.status !== "confirmed" && p.risk === "High")],
+    ["Can wait until kickoff", points.filter((p) => p.status !== "confirmed" && p.risk !== "High")],
+    ["Confirmed by the request", points.filter((p) => p.status === "confirmed")],
+  ];
 
-            <section>
-              {points.map((p) => (
-                <article id={p.id} key={p.id} className={`card ${p.status} ${active === p.id ? "active" : ""}`} onClick={() => setActive(p.id)}>
-                  <div className="row between">
-                    <strong>{p.title}</strong>
-                    <span className="row">
-                      {p.status !== "confirmed" && <em className={p.risk}>{p.risk} risk</em>}
-                      <select aria-label={`Status of ${p.title}`} value={p.status}
-                        onChange={(e) => {
-                          const status = e.target.value as Status;
-                          update(p.id, { status, risk: status === "confirmed" ? "Low" : p.risk === "Low" ? "Medium" : p.risk,
-                            question: p.question ?? `Can you confirm the details for ${p.title.toLowerCase()}?` });
-                        }}>
-                        <option value="confirmed" disabled={!p.quotes.length}>Confirmed</option>
-                        <option value="unclear" disabled={!p.quotes.length}>Unclear</option>
-                        <option value="missing">Missing</option>
-                      </select>
-                    </span>
-                  </div>
-                  {p.status !== "missing" && p.quotes.length > 0 && <blockquote>{p.quotes.map((q) => `“${q}”`).join(" · ")}</blockquote>}
-                  {p.status !== "missing" && p.spans.length > 0 && <small className="context">In: {sentences(source, p.spans)}</small>}
-                  {p.status === "missing" && p.asked && <blockquote>Client asked: “{p.asked}”</blockquote>}
-                  {p.note && p.status !== "confirmed" && <small>{p.note}</small>}
-                  <input aria-label={`Client answer for ${p.title}`} placeholder="Add the client's answer or your edit"
-                    value={p.answer ?? ""} onChange={(e) => update(p.id, { answer: e.target.value })} />
-                </article>
-              ))}
-            </section>
+  return (
+    <>
+      <nav>
+        <b>Brief<span>Ready</span></b>
+        {result
+          ? <button className="ghost" onClick={() => { setResult(null); setText(""); scrollTo(0, 0); }}>New request</button>
+          : <a href="#try">Start</a>}
+      </nav>
+      {!result ? <main><Landing>{composer}</Landing></main> : (
+        <main className="workspace">
+          {result.warning && <p className="alert wide">{result.warning}</p>}
+          <div className="meter wide">
+            <div className="ring" style={{ "--ready": ready } as React.CSSProperties}><b>{ready}%</b></div>
+            <div><strong>Quote readiness</strong><small>High-risk decisions settled</small></div>
+            <ul>
+              <li className="confirmed"><b>{count("confirmed")}</b> Confirmed</li>
+              <li className="unclear"><b>{count("unclear")}</b> Unclear</li>
+              <li className="missing"><b>{count("missing")}</b> Missing</li>
+            </ul>
           </div>
 
-          <section className="panel">
-            <div className="row">
-              {(Object.keys(TABS) as (keyof typeof TABS)[]).map((name) =>
-                <button key={name} className={tab === name ? "" : "ghost"} onClick={() => { setTab(name); setCopied(""); }}>{name}</button>)}
-              <button className="ghost" onClick={copy}>Copy</button>
-              <span role="status">{copied}</span>
+          <section className="column">
+            <div className="panel">
+              <h2>Original request</h2>
+              <p className="source"><Highlighted text={source} points={points} active={active} pick={focus} /></p>
+              {result.unclaimed.length > 0 && <><h3>Not covered by any point</h3><ul>{result.unclaimed.map((s, i) => <li key={i}>{s}</li>)}</ul></>}
+              {result.rejected > 0 && <small>{result.rejected} unverifiable AI suggestion(s) discarded.</small>}
             </div>
-            <pre>{output || "Nothing yet."}</pre>
           </section>
-        </>
+
+          <section className="column">
+            {groups.map(([title, items]) => items.length > 0 &&
+              <div key={title}><h3 className="group">{title} <span>{items.length}</span></h3>{items.map(card)}</div>)}
+          </section>
+
+          <section className="column">
+            <div className="panel flush">
+              <Stage active={active} pick={focus}
+                blocks={points.map((p) => ({ id: p.id, title: p.title, risk: p.risk, status: resolved(p) ? "confirmed" : p.status }))} />
+              <small className="hint">Solid = settled · Glass = unclear · Outline = missing. Click a block.</small>
+            </div>
+            <div className="panel">
+              <div className="row tight">
+                {(Object.keys(TABS) as (keyof typeof TABS)[]).map((name) =>
+                  <button key={name} className={tab === name ? "primary" : "ghost"} onClick={() => { setTab(name); setCopied(""); }}>{name}</button>)}
+                <button className="ghost" onClick={copy}>Copy</button>
+              </div>
+              <small role="status">{copied}</small>
+              <pre>{output || "Nothing yet."}</pre>
+            </div>
+          </section>
+        </main>
       )}
-    </main>
+    </>
   );
 }
 
@@ -148,7 +178,7 @@ function Highlighted({ text, points, active, pick }: { text: string; points: Poi
     if (start < at) continue;
     parts.push(chars.slice(at, start).join(""));
     parts.push(<mark key={`${p.id}-${start}`} className={`${p.status} ${active === p.id ? "active" : ""}`}
-      onClick={() => { pick(p.id); document.getElementById(p.id)?.scrollIntoView({ block: "center" }); }}>{chars.slice(start, end).join("")}</mark>);
+      onClick={() => pick(p.id)}>{chars.slice(start, end).join("")}</mark>);
     at = end;
   }
   parts.push(chars.slice(at).join(""));
