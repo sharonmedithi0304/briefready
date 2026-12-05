@@ -93,13 +93,15 @@ export default function App() {
                           update(p.id, { status, risk: status === "confirmed" ? "Low" : p.risk === "Low" ? "Medium" : p.risk,
                             question: p.question ?? `Can you confirm the details for ${p.title.toLowerCase()}?` });
                         }}>
-                        <option value="confirmed" disabled={!p.quote}>Confirmed</option>
-                        <option value="unclear" disabled={!p.quote}>Unclear</option>
+                        <option value="confirmed" disabled={!p.quotes.length}>Confirmed</option>
+                        <option value="unclear" disabled={!p.quotes.length}>Unclear</option>
                         <option value="missing">Missing</option>
                       </select>
                     </span>
                   </div>
-                  {p.quote && p.status !== "missing" && <blockquote>“{p.quote}”</blockquote>}
+                  {p.status !== "missing" && p.quotes.length > 0 && <blockquote>{p.quotes.map((q) => `“${q}”`).join(" · ")}</blockquote>}
+                  {p.status !== "missing" && p.spans.length > 0 && <small className="context">In: {sentences(source, p.spans)}</small>}
+                  {p.status === "missing" && p.asked && <blockquote>Client asked: “{p.asked}”</blockquote>}
                   {p.note && p.status !== "confirmed" && <small>{p.note}</small>}
                   <input aria-label={`Client answer for ${p.title}`} placeholder="Add the client's answer or your edit"
                     value={p.answer ?? ""} onChange={(e) => update(p.id, { answer: e.target.value })} />
@@ -123,17 +125,29 @@ export default function App() {
   );
 }
 
+/** The original sentences containing the quotes, so short quotes keep their meaning. */
+function sentences(text: string, spans: [number, number][]) {
+  const chars = Array.from(text);
+  const stop = (i: number) => ".!?\n".includes(chars[i]);
+  return [...new Set(spans.map(([start, end]) => {
+    while (start > 0 && !stop(start - 1)) start--;
+    while (end < chars.length && !stop(end - 1)) end++;
+    return chars.slice(start, end).join("").trim();
+  }))].join(" ");
+}
+
 function Highlighted({ text, points, active, pick }: { text: string; points: Point[]; active: string; pick: (id: string) => void }) {
   // Python spans count code points, so split the same way.
   const chars = Array.from(text);
-  const marked = points.filter((p) => p.span && p.status !== "missing").sort((a, b) => a.span![0] - b.span![0]);
+  const marked = points.flatMap((p) => [
+    ...(p.status === "missing" ? [] : p.spans), ...(p.asked_span ? [p.asked_span] : []),
+  ].map((span) => ({ p, span }))).sort((a, b) => a.span[0] - b.span[0]);
   const parts: React.ReactNode[] = [];
   let at = 0;
-  for (const p of marked) {
-    const [start, end] = p.span!;
+  for (const { p, span: [start, end] } of marked) {
     if (start < at) continue;
     parts.push(chars.slice(at, start).join(""));
-    parts.push(<mark key={p.id} className={`${p.status} ${active === p.id ? "active" : ""}`}
+    parts.push(<mark key={`${p.id}-${start}`} className={`${p.status} ${active === p.id ? "active" : ""}`}
       onClick={() => { pick(p.id); document.getElementById(p.id)?.scrollIntoView({ block: "center" }); }}>{chars.slice(start, end).join("")}</mark>);
     at = end;
   }

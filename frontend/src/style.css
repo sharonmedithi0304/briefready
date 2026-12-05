@@ -28,6 +28,8 @@ progress { width:100%; accent-color:var(--ok); }
 .sticky { position:sticky; top:16px; }
 .source { white-space:pre-wrap; overflow-wrap:anywhere; font-size:1.15rem; line-height:1.9; }
 mark { color:var(--text); background:#4ade8033; border-bottom:2px solid var(--ok); cursor:pointer; }
+mark.missing { background:#fb718522; border-color:var(--gap); }
+.context { display:block; }
 mark.unclear { background:#fbbf2433; border-color:var(--warn); }
 mark.active, .card.active { outline:2px solid var(--accent); }
 .card { border-left:5px solid var(--ok); }

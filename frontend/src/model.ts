@@ -2,7 +2,8 @@ export type Status = "confirmed" | "unclear" | "missing";
 export type Risk = "High" | "Medium" | "Low";
 export interface Point {
   id: string; category: string; title: string; status: Status; risk: Risk;
-  quote: string | null; span: [number, number] | null; question: string | null; note: string;
+  quotes: string[]; spans: [number, number][]; question: string | null; note: string;
+  asked: string | null; asked_span: [number, number] | null;
   answer?: string;
 }
 export interface Result {
@@ -34,14 +35,15 @@ export function brief(points: Point[]): string {
   return titles.map((title) => {
     const lines = points.filter((p) => p.title === title).map((p) =>
       p.answer?.trim() ? `${p.answer.trim()} (added by you)`
-        : p.status === "confirmed" ? `"${p.quote}"` : "To be confirmed");
+        : p.status === "confirmed" ? p.quotes.map((q) => `"${q}"`).join(", ") : "To be confirmed");
     return `${title}:\n${[...new Set(lines)].map((l) => `  - ${l}`).join("\n")}`;
   }).join("\n\n");
 }
 
 export function checklist(points: Point[]): string {
   const items = points.filter((p) => p.category === "deliverables" || p.category === "features");
-  const known = items.filter(resolved).map((p) => `[ ] ${p.answer?.trim() || p.quote}`);
+  const known = items.filter(resolved).flatMap((p) =>
+    (p.answer?.trim() ? [p.answer.trim()] : p.quotes).map((item) => `[ ] ${item}`));
   const open = items.filter((p) => !resolved(p)).map((p) => `[ ] ${p.title}: To be confirmed`);
   return [...known, ...new Set(open)].join("\n");
 }

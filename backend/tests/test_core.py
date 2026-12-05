@@ -39,7 +39,7 @@ def test_vague_terms_override_the_model():
 def test_confirmed_point_quotes_the_original():
     result = analyze(BAKERY, [{"category": "deliverables", "quote": "WEBSITE", "vague": False}])
     point = next(p for p in result["points"] if p["category"] == "deliverables")
-    assert point["status"] == "confirmed" and BAKERY[slice(*point["span"])] == "website"
+    assert point["status"] == "confirmed" and BAKERY[slice(*point["spans"][0])] == "website"
 
 
 def test_api_without_key_and_limits(monkeypatch):
@@ -61,3 +61,18 @@ def test_bad_model_reply_raises():
 
     with pytest.raises(ExtractionError):
         asyncio.run(go())
+
+
+def test_one_card_per_category_keeps_all_quotes():
+    points = analyze(BAKERY, [])["points"]
+    style = [p for p in points if p["category"] == "visual_style"]
+    assert len(style) == 1 and style[0]["quotes"] == ["modern", "nice", "simple"]
+
+
+def test_price_request_is_shown_but_budget_stays_missing():
+    result = analyze(BAKERY, [{"category": "budget", "quote": "price", "vague": True}])
+    budget = [p for p in result["points"] if p["category"] == "budget"]
+    assert [p["status"] for p in budget] == ["missing"]
+    assert budget[0]["asked"] == "Can you give us a price?"
+    assert BAKERY[slice(*budget[0]["asked_span"])] == budget[0]["asked"]
+    assert result["unclaimed"] == []

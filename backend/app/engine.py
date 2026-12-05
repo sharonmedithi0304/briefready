@@ -5,6 +5,9 @@ from .rules import CATEGORIES, VAGUE_TERMS, risk
 from .verify import find_span
 
 RANK = {"High": 0, "Medium": 1, "Low": 2}
+PRICE_ASK = re.compile(
+    r"[^.!?\n]*\b(give (us|me) (a |an )?(price|quote|estimate)|how much|what (would|will|does) (it|this) cost)\b[^.!?\n]*[.!?]*",
+    re.IGNORECASE)
 
 
 def _vague_in(text: str):
@@ -20,8 +23,10 @@ def _point(category, status, quote=None, span=None, scores=None, note=""):
         "category": category,
         "title": CATEGORIES[category][0],
         "status": status,
-        "quote": quote,
-        "span": list(span) if span else None,
+        "quotes": [quote] if quote else [],
+        "spans": [list(span)] if span else [],
+        "asked": None,
+        "asked_span": None,
         "risk": "Low" if status == "confirmed" else risk(scores),
         "scores": dict(zip(("scope", "unverifiable", "pricing"), scores)),
         "question": None if status == "confirmed" else CATEGORIES[category][2],
@@ -31,6 +36,7 @@ def _point(category, status, quote=None, span=None, scores=None, note=""):
 
 def analyze(text: str, candidates: list[dict]) -> dict:
     points, seen, rejected = [], set(), 0
+    ask = PRICE_ASK.search(text)
 
     for item in candidates:
         if not isinstance(item, dict):
@@ -41,6 +47,9 @@ def analyze(text: str, candidates: list[dict]) -> dict:
         if category not in CATEGORIES or span is None:
             rejected += 1
             continue
+        if (category == "budget" and ask and span[0] < ask.end() and span[1] > ask.start()
+                and not any(c.isdigit() for c in quote)):
+            continue  # asking for a price does not state a budget
         if (category, span) in seen:
             continue
         seen.add((category, span))
@@ -56,7 +65,7 @@ def analyze(text: str, candidates: list[dict]) -> dict:
 
     # Vague terms are flagged even if the model overlooked them.
     for term, (category, scores), span in _vague_in(text):
-        if any(p["category"] == category and p["span"] and p["span"][0] <= span[0] and span[1] <= p["span"][1]
+        if any(p["category"] == category and any(s <= span[0] and span[1] <= e for s, e in p["spans"])
                for p in points):
             continue
         points.append(_point(category, "unclear", text[span[0]:span[1]], span, scores,
@@ -64,6 +73,13 @@ def analyze(text: str, candidates: list[dict]) -> dict:
 
     covered = {p["category"] for p in points}
     points += [_point(c, "missing", note="The request never settles this.") for c in CATEGORIES if c not in covered]
+    points = merge(points)
+    budget = next((p for p in points if p["category"] == "budget" and p["status"] == "missing"), None)
+    if ask and budget:
+        start = ask.start() + len(ask.group()) - len(ask.group().lstrip())
+        budget["asked"] = text[start:ask.end()].strip()
+        budget["asked_span"] = [start, start + len(budget["asked"])]
+        budget["note"] = "The client asks for a price but states no budget."
     points.sort(key=lambda p: (RANK[p["risk"]], p["status"] != "missing", p["category"]))
     for number, point in enumerate(points, 1):
         point["id"] = f"p{number}"
@@ -71,9 +87,25 @@ def analyze(text: str, candidates: list[dict]) -> dict:
     return {"points": points, "unclaimed": unclaimed(text, points), "rejected": rejected}
 
 
+def merge(points: list[dict]) -> list[dict]:
+    """One card per category and status, keeping every verified quote."""
+    groups: dict[tuple, dict] = {}
+    for point in points:
+        first = groups.setdefault((point["category"], point["status"]), point)
+        if first is point:
+            continue
+        pairs = sorted(zip(first["spans"] + point["spans"], first["quotes"] + point["quotes"]))
+        first["spans"], first["quotes"] = [s for s, _ in pairs], [q for _, q in pairs]
+        first["note"] = " ".join(dict.fromkeys(filter(None, [first["note"], point["note"]])))
+        if RANK[point["risk"]] < RANK[first["risk"]]:
+            first["risk"], first["scores"] = point["risk"], point["scores"]
+    return list(groups.values())
+
+
 def unclaimed(text: str, points: list[dict]) -> list[str]:
     """Sentences no point quotes, ignoring greetings and sign-offs."""
-    spans = [p["span"] for p in points if p["span"]]
+    spans = [s for p in points for s in p["spans"]]
+    spans += [p["asked_span"] for p in points if p["asked_span"]]
     result = []
     for match in re.finditer(r"[^.!?\n]+[.!?]*", text):
         sentence = match.group().strip()
