@@ -113,6 +113,17 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:360px; overflow:a
 .choices { display:grid; grid-template-columns:1fr 1fr; gap:14px; } .choices button { border-radius:18px; padding:20px; display:grid; gap:6px; background:var(--panel); transition:transform .2s; } .choices button:hover { transform:translateY(-4px); } .choices b { font:700 1.2rem "Space Grotesk",system-ui; } .choices span { color:var(--muted); font-weight:400; } .choices i { color:var(--accent); font-size:.72rem; font-style:normal; text-transform:uppercase; }
 .fork form input { flex:1 1 220px; width:auto; } .aligned .row { justify-content:center; }
 @media (max-width:640px) { .choices { grid-template-columns:1fr; } .site-hero { grid-template-columns:1fr; padding:8px 16px; } .site-nav,.site-cards,.site-chips { padding-left:16px; padding-right:16px; } }
+/* Preview and decision share one screen on laptops. */
+@media screen and (min-width:900px) {
+  .worlds h1 { font-size:2rem; margin:0 0 2px; }
+  .quote-line { max-width:960px; margin-bottom:8px; font-size:.85rem; }
+  .site { min-height:0; height:clamp(250px,calc(100vh - 480px),430px); padding-bottom:0; }
+  .site-nav { padding-block:8px; } .site-hero { padding-block:2px; } .site-hero .site-photo { min-height:96px; }
+  .site-cards { padding-block:8px; } .site-cards .site-photo { min-height:36px; } .site-cards p { display:none; }
+  .site-button { margin-top:2px; padding:6px 16px; } .site p { margin:5px 0; }
+  .disclaimer { margin:4px 0; font-size:.75rem; } .trail { margin:6px 0; }
+  .fork h2 { margin:0 0 6px; } .choices button { padding:10px 14px; gap:2px; } .fork .row { margin-top:8px; }
+}
 @media print {
   html,body { background:#fff; color:#111; min-height:0; }
   nav,.workspace > :not(.sheet) { display:none !important; }

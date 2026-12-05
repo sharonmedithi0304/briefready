@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import Landing from "./Landing";
 import Proof from "./Proof";
 import Sheet from "./Sheet";
@@ -25,6 +25,14 @@ export default function App() {
   const [view, setView] = useState<"worlds" | "evidence">("worlds");
   const [tab, setTab] = useState<keyof typeof TABS>("Brief");
   const [copied, setCopied] = useState("");
+
+  // Each new screen starts at the top, even after jumping to the form with #try.
+  const screen = result ? view : "landing";
+  useLayoutEffect(() => {
+    if (screen === "landing") return;
+    history.replaceState(null, "", location.pathname);
+    scrollTo({ top: 0, behavior: "instant" });
+  }, [screen]);
 
   async function run() {
     setBusy(true); setError("");
