@@ -4,7 +4,7 @@ import Proof from "./Proof";
 import Sheet from "./Sheet";
 import Stage from "./Stage";
 import Worlds from "./Worlds";
-import { isWebsite } from "./forks";
+import { kindOf } from "./forks";
 import { analyze, brief, checklist, Point, questions, resolved, Result, Status } from "./model";
 
 const SAMPLES = [
@@ -38,7 +38,7 @@ export default function App() {
     setBusy(true); setError("");
     try {
       const found = await analyze(text);
-      setResult(found); setSource(text); setActive(""); setView(isWebsite(found.points) ? "worlds" : "evidence"); scrollTo(0, 0);
+      setResult(found); setSource(text); setActive(""); setView(kindOf(found.points) ? "worlds" : "evidence"); scrollTo(0, 0);
     }
     catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
@@ -49,6 +49,7 @@ export default function App() {
   };
 
   const points = result?.points ?? [];
+  const kind = kindOf(points);
   const high = points.filter((p) => p.risk === "High");
   const ready = high.length ? Math.round((100 * high.filter(resolved).length) / high.length) : 100;
   const output = result ? TABS[tab](points) : "";
@@ -123,16 +124,16 @@ export default function App() {
         <b>Brief<span>Ready</span></b>
         {result
           ? <div className="row tight">
-              {isWebsite(points) && <button className="ghost" onClick={() => { setView(view === "worlds" ? "evidence" : "worlds"); scrollTo(0, 0); }}>
+              {kind && <button className="ghost" onClick={() => { setView(view === "worlds" ? "evidence" : "worlds"); scrollTo(0, 0); }}>
                 {view === "worlds" ? "Evidence view" : "Two worlds"}</button>}
               <button className="ghost" onClick={() => { setResult(null); setText(""); scrollTo(0, 0); }}>New request</button>
             </div>
           : <a href="#try">Start</a>}
       </nav>
-      {!result ? <main><Landing>{composer}</Landing></main> : view === "worlds" ? (
+      {!result ? <main><Landing>{composer}</Landing></main> : view === "worlds" && kind ? (
         <main className="workspace solo">
           {result.warning && <p className="alert wide">{result.warning}</p>}
-          <Worlds source={source} points={points} update={update} evidence={() => { setView("evidence"); scrollTo(0, 0); }} />
+          <Worlds kind={kind} source={source} points={points} update={update} evidence={() => { setView("evidence"); scrollTo(0, 0); }} />
           <Sheet points={points} />
         </main>
       ) : (

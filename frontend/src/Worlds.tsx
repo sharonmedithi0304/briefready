@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Look, worlds } from "./forks";
+import { Kind, Look, worlds } from "./forks";
 import { Point, resolved } from "./model";
 
 function Site({ look, stated }: { look: Look; stated: Point[] }) {
@@ -21,12 +21,34 @@ function Site({ look, stated }: { look: Look; stated: Point[] }) {
   );
 }
 
-export default function Worlds({ source, points, update, evidence }: {
-  source: string; points: Point[]; update: (id: string, change: Partial<Point>) => void; evidence: () => void;
+function AppScreen({ look, stated }: { look: Look; stated: Point[] }) {
+  const empty = look.media === "empty";
+  return (
+    <div className={`site app ${look.theme ?? "neutral"}`}>
+      <div className="site-bar"><i /><i /><i /><span>{look.timeline ?? "Timeline: as answered or stated"}</span></div>
+      <div className="app-body">
+        <aside><b>Client’s tool</b>{(look.pages ?? ["Screens as answered"]).map((p) => <span key={p}>{p}</span>)}</aside>
+        <div className="app-main">
+          <span className="site-button">{look.action ?? "Main action"}</span>
+          <div className="app-tiles">{[0, 1, 2].map((i) => <div key={i} />)}</div>
+          <div className={`app-chart ${empty ? "empty" : ""}`}>{empty ? "No data yet" : [55, 80, 40, 95, 65, 75, 50].map((h, i) => <i key={i} style={{ height: `${h}%` }} />)}</div>
+          <div className="site-chips">
+            {(look.extras ?? []).map((x) => <span key={x}>{x}</span>)}
+            {stated.flatMap((p) => p.quotes.map((q) => <span key={p.id + q}>Stated: “{q}”</span>))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function Worlds({ kind, source, points, update, evidence }: {
+  kind: Kind; source: string; points: Point[]; update: (id: string, change: Partial<Point>) => void; evidence: () => void;
 }) {
   const [split, setSplit] = useState(50);
   const [own, setOwn] = useState("");
-  const { a, b, forks } = worlds(points);
+  const { a, b, forks } = worlds(points, kind);
+  const View = kind === "app" ? AppScreen : Site;
   const next = forks.find((f) => !f.done);
   const done = forks.filter((f) => f.done).length;
   const merged = !next;
@@ -37,13 +59,13 @@ export default function Worlds({ source, points, update, evidence }: {
   return (
     <div className="worlds">
       <header>
-        <h1>{merged ? <>Website forks <span>aligned.</span></> : <>Same words. <span>Two worlds.</span></>}</h1>
+        <h1>{merged ? <>These forks are <span>aligned.</span></> : <>Same words. <span>Two worlds.</span></>}</h1>
         <p className="quote-line">“{source}”</p>
       </header>
 
       <div className={`stage2 ${merged ? "merged" : ""}`} style={{ "--split": `${merged ? 100 : split}%` } as React.CSSProperties}>
-        <div className="world under"><Site look={b} stated={stated} /></div>
-        <div className="world over"><Site look={a} stated={stated} /></div>
+        <div className="world under"><View look={b} stated={stated} /></div>
+        <div className="world over"><View look={a} stated={stated} /></div>
         {!merged && <>
           <span className="tag left">The client may picture</span>
           <span className="tag right">You may build</span>
