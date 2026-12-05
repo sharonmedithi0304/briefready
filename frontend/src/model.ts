@@ -1,0 +1,58 @@
+export type Status = "confirmed" | "unclear" | "missing";
+export type Risk = "High" | "Medium" | "Low";
+export interface Point {
+  id: string; category: string; title: string; status: Status; risk: Risk;
+  quote: string | null; span: [number, number] | null; question: string | null; note: string;
+  answer?: string;
+}
+export interface Result {
+  points: Point[]; unclaimed: string[]; rejected: number; mode: "ai" | "rules"; warning: string | null;
+}
+
+const API = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
+
+export async function analyze(text: string): Promise<Result> {
+  let reply: Response;
+  try {
+    reply = await fetch(`${API}/api/analyze`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }),
+      signal: AbortSignal.timeout(90000),
+    });
+  } catch {
+    throw new Error("Cannot reach the server. It may be waking up; try again in a minute.");
+  }
+  if (reply.status === 429) throw new Error("Too many requests. Wait a minute and try again.");
+  if (!reply.ok) throw new Error("The request could not be analysed. Check its length and try again.");
+  return reply.json();
+}
+
+export const resolved = (p: Point) => p.status === "confirmed" || !!p.answer?.trim();
+
+/** Only quoted or user-supplied details appear; everything else is To be confirmed. */
+export function brief(points: Point[]): string {
+  const titles = [...new Set(points.map((p) => p.title))];
+  return titles.map((title) => {
+    const lines = points.filter((p) => p.title === title).map((p) =>
+      p.answer?.trim() ? `${p.answer.trim()} (added by you)`
+        : p.status === "confirmed" ? `"${p.quote}"` : "To be confirmed");
+    return `${title}:\n${[...new Set(lines)].map((l) => `  - ${l}`).join("\n")}`;
+  }).join("\n\n");
+}
+
+export function checklist(points: Point[]): string {
+  const items = points.filter((p) => p.category === "deliverables" || p.category === "features");
+  const known = items.filter(resolved).map((p) => `[ ] ${p.answer?.trim() || p.quote}`);
+  const open = items.filter((p) => !resolved(p)).map((p) => `[ ] ${p.title}: To be confirmed`);
+  return [...known, ...new Set(open)].join("\n");
+}
+
+export function questions(points: Point[]): string {
+  const open = points.filter((p) => !resolved(p));
+  const list = (title: string, items: Point[]) => {
+    const unique = [...new Set(items.map((p) => p.question))];
+    return unique.length ? `${title}\n${unique.map((q, i) => `${i + 1}. ${q}`).join("\n")}` : "";
+  };
+  return [list("Before I can quote:", open.filter((p) => p.risk === "High")),
+    list("Can wait until kickoff:", open.filter((p) => p.risk !== "High"))]
+    .filter(Boolean).join("\n\n") || "No open questions.";
+}
