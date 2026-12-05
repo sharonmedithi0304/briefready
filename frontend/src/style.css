@@ -117,13 +117,15 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:360px; overflow:a
 @media screen and (min-width:900px) {
   .worlds h1 { font-size:2rem; margin:0 0 2px; }
   .quote-line { max-width:960px; margin-bottom:8px; font-size:.85rem; }
-  .site { min-height:0; height:clamp(250px,calc(100vh - 480px),430px); padding-bottom:0; }
+  .site { min-height:0; height:clamp(292px,calc(100vh - 480px),430px); padding-bottom:48px; }
   .site-nav { padding-block:8px; } .site-hero { padding-block:2px; } .site-hero .site-photo { min-height:96px; }
   .site-cards { padding-block:8px; } .site-cards .site-photo { min-height:36px; } .site-cards p { display:none; }
   .site-button { margin-top:2px; padding:6px 16px; } .site p { margin:5px 0; }
   .disclaimer { margin:4px 0; font-size:.75rem; } .trail { margin:6px 0; }
   .fork h2 { margin:0 0 6px; } .choices button { padding:10px 14px; gap:2px; } .fork .row { margin-top:8px; }
 }
+/* Short laptop windows: drop the decorative row so nothing is cut off. */
+@media screen and (min-width:900px) and (max-height:860px) { .site-cards { display:none; } .site-chips { padding-top:8px; } }
 @media print {
   html,body { background:#fff; color:#111; min-height:0; }
   nav,.workspace > :not(.sheet) { display:none !important; }
