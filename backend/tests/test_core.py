@@ -76,3 +76,16 @@ def test_price_request_is_shown_but_budget_stays_missing():
     assert budget[0]["asked"] == "Can you give us a price?"
     assert BAKERY[slice(*budget[0]["asked_span"])] == budget[0]["asked"]
     assert result["unclaimed"] == []
+
+
+def test_discarded_suggestions_are_reported():
+    result = analyze(BAKERY, [{"category": "features", "quote": "online payments"}])
+    assert result["discarded"] == [{"quote": "online payments", "reason": "Quote is not in the request"}]
+
+
+def test_verify_endpoint():
+    hits.clear()
+    client = TestClient(app)
+    good = client.post("/api/verify", json={"text": BAKERY, "quote": "MODERN website"}).json()
+    fake = client.post("/api/verify", json={"text": BAKERY, "quote": "online payments"}).json()
+    assert good == {"found": True, "match": "modern website"} and fake == {"found": False, "match": None}

@@ -59,8 +59,8 @@ export default function Landing({ children }: { children: React.ReactNode }) {
       <section className="hero">
         <div>
           <p className="eyebrow">Evidence-first project briefs</p>
-          <h1>Would you build on <span>“make it nice, quickly”?</span></h1>
-          <p className="lead">BriefReady shows which unknowns will cost you money, before you quote.</p>
+          <h1>Don’t quote <span>blind.</span></h1>
+          <p className="lead">“Make it nice, quickly” is not a scope. See which unknowns will cost you money before you price the work.</p>
           <a className="cta" href="#try">Try it with your request ↓</a>
         </div>
         <div className="hero-stage">

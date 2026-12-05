@@ -1,5 +1,7 @@
 import { useState } from "react";
 import Landing from "./Landing";
+import Proof from "./Proof";
+import Sheet from "./Sheet";
 import Stage from "./Stage";
 import { analyze, brief, checklist, Point, questions, resolved, Result, Status } from "./model";
 
@@ -17,6 +19,7 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [active, setActive] = useState("");
+  const [hover, setHover] = useState("");
   const [tab, setTab] = useState<keyof typeof TABS>("Brief");
   const [copied, setCopied] = useState("");
 
@@ -64,7 +67,8 @@ export default function App() {
   );
 
   const card = (p: Point) => (
-    <article id={p.id} key={p.id} className={`card ${resolved(p) ? "confirmed" : p.status} ${active === p.id ? "active" : ""}`} onClick={() => setActive(p.id)}>
+    <article id={p.id} key={p.id} className={`card ${resolved(p) ? "confirmed" : p.status} ${active === p.id ? "active" : ""}`} onClick={() => setActive(p.id)}
+      onMouseEnter={() => setHover(p.id)} onMouseLeave={() => setHover("")}>
       <div className="row between">
         <strong>{p.title}</strong>
         <span className="row tight">
@@ -85,6 +89,7 @@ export default function App() {
       {p.status === "missing" && p.asked && <blockquote>Client asked: “{p.asked}”</blockquote>}
       {active === p.id && p.status !== "missing" && p.spans.length > 0 && <small className="context">In: {sentences(source, p.spans)}</small>}
       {p.note && p.status !== "confirmed" && <small>{p.note}</small>}
+      {p.status === "missing" && !p.asked && hover === p.id && <small className="gap-note">Nothing in the request to highlight: that is the gap.</small>}
       {!resolved(p) && p.question && <p className="ask">Ask: {p.question}</p>}
       <input aria-label={`Client answer for ${p.title}`} placeholder="Add the client's answer or your edit"
         value={p.answer ?? ""} onChange={(e) => update(p.id, { answer: e.target.value })} />
@@ -122,10 +127,10 @@ export default function App() {
           <section className="column">
             <div className="panel">
               <h2>Original request</h2>
-              <p className="source"><Highlighted text={source} points={points} active={active} pick={focus} /></p>
+              <p className="source"><Highlighted text={source} points={points} active={hover || active} pick={focus} hover={setHover} /></p>
               {result.unclaimed.length > 0 && <><h3>Not covered by any point</h3><ul>{result.unclaimed.map((s, i) => <li key={i}>{s}</li>)}</ul></>}
-              {result.rejected > 0 && <small>{result.rejected} unverifiable AI suggestion(s) discarded.</small>}
             </div>
+            <Proof key={source} source={source} discarded={result.discarded} />
           </section>
 
           <section className="column">
@@ -135,7 +140,7 @@ export default function App() {
 
           <section className="column">
             <div className="panel flush">
-              <Stage active={active} pick={focus}
+              <Stage active={hover || active} pick={focus}
                 blocks={points.map((p) => ({ id: p.id, title: p.title, risk: p.risk, status: resolved(p) ? "confirmed" : p.status }))} />
               <small className="hint">Solid = settled · Glass = unclear · Outline = missing. Click a block.</small>
             </div>
@@ -144,11 +149,13 @@ export default function App() {
                 {(Object.keys(TABS) as (keyof typeof TABS)[]).map((name) =>
                   <button key={name} className={tab === name ? "primary" : "ghost"} onClick={() => { setTab(name); setCopied(""); }}>{name}</button>)}
                 <button className="ghost" onClick={copy}>Copy</button>
+                <button className="primary" onClick={() => print()}>Scope PDF</button>
               </div>
               <small role="status">{copied}</small>
               <pre>{output || "Nothing yet."}</pre>
             </div>
           </section>
+          <Sheet points={points} />
         </main>
       )}
     </>
@@ -166,7 +173,9 @@ function sentences(text: string, spans: [number, number][]) {
   }))].join(" ");
 }
 
-function Highlighted({ text, points, active, pick }: { text: string; points: Point[]; active: string; pick: (id: string) => void }) {
+function Highlighted({ text, points, active, pick, hover }: {
+  text: string; points: Point[]; active: string; pick: (id: string) => void; hover: (id: string) => void;
+}) {
   // Python spans count code points, so split the same way.
   const chars = Array.from(text);
   const marked = points.flatMap((p) => [
@@ -178,7 +187,7 @@ function Highlighted({ text, points, active, pick }: { text: string; points: Poi
     if (start < at) continue;
     parts.push(chars.slice(at, start).join(""));
     parts.push(<mark key={`${p.id}-${start}`} className={`${p.status} ${active === p.id ? "active" : ""}`}
-      onClick={() => pick(p.id)}>{chars.slice(start, end).join("")}</mark>);
+      onClick={() => pick(p.id)} onMouseEnter={() => hover(p.id)} onMouseLeave={() => hover("")}>{chars.slice(start, end).join("")}</mark>);
     at = end;
   }
   parts.push(chars.slice(at).join(""));

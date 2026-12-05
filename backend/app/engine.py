@@ -35,17 +35,18 @@ def _point(category, status, quote=None, span=None, scores=None, note=""):
 
 
 def analyze(text: str, candidates: list[dict]) -> dict:
-    points, seen, rejected = [], set(), 0
+    points, seen, discarded = [], set(), []
     ask = PRICE_ASK.search(text)
 
     for item in candidates:
         if not isinstance(item, dict):
-            rejected += 1
+            discarded.append({"quote": str(item)[:200], "reason": "Malformed suggestion"})
             continue
         category, quote = item.get("category"), item.get("quote")
         span = find_span(text, quote) if isinstance(quote, str) else None
         if category not in CATEGORIES or span is None:
-            rejected += 1
+            reason = "Unknown category" if category not in CATEGORIES else "Quote is not in the request"
+            discarded.append({"quote": str(quote)[:200], "reason": reason})
             continue
         if (category == "budget" and ask and span[0] < ask.end() and span[1] > ask.start()
                 and not any(c.isdigit() for c in quote)):
@@ -84,7 +85,7 @@ def analyze(text: str, candidates: list[dict]) -> dict:
     for number, point in enumerate(points, 1):
         point["id"] = f"p{number}"
 
-    return {"points": points, "unclaimed": unclaimed(text, points), "rejected": rejected}
+    return {"points": points, "unclaimed": unclaimed(text, points), "rejected": len(discarded), "discarded": discarded}
 
 
 def merge(points: list[dict]) -> list[dict]:

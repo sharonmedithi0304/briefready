@@ -7,7 +7,7 @@ export interface Point {
   answer?: string;
 }
 export interface Result {
-  points: Point[]; unclaimed: string[]; rejected: number; mode: "ai" | "rules"; warning: string | null;
+  points: Point[]; unclaimed: string[]; rejected: number; discarded: { quote: string; reason: string }[]; mode: "ai" | "rules"; warning: string | null;
 }
 
 const API = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
@@ -24,6 +24,15 @@ export async function analyze(text: string): Promise<Result> {
   }
   if (reply.status === 429) throw new Error("Too many requests. Wait a minute and try again.");
   if (!reply.ok) throw new Error("The request could not be analysed. Check its length and try again.");
+  return reply.json();
+}
+
+export async function verifyQuote(text: string, quote: string): Promise<{ found: boolean; match: string | null }> {
+  const reply = await fetch(`${API}/api/verify`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, quote }),
+    signal: AbortSignal.timeout(30000),
+  });
+  if (!reply.ok) throw new Error("verify failed");
   return reply.json();
 }
 

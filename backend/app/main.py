@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 from .engine import analyze
 from .extract import ExtractionError, gemini, keywords
+from .verify import find_span
 
 app = FastAPI(title="BriefReady API")
 app.add_middleware(
@@ -24,12 +25,17 @@ class Request_(BaseModel):
     text: str = Field(min_length=10, max_length=5000)
 
 
-def throttle(who: str) -> None:
+class Check(BaseModel):
+    text: str = Field(min_length=1, max_length=5000)
+    quote: str = Field(min_length=1, max_length=300)
+
+
+def throttle(who: str, limit: int = LIMIT) -> None:
     now = time.monotonic()
     queue = hits[who]
     while queue and now - queue[0] > WINDOW:
         queue.popleft()
-    if len(queue) >= LIMIT:
+    if len(queue) >= limit:
         raise HTTPException(429, "Too many requests. Wait a minute and try again.")
     queue.append(now)
 
@@ -56,3 +62,11 @@ async def run(body: Request_, request: Request):
     if mode == "rules":
         candidates = keywords(body.text)
     return {**analyze(body.text, candidates), "mode": mode, "warning": warning}
+
+
+@app.post("/api/verify")
+def check(body: Check, request: Request):
+    """Runs a user-typed quote through the same checker the analysis uses."""
+    throttle("verify:" + (request.client.host if request.client else "unknown"), 60)
+    span = find_span(body.text, body.quote)
+    return {"found": span is not None, "match": body.text[span[0]:span[1]] if span else None}
