@@ -4,10 +4,10 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from app.engine import analyze
-from app.extract import ExtractionError, gemini
+from app.engine import analyze, rescore
+from app.extract import ExtractionError, gemini, gemini_with_meta, keywords
 from app.main import app, hits
-from app.verify import find_span
+from app.verify import find_all_spans, find_span
 
 BAKERY = ("Hi! We need a modern website built quickly for our bakery. It should look nice and be simple. "
           "We'll send some photos and text later. Can you give us a price?")
@@ -95,3 +95,183 @@ def test_part_of_a_vague_phrase_is_not_confirmed():
     result = analyze("We need a custom login for staff.", [{"category": "features", "quote": "login"}])
     features = [p for p in result["points"] if p["category"] == "features"]
     assert [(p["status"], p["quotes"]) for p in features] == [("unclear", ["custom login"])]
+
+
+def test_find_all_spans_finds_multiple_occurrences():
+    text = "Launch fast. Really fast please."
+    spans = find_all_spans(text, "fast")
+    assert [text[s:e] for s, e in spans] == ["fast", "fast"]
+
+
+def test_compound_risks_blind_quote_trap_and_content_blocker():
+    result = analyze(BAKERY, [{"category": "deliverables", "quote": "website", "vague": False}])
+    profile = result["risk_profile"]
+    ids = {c["id"] for c in profile["compound_risks"]}
+    assert profile["overall_risk"] == "High"
+    assert profile["quote_confidence"] == "Do not quote blind"
+    assert "blind_quote_trap" in ids
+    assert "content_dependency_blocker" in ids
+    assert "unbounded_scope" in ids
+
+
+def test_expectation_mismatch_and_tailored_questions():
+    startup = (
+        "We need a simple dashboard with custom login and an admin panel. "
+        "It should be real-time. Launch before 15 January."
+    )
+    result = analyze(startup, keywords(startup))
+    ids = {c["id"] for c in result["risk_profile"]["compound_risks"]}
+    assert "expectation_mismatch" in ids
+    features = next(p for p in result["points"] if p["category"] == "features")
+    assert features["risk"] == "High"
+    assert any("Multiple unclear items" in f for f in features["risk_factors"])
+    assert "WebSockets" in features["question"] or "sign-in" in features["question"] or "admins" in features["question"]
+
+
+def test_schedule_crunch_compound_risk():
+    gym = "Hey, we want a 4 pages website for our gym with a contact form and gallery. Budget is Rs. 25000. Need it ASAP."
+    result = analyze(gym, keywords(gym))
+    ids = {c["id"] for c in result["risk_profile"]["compound_risks"]}
+    assert "schedule_crunch" in ids
+
+
+def test_some_pages_does_not_false_positive_content():
+    result = analyze("We need some pages for a bakery website.", [])
+    content = next(p for p in result["points"] if p["category"] == "content")
+    assert content["status"] == "missing"
+
+
+def test_gemini_fallback_on_404_and_retry_on_503(monkeypatch):
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-primary")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODELS", "gemini-backup")
+
+    seen_urls = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen_urls.append(str(request.url))
+        if "gemini-primary" in str(request.url):
+            return httpx.Response(404, json={"error": "not found"})
+        if len(seen_urls) == 2:
+            return httpx.Response(503, json={"error": "overloaded"})
+        return httpx.Response(
+            200,
+            json={
+                "candidates": [
+                    {
+                        "content": {
+                            "parts": [{"text": '[{"category": "deliverables", "quote": "website", "vague": false}]'}]
+                        }
+                    }
+                ]
+            },
+        )
+
+    async def go():
+        transport = httpx.MockTransport(handler)
+        async with httpx.AsyncClient(transport=transport) as client:
+            return await gemini_with_meta(BAKERY, "secret-key", client)
+
+    meta = asyncio.run(go())
+    assert meta["model"] == "gemini-backup"
+    assert meta["fallback_used"] is True
+    assert meta["attempts"] == 3
+    assert meta["candidates"][0]["quote"] == "website"
+
+
+def test_gemini_fails_fast_on_401_and_safety_block(monkeypatch):
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-primary")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODELS", "gemini-backup")
+
+    calls = 0
+
+    def auth_fail(_request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        return httpx.Response(401, json={"error": "invalid key"})
+
+    async def go_auth():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(auth_fail)) as client:
+            await gemini_with_meta(BAKERY, "bad-key", client)
+
+    with pytest.raises(ExtractionError) as exc_info:
+        asyncio.run(go_auth())
+    assert exc_info.value.code == "auth_error"
+    assert calls == 1  # failed fast without retrying or calling fallback
+
+    def safety_block(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"promptFeedback": {"blockReason": "SAFETY"}})
+
+    async def go_safety():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(safety_block)) as client:
+            await gemini_with_meta(BAKERY, "key", client)
+
+    with pytest.raises(ExtractionError) as exc_safety:
+        asyncio.run(go_safety())
+    assert exc_safety.value.code == "safety_blocked"
+
+
+def test_offline_keywords_covers_constraints_budget_and_deadline():
+    text = "Build a React web app with Stripe payments and hosting within 2 weeks for $5k."
+    extracted = keywords(text)
+    cats = {item["category"]: item["quote"] for item in extracted}
+    assert cats["deliverables"].lower() == "web app"
+    assert cats["constraints"].lower() == "react"
+    assert cats["budget"] == "$5k"
+    assert cats["deadline"].lower() == "within 2 weeks"
+    assert cats["responsibilities"].lower() == "hosting"
+
+
+def test_api_health_rubric_risk_review_and_headers(monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    hits.clear()
+    client = TestClient(app)
+
+    health = client.get("/api/health")
+    assert health.status_code == 200
+    assert health.json()["ok"] is True
+    assert health.json()["categories"] == 10
+    assert "X-Request-Id" in health.headers
+    assert "X-Process-Time-Ms" in health.headers
+
+    rubric = client.get("/api/rubric")
+    assert rubric.status_code == 200
+    assert len(rubric.json()["categories"]) == 10
+    assert len(rubric.json()["compound_risk_rules"]) >= 7
+
+    analyzed = client.post("/api/analyze", json={"text": BAKERY})
+    assert analyzed.status_code == 200
+    payload = analyzed.json()
+    assert "risk_profile" in payload
+    assert payload["api_meta"]["mode"] == "rules"
+    assert "X-RateLimit-Remaining" in analyzed.headers
+
+    verify_all = client.post("/api/verify", json={"text": "Fast site, fast launch", "quote": "fast", "include_all": True})
+    assert verify_all.json()["count"] == 2
+    assert len(verify_all.json()["spans"]) == 2
+
+    # Answering all open points raises readiness to 100 and drops risk to Low.
+    answered = [{**p, "answer": "Confirmed with client"} for p in payload["points"]]
+    reviewed = client.post("/api/risk-review", json={"points": answered, "text": BAKERY})
+    assert reviewed.status_code == 200
+    reviewed_profile = reviewed.json()["risk_profile"]
+    assert reviewed_profile["readiness_score"] == 100
+    assert reviewed_profile["overall_risk"] == "Low"
+    assert reviewed_profile["quote_confidence"] == "Safe to quote"
+
+
+def test_analyze_reports_safe_warning_on_ai_auth_error(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "super-secret-value")
+    hits.clear()
+
+    async def fake_gemini(*_args, **_kwargs):
+        raise ExtractionError("AI key was rejected.", code="auth_error", status_code=401)
+
+    monkeypatch.setattr("app.main.gemini_with_meta", fake_gemini)
+    client = TestClient(app)
+    res = client.post("/api/analyze", json={"text": BAKERY})
+    assert res.status_code == 200
+    data = res.json()
+    assert data["mode"] == "rules"
+    assert data["api_meta"]["error_code"] == "auth_error"
+    assert "super-secret-value" not in (data["warning"] or "")
+    assert "GEMINI_API_KEY" in data["warning"]

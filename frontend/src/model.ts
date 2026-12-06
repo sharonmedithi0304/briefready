@@ -1,16 +1,72 @@
 export type Status = "confirmed" | "unclear" | "missing";
 export type Risk = "High" | "Medium" | "Low";
+
+export interface CompoundRisk {
+  id: string;
+  title: string;
+  severity: Risk;
+  categories: string[];
+  detail: string;
+  action: string;
+}
+
+export interface RiskProfile {
+  overall_risk: Risk;
+  readiness_score: number;
+  total_risk_score: number;
+  quote_confidence: string;
+  counts: {
+    confirmed: number;
+    unclear: number;
+    missing: number;
+    resolved: number;
+    unresolved: number;
+    high: number;
+    medium: number;
+    low: number;
+  };
+  compound_risks: CompoundRisk[];
+  top_blockers: { id: string; category: string; title: string; risk: Risk; status: Status; question: string | null }[];
+}
+
+export interface ApiMeta {
+  mode: "ai" | "rules";
+  model: string | null;
+  fallback_used: boolean;
+  attempts: number;
+  latency_ms: number;
+  error_code: string | null;
+  candidates_received: number;
+  candidates_verified: number;
+}
+
 export interface Point {
   id: string; category: string; title: string; status: Status; risk: Risk;
+  risk_score?: number;
+  risk_factors?: string[];
   quotes: string[]; spans: [number, number][]; question: string | null; note: string;
   asked: string | null; asked_span: [number, number] | null;
   answer?: string;
 }
+
 export interface Result {
-  points: Point[]; unclaimed: string[]; rejected: number; discarded: { quote: string; reason: string }[]; mode: "ai" | "rules"; warning: string | null;
+  points: Point[]; unclaimed: string[]; rejected: number; discarded: { quote: string; reason: string }[];
+  mode: "ai" | "rules"; warning: string | null;
+  risk_profile?: RiskProfile;
+  api_meta?: ApiMeta;
 }
 
 const API = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
+
+async function readErrorDetail(reply: Response, fallback: string): Promise<string> {
+  try {
+    const payload = await reply.json();
+    if (typeof payload?.detail === "string" && payload.detail.trim()) return payload.detail;
+  } catch {
+    // Ignore non-JSON error bodies and use fallback.
+  }
+  return fallback;
+}
 
 export async function analyze(text: string): Promise<Result> {
   let reply: Response;
@@ -22,8 +78,13 @@ export async function analyze(text: string): Promise<Result> {
   } catch {
     throw new Error("Cannot reach the server. It may be waking up; try again in a minute.");
   }
-  if (reply.status === 429) throw new Error("Too many requests. Wait a minute and try again.");
-  if (!reply.ok) throw new Error("The request could not be analysed. Check its length and try again.");
+  if (reply.status === 429) {
+    const retryAfter = reply.headers.get("Retry-After");
+    throw new Error(retryAfter ? `Too many requests. Wait ${retryAfter}s and try again.` : "Too many requests. Wait a minute and try again.");
+  }
+  if (!reply.ok) {
+    throw new Error(await readErrorDetail(reply, "The request could not be analysed. Check its length and try again."));
+  }
   return reply.json();
 }
 
@@ -32,7 +93,16 @@ export async function verifyQuote(text: string, quote: string): Promise<{ found:
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, quote }),
     signal: AbortSignal.timeout(30000),
   });
-  if (!reply.ok) throw new Error("verify failed");
+  if (!reply.ok) throw new Error(await readErrorDetail(reply, "verify failed"));
+  return reply.json();
+}
+
+export async function reviewRisk(points: Point[], text: string): Promise<{ risk_profile: RiskProfile }> {
+  const reply = await fetch(`${API}/api/risk-review`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ points, text }),
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!reply.ok) throw new Error(await readErrorDetail(reply, "risk review failed"));
   return reply.json();
 }
 

@@ -1,24 +1,86 @@
 import os
 import time
+import uuid
 from collections import defaultdict, deque
+from contextlib import asynccontextmanager
+from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Request
+import httpx
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from .engine import analyze
-from .extract import ExtractionError, gemini, keywords
-from .verify import find_span
+from .engine import analyze, rescore
+from .extract import ExtractionError, configured_models, gemini_with_meta, keywords
+from .rules import CATEGORIES, COMPOUND_RISK_RULES, VAGUE_TERMS
+from .verify import find_all_spans
 
-app = FastAPI(title="BriefReady API")
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=os.getenv("ALLOWED_ORIGINS", "http://localhost:5173").split(","),
-    allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type"],
-)
+
+def _load_dotenv() -> None:
+    """Load backend/.env if present without overriding existing environment variables."""
+    env_path = Path(__file__).resolve().parent.parent / ".env"
+    if not env_path.is_file():
+        return
+    for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        key = key.strip()
+        value = value.strip().strip('"').strip("'")
+        if key:
+            os.environ.setdefault(key, value)
+
+
+_load_dotenv()
+
 LIMIT, WINDOW = 10, 60
 hits: dict[str, deque] = defaultdict(deque)
+
+_WARNINGS = {
+    "auth_error": "AI key was rejected, so basic keyword rules ran instead. Check GEMINI_API_KEY.",
+    "model_not_found": "Configured AI model was unavailable, so basic keyword rules ran instead.",
+    "rate_limited": "AI rate limit was reached, so basic keyword rules ran instead. Try again shortly.",
+    "timeout": "AI timed out, so basic keyword rules ran instead.",
+    "safety_blocked": "AI declined to process the text, so basic keyword rules ran instead.",
+}
+_DEFAULT_WARNING = "AI is unavailable, so only basic keyword rules ran. Results may be incomplete."
+
+
+@asynccontextmanager
+async def lifespan(app_instance: FastAPI):
+    app_instance.state.http_client = httpx.AsyncClient(
+        timeout=httpx.Timeout(connect=5.0, read=25.0, write=10.0, pool=5.0),
+        limits=httpx.Limits(max_connections=20, max_keepalive_connections=10),
+    )
+    try:
+        yield
+    finally:
+        await app_instance.state.http_client.aclose()
+        app_instance.state.http_client = None
+
+
+app = FastAPI(title="BriefReady API", version="1.1.0", lifespan=lifespan)
+
+_allowed_origins = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173").split(",") if o.strip()]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_allowed_origins or ["http://localhost:5173"],
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
+    expose_headers=["X-Request-Id", "X-Process-Time-Ms", "X-RateLimit-Limit", "X-RateLimit-Remaining", "Retry-After"],
+)
+
+
+@app.middleware("http")
+async def request_context(request: Request, call_next):
+    request_id = request.headers.get("X-Request-Id") or uuid.uuid4().hex[:12]
+    started = time.perf_counter()
+    response = await call_next(request)
+    elapsed_ms = round((time.perf_counter() - started) * 1000, 1)
+    response.headers["X-Request-Id"] = request_id
+    response.headers["X-Process-Time-Ms"] = str(elapsed_ms)
+    return response
 
 
 class Request_(BaseModel):
@@ -28,45 +90,156 @@ class Request_(BaseModel):
 class Check(BaseModel):
     text: str = Field(min_length=1, max_length=5000)
     quote: str = Field(min_length=1, max_length=300)
+    include_all: bool = False
 
 
-def throttle(who: str, limit: int = LIMIT) -> None:
+class RiskReviewRequest(BaseModel):
+    points: list[dict] = Field(min_length=1, max_length=50)
+    text: str = Field(default="", max_length=5000)
+
+
+def _client_key(request: Request, prefix: str = "") -> str:
+    host = request.client.host if request.client else "unknown"
+    return f"{prefix}{host}"
+
+
+def throttle(who: str, limit: int = LIMIT) -> int:
+    """Enforce sliding-window rate limit and return remaining quota."""
     now = time.monotonic()
+    # Prune stale keys periodically so long-lived processes don't accumulate empty buckets.
+    if len(hits) > 1000:
+        stale = [k for k, q in hits.items() if not q or now - q[-1] > WINDOW]
+        for k in stale:
+            del hits[k]
+
     queue = hits[who]
     while queue and now - queue[0] > WINDOW:
         queue.popleft()
     if len(queue) >= limit:
-        raise HTTPException(429, "Too many requests. Wait a minute and try again.")
+        retry_after = max(1, int(WINDOW - (now - queue[0])) + 1)
+        raise HTTPException(
+            status_code=429,
+            detail="Too many requests. Wait a minute and try again.",
+            headers={"Retry-After": str(retry_after)},
+        )
     queue.append(now)
+    return max(0, limit - len(queue))
 
 
 @app.get("/api/health")
 def health():
-    return {"ok": True, "ai": bool(os.getenv("GEMINI_API_KEY"))}
+    ai_enabled = bool((os.getenv("GEMINI_API_KEY") or "").strip())
+    models = configured_models()
+    return {
+        "ok": True,
+        "ai": ai_enabled,
+        "ai_configured": ai_enabled,
+        "model": models[0],
+        "fallback_models": models[1:],
+        "categories": len(CATEGORIES),
+        "version": app.version,
+    }
+
+
+@app.get("/api/rubric")
+def rubric():
+    """Expose deterministic scoring rubric, categories, and compound risk rules."""
+    return {
+        "categories": [
+            {
+                "id": cid,
+                "title": title,
+                "default_scores": dict(zip(("scope", "unverifiable", "pricing"), scores)),
+                "default_question": question,
+            }
+            for cid, (title, scores, question) in CATEGORIES.items()
+        ],
+        "thresholds": {"High": ">= 7", "Medium": "5-6", "Low": "<= 4"},
+        "vague_term_count": len(VAGUE_TERMS),
+        "compound_risk_rules": COMPOUND_RISK_RULES,
+    }
 
 
 @app.post("/api/analyze")
-async def run(body: Request_, request: Request):
-    throttle(request.client.host if request.client else "unknown")
+async def run(body: Request_, request: Request, response: Response):
+    remaining = throttle(_client_key(request))
+    response.headers["X-RateLimit-Limit"] = str(LIMIT)
+    response.headers["X-RateLimit-Remaining"] = str(remaining)
+
     if len(body.text.strip()) < 10:
         raise HTTPException(422, "Paste a longer request.")
-    key = os.getenv("GEMINI_API_KEY")
+
+    key = (os.getenv("GEMINI_API_KEY") or "").strip()
     mode, warning, candidates = "ai", None, []
+    started = time.perf_counter()
+    api_meta = {
+        "mode": "ai",
+        "model": None,
+        "fallback_used": False,
+        "attempts": 0,
+        "latency_ms": 0,
+        "error_code": None,
+        "candidates_received": 0,
+        "candidates_verified": 0,
+    }
+
     if key:
         try:
-            candidates = await gemini(body.text, key)
-        except ExtractionError:
-            mode, warning = "rules", "AI is unavailable, so only basic keyword rules ran. Results may be incomplete."
+            shared_client = getattr(app.state, "http_client", None)
+            extraction = await gemini_with_meta(body.text, key, shared_client)
+            candidates = extraction["candidates"]
+            api_meta.update(
+                {
+                    "model": extraction["model"],
+                    "fallback_used": extraction["fallback_used"],
+                    "attempts": extraction["attempts"],
+                    "latency_ms": extraction["latency_ms"],
+                }
+            )
+        except ExtractionError as err:
+            mode = "rules"
+            warning = _WARNINGS.get(err.code, _DEFAULT_WARNING)
+            api_meta["error_code"] = err.code
+            api_meta["fallback_used"] = True
     else:
-        mode, warning = "rules", "No AI key configured, so only basic keyword rules ran."
+        mode = "rules"
+        warning = "No AI key configured, so only basic keyword rules ran."
+        api_meta["error_code"] = "no_api_key"
+
     if mode == "rules":
         candidates = keywords(body.text)
-    return {**analyze(body.text, candidates), "mode": mode, "warning": warning}
+        api_meta["mode"] = "rules"
+        api_meta["model"] = "keywords"
+        api_meta["latency_ms"] = round((time.perf_counter() - started) * 1000)
+
+    analysis = analyze(body.text, candidates)
+    verified_quotes = sum(len(p["quotes"]) for p in analysis["points"] if p["status"] != "missing")
+    api_meta["candidates_received"] = len(candidates)
+    api_meta["candidates_verified"] = verified_quotes
+
+    return {**analysis, "mode": mode, "warning": warning, "api_meta": api_meta}
 
 
 @app.post("/api/verify")
-def check(body: Check, request: Request):
+def check(body: Check, request: Request, response: Response):
     """Runs a user-typed quote through the same checker the analysis uses."""
-    throttle("verify:" + (request.client.host if request.client else "unknown"), 60)
-    span = find_span(body.text, body.quote)
-    return {"found": span is not None, "match": body.text[span[0]:span[1]] if span else None}
+    remaining = throttle(_client_key(request, "verify:"), 60)
+    response.headers["X-RateLimit-Limit"] = "60"
+    response.headers["X-RateLimit-Remaining"] = str(remaining)
+
+    spans = find_all_spans(body.text, body.quote)
+    first = spans[0] if spans else None
+    payload: dict = {"found": first is not None, "match": body.text[first[0]:first[1]] if first else None}
+    if body.include_all:
+        payload["count"] = len(spans)
+        payload["spans"] = [list(s) for s in spans]
+    return payload
+
+
+@app.post("/api/risk-review")
+def risk_review(body: RiskReviewRequest, request: Request, response: Response):
+    """Recompute risk intelligence after the user edits statuses or answers."""
+    remaining = throttle(_client_key(request, "review:"), 60)
+    response.headers["X-RateLimit-Limit"] = "60"
+    response.headers["X-RateLimit-Remaining"] = str(remaining)
+    return rescore(body.points, body.text)

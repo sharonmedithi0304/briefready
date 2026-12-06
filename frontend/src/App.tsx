@@ -1,11 +1,11 @@
-import { useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Landing from "./Landing";
 import Proof from "./Proof";
 import Sheet from "./Sheet";
 import Stage from "./Stage";
 import Worlds from "./Worlds";
 import { kindOf } from "./forks";
-import { analyze, brief, checklist, Point, questions, resolved, Result, Status } from "./model";
+import { analyze, brief, checklist, Point, questions, resolved, Result, reviewRisk, Status } from "./model";
 
 const SAMPLES = [
   ["Bakery", "Hi! We need a modern website built quickly for our bakery. It should look nice and be simple. We'll send some photos and text later. Can you give us a price?"],
@@ -25,6 +25,7 @@ export default function App() {
   const [view, setView] = useState<"worlds" | "evidence">("worlds");
   const [tab, setTab] = useState<keyof typeof TABS>("Brief");
   const [copied, setCopied] = useState("");
+  const dirty = useRef(false);
 
   // Each new screen starts at the top, even after jumping to the form with #try.
   const screen = result ? view : "landing";
@@ -34,10 +35,23 @@ export default function App() {
     scrollTo({ top: 0, behavior: "instant" });
   }, [screen]);
 
+  // Debounced live risk review via /api/risk-review when the user edits answers or statuses.
+  useEffect(() => {
+    if (!result || !dirty.current) return;
+    const timer = setTimeout(() => {
+      dirty.current = false;
+      reviewRisk(result.points, source)
+        .then(({ risk_profile }) => setResult((r) => r && { ...r, risk_profile }))
+        .catch(() => {});
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [result?.points, source]);
+
   async function run() {
     setBusy(true); setError("");
     try {
       const found = await analyze(text);
+      dirty.current = false;
       setResult(found); setSource(text); setActive(""); setView(kindOf(found.points) ? "worlds" : "evidence"); scrollTo(0, 0);
     }
     catch (e) { setError((e as Error).message); }
@@ -45,13 +59,18 @@ export default function App() {
   }
   const update = (id: string, change: Partial<Point>) => {
     setCopied("");
+    dirty.current = true;
     setResult((r) => r && { ...r, points: r.points.map((p) => (p.id === id ? { ...p, ...change } : p)) });
   };
 
   const points = result?.points ?? [];
   const kind = kindOf(points);
   const high = points.filter((p) => p.risk === "High");
-  const ready = high.length ? Math.round((100 * high.filter(resolved).length) / high.length) : 100;
+  const fallbackReady = high.length ? Math.round((100 * high.filter(resolved).length) / high.length) : 100;
+  const profile = result?.risk_profile;
+  const ready = profile ? profile.readiness_score : fallbackReady;
+  const compoundRisks = profile?.compound_risks ?? [];
+  const apiMeta = result?.api_meta;
   const output = result ? TABS[tab](points) : "";
   const count = (status: Status) => points.filter((p) => (resolved(p) ? "confirmed" : p.status) === status).length;
 
@@ -104,6 +123,9 @@ export default function App() {
       {p.status === "missing" && p.asked && <blockquote>Client asked: “{p.asked}”</blockquote>}
       {active === p.id && p.status !== "missing" && p.spans.length > 0 && <small className="context">In: {sentences(source, p.spans)}</small>}
       {p.note && p.status !== "confirmed" && <small>{p.note}</small>}
+      {!resolved(p) && p.risk_factors && p.risk_factors.length > 0 && (
+        <div className="factors">{p.risk_factors.slice(0, 3).map((f) => <span key={f} className="factor">{f}</span>)}</div>
+      )}
       {p.status === "missing" && !p.asked && hover === p.id && <small className="gap-note">Nothing in the request to highlight: that is the gap.</small>}
       {!resolved(p) && p.question && <p className="ask">Ask: {p.question}</p>}
       <input aria-label={`Client answer for ${p.title}`} placeholder="Add the client's answer or your edit"
@@ -141,13 +163,47 @@ export default function App() {
           {result.warning && <p className="alert wide">{result.warning}</p>}
           <div className="meter wide">
             <div className="ring" style={{ "--ready": ready } as React.CSSProperties}><b>{ready}%</b></div>
-            <div><strong>Quote readiness</strong><small>High-risk decisions settled</small></div>
+            <div>
+              <div className="row tight">
+                <strong>Quote readiness</strong>
+                {profile && <em className={profile.overall_risk}>{profile.quote_confidence}</em>}
+              </div>
+              <small>
+                {profile ? `Risk index ${profile.total_risk_score}/100 · ` : "High-risk decisions settled · "}
+                {apiMeta ? `${apiMeta.mode === "ai" ? `AI (${apiMeta.model})` : "Rules fallback"} · ${apiMeta.latency_ms}ms` : "High-risk decisions settled"}
+              </small>
+            </div>
             <ul>
               <li className="confirmed"><b>{count("confirmed")}</b> Confirmed</li>
               <li className="unclear"><b>{count("unclear")}</b> Unclear</li>
               <li className="missing"><b>{count("missing")}</b> Missing</li>
             </ul>
           </div>
+
+          {compoundRisks.length > 0 && (
+            <section className="panel wide risk-intel" aria-label="Compound risk intelligence">
+              <div className="row between">
+                <h3>Risk intelligence alerts <span>({compoundRisks.length})</span></h3>
+                <small>Cross-category quoting traps detected from verified quotes and gaps</small>
+              </div>
+              <div className="risk-grid">
+                {compoundRisks.map((cr) => {
+                  const target = points.find((p) => cr.categories.includes(p.category) && !resolved(p));
+                  return (
+                    <article key={cr.id} className={`risk-alert ${cr.severity}`}>
+                      <div className="row between">
+                        <strong>{cr.title}</strong>
+                        <em className={cr.severity}>{cr.severity}</em>
+                      </div>
+                      <p>{cr.detail}</p>
+                      <small>{cr.action}</small>
+                      {target && <button className="ghost tight-btn" onClick={() => focus(target.id)}>Inspect {target.title} →</button>}
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+          )}
 
           <section className="column">
             <div className="panel">
