@@ -315,3 +315,41 @@ def test_gemini_autodiscovers_live_flash_model_when_configured_404s(monkeypatch)
     assert meta["model"] == "gemini-3.8-flash"
     assert meta["fallback_used"] is True
     assert meta["candidates"][0]["quote"] == "website"
+
+
+def test_gemini_strips_thought_parts_and_retries_without_thinking_config_on_400(monkeypatch):
+    clear_model_cache()
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-3.8-flash")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODELS", "")
+
+    calls = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        body = request.read().decode("utf-8")
+        if calls == 1 and "thinkingConfig" in body:
+            return httpx.Response(400, json={"error": "thinkingConfig unsupported"})
+        return httpx.Response(
+            200,
+            json={
+                "candidates": [
+                    {
+                        "content": {
+                            "parts": [
+                                {"text": "internal thought", "thought": True},
+                                {"text": '[{"category": "deliverables", "quote": "website", "vague": false}]'},
+                            ]
+                        }
+                    }
+                ]
+            },
+        )
+
+    async def go():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            return await gemini_with_meta(BAKERY, "key", client)
+
+    meta = asyncio.run(go())
+    assert calls == 2
+    assert meta["candidates"][0]["quote"] == "website"
