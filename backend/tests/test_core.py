@@ -5,7 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.engine import analyze, rescore
-from app.extract import ExtractionError, gemini, gemini_with_meta, keywords
+from app.extract import ExtractionError, clear_model_cache, gemini, gemini_with_meta, keywords
 from app.main import app, hits
 from app.verify import find_all_spans, find_span
 
@@ -275,3 +275,43 @@ def test_analyze_reports_safe_warning_on_ai_auth_error(monkeypatch):
     assert data["api_meta"]["error_code"] == "auth_error"
     assert "super-secret-value" not in (data["warning"] or "")
     assert "GEMINI_API_KEY" in data["warning"]
+
+
+def test_gemini_autodiscovers_live_flash_model_when_configured_404s(monkeypatch):
+    clear_model_cache()
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-old-gone")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODELS", "")
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        url = str(request.url)
+        if url.endswith("/models"):
+            return httpx.Response(
+                200,
+                json={
+                    "models": [
+                        {"name": "models/gemini-3.8-flash-tts", "supportedGenerationMethods": ["generateContent"]},
+                        {"name": "models/gemini-3.8-flash", "supportedGenerationMethods": ["generateContent"]},
+                    ]
+                },
+            )
+        if "gemini-old-gone" in url:
+            return httpx.Response(404, json={"error": "not found"})
+        if "gemini-3.8-flash:generateContent" in url:
+            return httpx.Response(
+                200,
+                json={
+                    "candidates": [
+                        {"content": {"parts": [{"text": '[{"category": "deliverables", "quote": "website", "vague": false}]'}]}}
+                    ]
+                },
+            )
+        return httpx.Response(404)
+
+    async def go():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            return await gemini_with_meta(BAKERY, "key", client)
+
+    meta = asyncio.run(go())
+    assert meta["model"] == "gemini-3.8-flash"
+    assert meta["fallback_used"] is True
+    assert meta["candidates"][0]["quote"] == "website"

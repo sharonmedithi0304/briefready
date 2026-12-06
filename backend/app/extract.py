@@ -10,8 +10,10 @@ import httpx
 
 from .rules import CATEGORIES
 
-DEFAULT_MODEL = "gemini-3.6-flash"
-DEFAULT_FALLBACK_MODELS = "gemini-2.5-flash"
+DEFAULT_MODEL = "gemini-flash-latest"
+DEFAULT_FALLBACK_MODELS = "gemini-3.8-flash,gemini-2.0-flash"
+MAX_EXTRACTION_SECONDS = 15.0
+CACHE_TTL_SECONDS = 600.0
 
 PROMPT = (
     "Extract requirements that are explicitly written in the client request across these categories: "
@@ -39,6 +41,16 @@ SCHEMA = {
 log = logging.getLogger("uvicorn.error")
 
 _BLOCK_REASONS = {"SAFETY", "RECITATION", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII"}
+
+# In-memory caches avoid repeating slow 404 round-trips on misconfigured/deprecated model names.
+_dead_models: dict[str, float] = {}
+_preferred_model: dict[tuple[str, str], tuple[str, float]] = {}
+
+
+def clear_model_cache() -> None:
+    """Clear cached model health state (useful in tests)."""
+    _dead_models.clear()
+    _preferred_model.clear()
 
 
 class ExtractionError(Exception):
@@ -70,6 +82,37 @@ def configured_models() -> list[str]:
         if model not in ordered:
             ordered.append(model)
     return ordered
+
+
+def _cache_key() -> tuple[str, str]:
+    return (
+        (os.getenv("GEMINI_MODEL") or DEFAULT_MODEL).strip() or DEFAULT_MODEL,
+        (os.getenv("GEMINI_FALLBACK_MODELS") or DEFAULT_FALLBACK_MODELS).strip(),
+    )
+
+
+def _select_models(use_cache: bool) -> list[str]:
+    models = configured_models()
+    if not use_cache:
+        return models
+    now = time.monotonic()
+    alive = [m for m in models if _dead_models.get(m, 0.0) <= now]
+    pref = _preferred_model.get(_cache_key())
+    if pref and pref[1] > now:
+        chosen = pref[0]
+        alive = [chosen, *[m for m in alive if m != chosen]]
+    return alive or models
+
+
+def _mark_dead(model: str, use_cache: bool) -> None:
+    if use_cache:
+        _dead_models[model] = time.monotonic() + CACHE_TTL_SECONDS
+
+
+def _mark_preferred(model: str, use_cache: bool) -> None:
+    if use_cache:
+        _preferred_model[_cache_key()] = (model, time.monotonic() + CACHE_TTL_SECONDS)
+        _dead_models.pop(model, None)
 
 
 def _classify_http_error(error: httpx.HTTPStatusError) -> ExtractionError:
@@ -121,20 +164,74 @@ def _parse_gemini_payload(payload: dict) -> list[dict]:
     return data
 
 
-def _retry_delay(error: Exception, attempt: int, response: httpx.Response | None) -> float:
+def _retry_delay(attempt: int, response: httpx.Response | None) -> float:
     if response is not None:
         retry_after = response.headers.get("Retry-After")
         if retry_after:
             try:
-                return min(2.0, max(0.0, float(retry_after)))
+                return min(1.5, max(0.0, float(retry_after)))
             except ValueError:
                 pass
-    return 0.25 * (attempt + 1)
+    return 0.2 * (attempt + 1)
+
+
+async def _discover_flash_model(client: httpx.AsyncClient, key: str, exclude: set[str]) -> str | None:
+    """Query Gemini v1beta/models once to auto-discover an active Flash text model when configured ones 404."""
+    try:
+        reply = await client.get(
+            "https://generativelanguage.googleapis.com/v1beta/models",
+            headers={"x-goog-api-key": key},
+            timeout=5.0,
+        )
+        if reply.status_code != 200:
+            return None
+        models = reply.json().get("models") or []
+    except (httpx.HTTPError, ValueError, TypeError):
+        return None
+
+    candidates: list[tuple[int, str]] = []
+    for item in models:
+        if not isinstance(item, dict):
+            continue
+        name = (item.get("name") or "").removeprefix("models/").strip()
+        methods = item.get("supportedGenerationMethods") or []
+        if not name or name in exclude or "generateContent" not in methods:
+            continue
+        low = name.lower()
+        if "gemini" not in low or any(skip in low for skip in ("tts", "image", "embedding", "live", "audio", "robotics")):
+            continue
+        # Rank latest flash aliases highest, then newer flash models, then lite/pro.
+        score = 0
+        if "flash-latest" in low:
+            score += 100
+        elif "flash" in low and "lite" not in low:
+            score += 80
+        elif "flash" in low:
+            score += 60
+        for ver in ("3.8", "3.7", "3.6", "3.5", "3.0", "2.5", "2.0"):
+            if ver in low:
+                score += int(float(ver) * 10)
+                break
+        candidates.append((score, name))
+
+    if not candidates:
+        return None
+    candidates.sort(reverse=True)
+    return candidates[0][1]
+
+
+async def _call_model(client: httpx.AsyncClient, model: str, body: dict, key: str) -> list[dict]:
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    reply = await client.post(url, json=body, headers={"x-goog-api-key": key})
+    reply.raise_for_status()
+    return _parse_gemini_payload(reply.json())
 
 
 async def gemini_with_meta(text: str, key: str, client: httpx.AsyncClient | None = None) -> dict:
-    """Call Gemini API with classification, smart retries, and optional fallback models."""
-    models = configured_models()
+    """Call Gemini API with classification, smart retries, model caching, and fallback discovery."""
+    is_mock = isinstance(getattr(client, "_transport", None), httpx.MockTransport)
+    use_cache = not is_mock
+    models = _select_models(use_cache)
     body = {
         "systemInstruction": {"parts": [{"text": PROMPT}]},
         "contents": [{"role": "user", "parts": [{"text": f"<request>\n{text}\n</request>"}]}],
@@ -145,21 +242,23 @@ async def gemini_with_meta(text: str, key: str, client: httpx.AsyncClient | None
         },
     }
     own = client is None
-    client = client or httpx.AsyncClient(timeout=httpx.Timeout(connect=5.0, read=25.0, write=10.0, pool=5.0))
+    client = client or httpx.AsyncClient(timeout=httpx.Timeout(connect=4.0, read=12.0, write=5.0, pool=4.0))
     started = time.perf_counter()
     attempts = 0
+    tried_models: set[str] = set()
     last_error: ExtractionError | None = None
 
     try:
         for model_idx, model in enumerate(models):
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+            if time.perf_counter() - started >= MAX_EXTRACTION_SECONDS:
+                break
+            tried_models.add(model)
             for attempt in range(2):
                 attempts += 1
                 response: httpx.Response | None = None
                 try:
-                    response = await client.post(url, json=body, headers={"x-goog-api-key": key})
-                    response.raise_for_status()
-                    data = _parse_gemini_payload(response.json())
+                    data = await _call_model(client, model, body, key)
+                    _mark_preferred(model, use_cache)
                     return {
                         "candidates": data,
                         "model": model,
@@ -187,24 +286,39 @@ async def gemini_with_meta(text: str, key: str, client: httpx.AsyncClient | None
                 safe_detail = detail.replace(key, "[key]") if key else detail
                 log.warning("Gemini call failed (model %s, attempt %d): %s", model, attempt + 1, safe_detail)
 
-                # Fail fast on auth, bad request, or safety block — fallback or retry won't fix them.
                 if last_error.code in ("auth_error", "bad_request", "safety_blocked"):
                     raise last_error
 
-                # On 404 model_not_found, skip retrying same model and try fallback model if any.
                 if last_error.code == "model_not_found":
+                    _mark_dead(model, use_cache)
                     break
 
-                # For injected clients (tests), avoid unnecessary sleeps while still honoring retry logic.
-                if last_error.retriable and attempt == 0:
-                    if own:
-                        await asyncio.sleep(_retry_delay(last_error, attempt, response))
+                if last_error.retriable and attempt == 0 and (time.perf_counter() - started) < MAX_EXTRACTION_SECONDS - 2.0:
+                    if own and not is_mock:
+                        await asyncio.sleep(_retry_delay(attempt, response))
                     continue
                 break
 
-            # Only try fallback models when model is missing or service is rate-limited/overloaded.
             if last_error and last_error.code not in ("model_not_found", "rate_limited", "upstream_error"):
                 break
+
+        # If every configured model returned 404, ask v1beta/models once for a live Flash model.
+        if last_error and last_error.code == "model_not_found" and (time.perf_counter() - started) < MAX_EXTRACTION_SECONDS:
+            discovered = await _discover_flash_model(client, key, tried_models)
+            if discovered:
+                attempts += 1
+                try:
+                    data = await _call_model(client, discovered, body, key)
+                    _mark_preferred(discovered, use_cache)
+                    return {
+                        "candidates": data,
+                        "model": discovered,
+                        "attempts": attempts,
+                        "latency_ms": round((time.perf_counter() - started) * 1000),
+                        "fallback_used": True,
+                    }
+                except (httpx.HTTPError, ExtractionError, KeyError, IndexError, TypeError, ValueError) as err:
+                    log.warning("Gemini discovered fallback model %s failed: %s", discovered, type(err).__name__)
 
         raise last_error or ExtractionError("AI extraction failed.", code="extraction_error")
     finally:

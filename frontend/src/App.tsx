@@ -5,7 +5,7 @@ import Sheet from "./Sheet";
 import Stage from "./Stage";
 import Worlds from "./Worlds";
 import { kindOf } from "./forks";
-import { analyze, brief, checklist, Point, questions, resolved, Result, reviewRisk, Status } from "./model";
+import { analyze, brief, checklist, Point, questions, resolved, Result, reviewRisk, Status, warmupServer } from "./model";
 
 const SAMPLES = [
   ["Bakery", "Hi! We need a modern website built quickly for our bakery. It should look nice and be simple. We'll send some photos and text later. Can you give us a price?"],
@@ -19,6 +19,7 @@ export default function App() {
   const [source, setSource] = useState("");
   const [result, setResult] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
+  const [slowNotice, setSlowNotice] = useState(false);
   const [error, setError] = useState("");
   const [active, setActive] = useState("");
   const [hover, setHover] = useState("");
@@ -34,6 +35,21 @@ export default function App() {
     history.replaceState(null, "", location.pathname);
     scrollTo({ top: 0, behavior: "instant" });
   }, [screen]);
+
+  // Pre-warm the backend (e.g. Render cold start) before the user clicks Analyse.
+  useEffect(() => {
+    warmupServer();
+  }, []);
+
+  // Show a helpful note if analysis takes >4s (typical during server cold start).
+  useEffect(() => {
+    if (!busy) {
+      setSlowNotice(false);
+      return;
+    }
+    const timer = setTimeout(() => setSlowNotice(true), 4000);
+    return () => clearTimeout(timer);
+  }, [busy]);
 
   // Debounced live risk review via /api/risk-review when the user edits answers or statuses.
   useEffect(() => {
@@ -94,7 +110,7 @@ export default function App() {
           {SAMPLES.map(([name, sample]) => <button key={name} className="ghost" onClick={() => setText(sample)}>{name} sample</button>)}
           <button className="primary" onClick={run} disabled={busy || text.trim().length < 10}>{busy ? "Analysing…" : "Analyse request"}</button>
         </div>
-        {busy && <div className="scan" role="status"><span>Reading, verifying quotes and ranking risks…</span></div>}
+        {busy && <div className="scan" role="status"><span>{slowNotice ? "Waking up server and analysing request…" : "Reading, verifying quotes and ranking risks…"}</span></div>}
         {error && <p role="alert" className="alert">{error}</p>}
       </div>
     </div>
