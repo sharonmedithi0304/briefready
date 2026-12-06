@@ -12,7 +12,7 @@ from .rules import CATEGORIES
 
 DEFAULT_MODEL = "gemini-flash-latest"
 DEFAULT_FALLBACK_MODELS = "gemini-3.8-flash,gemini-2.0-flash"
-MAX_EXTRACTION_SECONDS = 15.0
+MAX_EXTRACTION_SECONDS = 25.0
 CACHE_TTL_SECONDS = 600.0
 
 PROMPT = (
@@ -157,7 +157,7 @@ def _parse_gemini_payload(payload: dict) -> list[dict]:
     parts = (first.get("content") or {}).get("parts")
     if not isinstance(parts, list) or not parts:
         raise ExtractionError("AI returned empty content.", code="invalid_response", retriable=True)
-    raw_text = "".join(p.get("text", "") for p in parts if isinstance(p, dict))
+    raw_text = "".join(p.get("text", "") for p in parts if isinstance(p, dict) and not p.get("thought"))
     data = json.loads(_strip_code_fence(raw_text))
     if not isinstance(data, list):
         raise ExtractionError("AI JSON payload was not a list.", code="invalid_response", retriable=True)
@@ -220,9 +220,32 @@ async def _discover_flash_model(client: httpx.AsyncClient, key: str, exclude: se
     return candidates[0][1]
 
 
-async def _call_model(client: httpx.AsyncClient, model: str, body: dict, key: str) -> list[dict]:
+def _build_body(text: str, model: str) -> dict:
+    gen_config: dict = {
+        "responseMimeType": "application/json",
+        "responseSchema": SCHEMA,
+        "temperature": 0.1,
+    }
+    low = model.lower()
+    if "gemini-3" in low or "flash-latest" in low:
+        gen_config["thinkingConfig"] = {"thinkingLevel": "MINIMAL"}
+    elif "gemini-2.5" in low:
+        gen_config["thinkingConfig"] = {"thinkingBudget": 0}
+    return {
+        "systemInstruction": {"parts": [{"text": PROMPT}]},
+        "contents": [{"role": "user", "parts": [{"text": f"<request>\n{text}\n</request>"}]}],
+        "generationConfig": gen_config,
+    }
+
+
+async def _call_model(client: httpx.AsyncClient, model: str, text: str, key: str) -> list[dict]:
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    body = _build_body(text, model)
     reply = await client.post(url, json=body, headers={"x-goog-api-key": key})
+    if reply.status_code == 400 and "thinkingConfig" in body["generationConfig"]:
+        # Retry once without thinkingConfig in case a preview/alias model rejects that field.
+        fallback_body = {**body, "generationConfig": {k: v for k, v in body["generationConfig"].items() if k != "thinkingConfig"}}
+        reply = await client.post(url, json=fallback_body, headers={"x-goog-api-key": key})
     reply.raise_for_status()
     return _parse_gemini_payload(reply.json())
 
@@ -232,17 +255,8 @@ async def gemini_with_meta(text: str, key: str, client: httpx.AsyncClient | None
     is_mock = isinstance(getattr(client, "_transport", None), httpx.MockTransport)
     use_cache = not is_mock
     models = _select_models(use_cache)
-    body = {
-        "systemInstruction": {"parts": [{"text": PROMPT}]},
-        "contents": [{"role": "user", "parts": [{"text": f"<request>\n{text}\n</request>"}]}],
-        "generationConfig": {
-            "responseMimeType": "application/json",
-            "responseSchema": SCHEMA,
-            "temperature": 0.1,
-        },
-    }
     own = client is None
-    client = client or httpx.AsyncClient(timeout=httpx.Timeout(connect=4.0, read=12.0, write=5.0, pool=4.0))
+    client = client or httpx.AsyncClient(timeout=httpx.Timeout(connect=5.0, read=20.0, write=5.0, pool=5.0))
     started = time.perf_counter()
     attempts = 0
     tried_models: set[str] = set()
@@ -257,7 +271,7 @@ async def gemini_with_meta(text: str, key: str, client: httpx.AsyncClient | None
                 attempts += 1
                 response: httpx.Response | None = None
                 try:
-                    data = await _call_model(client, model, body, key)
+                    data = await _call_model(client, model, text, key)
                     _mark_preferred(model, use_cache)
                     return {
                         "candidates": data,
@@ -308,7 +322,7 @@ async def gemini_with_meta(text: str, key: str, client: httpx.AsyncClient | None
             if discovered:
                 attempts += 1
                 try:
-                    data = await _call_model(client, discovered, body, key)
+                    data = await _call_model(client, discovered, text, key)
                     _mark_preferred(discovered, use_cache)
                     return {
                         "candidates": data,
