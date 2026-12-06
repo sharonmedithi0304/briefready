@@ -106,6 +106,10 @@ export async function reviewRisk(points: Point[], text: string): Promise<{ risk_
   return reply.json();
 }
 
+export function warmupServer(): void {
+  fetch(`${API}/api/health`, { method: "GET", signal: AbortSignal.timeout(15000) }).catch(() => {});
+}
+
 export const resolved = (p: Point) => p.status === "confirmed" || !!p.answer?.trim();
 
 /** Only quoted or user-supplied details appear; everything else is To be confirmed. */
