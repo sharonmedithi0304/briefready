@@ -2,7 +2,7 @@
 
 Paste a client request and get an editable brief. Every quote is checked against the original text; anything unsettled reads **To be confirmed**.
 
-Team Stack Smugglers: Medithi Sharon, Vakapalli Sathvika, Triveni Mannem, Narendira SV.
+Team Stack Smugglers: Medithi Sharon, Vakapalli Sathvika, Triveni Mannem, Narendira Kumar S V.
 
 ## Run locally
 Backend:
