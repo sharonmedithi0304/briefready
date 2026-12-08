@@ -314,3 +314,16 @@ body::before { content:""; position:fixed; inset:-20%; z-index:-1; pointer-event
 @keyframes drift { to { transform:translate3d(6%,4%,0) scale(1.12) rotate(4deg); } }
 @media (prefers-reduced-motion:reduce) { body::before { animation:none; } }
 .dash-empty { border:1px dashed var(--glass-line); border-radius:14px; padding:18px; color:var(--muted); }
+
+/* Calm pass: consistent spacing scale, fewer decorative effects */
+:root { --s1:8px; --s2:16px; --s3:24px; --r:16px; }
+.panel,.card,.kpi { border-radius:var(--r); }
+.panel { padding:var(--s3); margin-bottom:var(--s2); }
+.card { padding:var(--s2); margin-bottom:12px; }
+.kpi.High,.kpi.Medium,.kpi.Low,.kpi.Settled { box-shadow:0 8px 30px var(--shadow); }
+.kpi { padding:var(--s2) var(--s3); }
+.bar i { background-image:none; }
+@keyframes pulse { 50% { box-shadow:none; } }
+.dash-head,.dash .kpis { margin-bottom:var(--s3); }
+.dash-grid,.kpis { gap:var(--s2); }
+h3 { margin:0 0 var(--s2); }
