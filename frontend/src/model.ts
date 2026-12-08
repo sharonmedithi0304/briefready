@@ -196,12 +196,21 @@ const HISTORY_KEY = "br-brief-history-v1";
 export function loadHistory(): BriefRecord[] {
   try {
     const raw = localStorage.getItem(HISTORY_KEY);
-    if (!raw) return [];
+    if (!raw) return seedHistory();
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
   }
+}
+
+/** First visit only: pre-fill with the saved demo samples so the dashboard is never empty. */
+function seedHistory(): BriefRecord[] {
+  const now = Date.now();
+  return SAMPLES.flatMap((s, i) => {
+    const sv = savedFor(s.text);
+    return sv ? [{ id: `sample-${i}`, source: s.text, result: sv.analysis, saved: true, updatedAt: new Date(now - i * 3600_000).toISOString() }] : [];
+  });
 }
 
 export function saveHistory(records: BriefRecord[]): void {

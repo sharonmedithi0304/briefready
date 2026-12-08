@@ -301,3 +301,16 @@ mark.added { box-shadow:none; }
 ::-webkit-scrollbar { width:10px; height:10px; } ::-webkit-scrollbar-track { background:transparent; }
 ::-webkit-scrollbar-thumb { background:color-mix(in srgb,var(--accent) 40%,var(--line)); border-radius:99px; border:2px solid transparent; background-clip:padding-box; }
 .presets { margin-top:8px; flex-wrap:wrap; }
+
+/* Glass theme + slow ambient motion */
+:root { --glass:#ffffff0d; --glass-line:#ffffff1f; }
+:root[data-theme="light"] { --glass:#ffffffa6; --glass-line:#ffffffcc; }
+.panel,.card,.kpi,.pop-menu { -webkit-backdrop-filter:blur(16px) saturate(140%); backdrop-filter:blur(16px) saturate(140%); }
+.panel:not(.flush),.kpi { background:var(--glass); border-color:var(--glass-line); box-shadow:0 8px 30px var(--shadow), inset 0 1px 0 #ffffff14; }
+nav { -webkit-backdrop-filter:blur(20px) saturate(150%); backdrop-filter:blur(20px) saturate(150%); background:var(--glass); border-bottom-color:var(--glass-line); }
+body::before { content:""; position:fixed; inset:-20%; z-index:-1; pointer-events:none; opacity:.9;
+  background:radial-gradient(40% 40% at 20% 25%,var(--glow1),transparent 70%),radial-gradient(35% 35% at 80% 70%,var(--glow2),transparent 70%),radial-gradient(30% 30% at 60% 10%,var(--glow1),transparent 70%);
+  animation:drift 40s ease-in-out infinite alternate; }
+@keyframes drift { to { transform:translate3d(6%,4%,0) scale(1.12) rotate(4deg); } }
+@media (prefers-reduced-motion:reduce) { body::before { animation:none; } }
+.dash-empty { border:1px dashed var(--glass-line); border-radius:14px; padding:18px; color:var(--muted); }
