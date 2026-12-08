@@ -226,7 +226,7 @@ export default function App() {
               </div>
               <small>
                 {profile ? `Risk index ${profile.total_risk_score}/100 · ` : "High-risk decisions settled · "}
-                {apiMeta ? `${apiMeta.mode === "ai" ? `AI (${apiMeta.model})` : "Rules fallback"} · ${apiMeta.latency_ms}ms` : "High-risk decisions settled"}
+                {apiMeta ? (apiMeta.model === "saved-sample" ? "Saved sample · quotes verified by the engine" : `${apiMeta.mode === "ai" ? `AI (${apiMeta.model})` : "Rules fallback"} · ${apiMeta.latency_ms}ms`) : "High-risk decisions settled"}
               </small>
             </div>
             <ul>

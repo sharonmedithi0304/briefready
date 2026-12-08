@@ -1,1 +1,3303 @@
-{}
+{
+ "Hi! We need a modern website built quickly for our bakery. It should look nice and be simple. We'll send some photos and text later. Can you give us a price?": {
+  "analysis": {
+   "points": [
+    {
+     "category": "budget",
+     "title": "Budget",
+     "status": "missing",
+     "quotes": [],
+     "spans": [],
+     "asked": "Can you give us a price?",
+     "asked_span": [
+      133,
+      157
+     ],
+     "risk": "High",
+     "risk_score": 7,
+     "scores": {
+      "scope": 2,
+      "unverifiable": 2,
+      "pricing": 3
+     },
+     "risk_factors": [
+      "Not mentioned in the request",
+      "Directly affects project pricing",
+      "Client asked for a quote without stating a budget",
+      "Compound risk: Blind quote trap"
+     ],
+     "question": "What budget range are you working with?",
+     "note": "The client asks for a price but states no budget.",
+     "id": "p1"
+    },
+    {
+     "category": "definition_of_done",
+     "title": "Definition of done",
+     "status": "missing",
+     "quotes": [],
+     "spans": [],
+     "asked": null,
+     "asked_span": null,
+     "risk": "High",
+     "risk_score": 7,
+     "scores": {
+      "scope": 2,
+      "unverifiable": 3,
+      "pricing": 2
+     },
+     "risk_factors": [
+      "Not mentioned in the request",
+      "Compound risk: Missing acceptance & ownership"
+     ],
+     "question": "How will we both agree the work is finished?",
+     "note": "The request never settles this.",
+     "id": "p2"
+    },
+    {
+     "category": "features",
+     "title": "Features",
+     "status": "missing",
+     "quotes": [],
+     "spans": [],
+     "asked": null,
+     "asked_span": null,
+     "risk": "High",
+     "risk_score": 8,
+     "scores": {
+      "scope": 3,
+      "unverifiable": 2,
+      "pricing": 3
+     },
+     "risk_factors": [
+      "Not mentioned in the request",
+      "Directly affects project pricing",
+      "High impact on overall scope",
+      "Compound risk: Blind quote trap",
+      "Compound risk: Schedule vs. scope crunch",
+      "Compound risk: Unbounded scope"
+     ],
+     "question": "What must users be able to do (for example order, book, contact, log in)?",
+     "note": "The request never settles this.",
+     "id": "p3"
+    },
+    {
+     "category": "scope",
+     "title": "Pages / screens",
+     "status": "missing",
+     "quotes": [],
+     "spans": [],
+     "asked": null,
+     "asked_span": null,
+     "risk": "High",
+     "risk_score": 8,
+     "scores": {
+      "scope": 3,
+      "unverifiable": 2,
+      "pricing": 3
+     },
+     "risk_factors": [
+      "Not mentioned in the request",
+      "Directly affects project pricing",
+      "High impact on overall scope",
+      "Compound risk: Blind quote trap",
+      "Compound risk: Schedule vs. scope crunch",
+      "Compound risk: Unbounded scope"
+     ],
+     "question": "How many pages or screens are needed, and which ones?",
+     "note": "The request never settles this.",
+     "id": "p4"
+    },
+    {
+     "category": "content",
+     "title": "Content & assets",
+     "status": "unclear",
+     "quotes": [
+      "some photos",
+      "photos and text later"
+     ],
+     "spans": [
+      [
+       105,
+       116
+      ],
+      [
+       110,
+       131
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "High",
+     "risk_score": 7,
+     "scores": {
+      "scope": 2,
+      "unverifiable": 2,
+      "pricing": 3
+     },
+     "risk_factors": [
+      "Vague qualifier 'later' prevents accurate scoping",
+      "Vague qualifier 'some photos' prevents accurate scoping",
+      "Multiple unclear items (2) compound estimation variance",
+      "Compound risk: Schedule vs. scope crunch",
+      "Compound risk: Content dependency blocker"
+     ],
+     "question": "Who delivers the final text, images, or data, and by what date will it arrive?",
+     "note": "'later' cannot be measured. 'some photos' cannot be measured.",
+     "id": "p5"
+    },
+    {
+     "category": "deadline",
+     "title": "Deadline",
+     "status": "unclear",
+     "quotes": [
+      "quickly"
+     ],
+     "spans": [
+      [
+       35,
+       42
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "High",
+     "risk_score": 8,
+     "scores": {
+      "scope": 2,
+      "unverifiable": 3,
+      "pricing": 3
+     },
+     "risk_factors": [
+      "Vague qualifier 'quickly' prevents accurate scoping",
+      "Compound risk: Blind quote trap",
+      "Compound risk: Schedule vs. scope crunch",
+      "Compound risk: Content dependency blocker"
+     ],
+     "question": "What exact target launch date are you aiming for, and is there a fixed event driving it?",
+     "note": "'quickly' cannot be measured.",
+     "id": "p6"
+    },
+    {
+     "category": "constraints",
+     "title": "Technical constraints",
+     "status": "missing",
+     "quotes": [],
+     "spans": [],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Medium",
+     "risk_score": 5,
+     "scores": {
+      "scope": 2,
+      "unverifiable": 2,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Not mentioned in the request"
+     ],
+     "question": "Is there any platform, tool or existing system we must work with?",
+     "note": "The request never settles this.",
+     "id": "p7"
+    },
+    {
+     "category": "responsibilities",
+     "title": "Responsibilities",
+     "status": "missing",
+     "quotes": [],
+     "spans": [],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Medium",
+     "risk_score": 5,
+     "scores": {
+      "scope": 2,
+      "unverifiable": 2,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Not mentioned in the request",
+      "Compound risk: Missing acceptance & ownership"
+     ],
+     "question": "Who handles hosting, domain, approvals and maintenance?",
+     "note": "The request never settles this.",
+     "id": "p8"
+    },
+    {
+     "category": "visual_style",
+     "title": "Visual style",
+     "status": "unclear",
+     "quotes": [
+      "modern",
+      "look nice",
+      "simple"
+     ],
+     "spans": [
+      [
+       14,
+       20
+      ],
+      [
+       69,
+       78
+      ],
+      [
+       86,
+       92
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Medium",
+     "risk_score": 6,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 3,
+      "pricing": 2
+     },
+     "risk_factors": [
+      "Vague qualifier 'modern' prevents accurate scoping",
+      "Vague qualifier 'nice' prevents accurate scoping",
+      "Vague qualifier 'simple' prevents accurate scoping",
+      "Multiple unclear items (3) compound estimation variance"
+     ],
+     "question": "Can you share two or three examples of a look you like?",
+     "note": "'modern' cannot be measured. 'nice' cannot be measured. 'simple' cannot be measured.",
+     "id": "p9"
+    },
+    {
+     "category": "deliverables",
+     "title": "Deliverables",
+     "status": "confirmed",
+     "quotes": [
+      "website"
+     ],
+     "spans": [
+      [
+       21,
+       28
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p10"
+    }
+   ],
+   "unclaimed": [],
+   "rejected": 0,
+   "discarded": [],
+   "risk_profile": {
+    "overall_risk": "High",
+    "readiness_score": 4,
+    "total_risk_score": 100,
+    "quote_confidence": "Do not quote blind",
+    "counts": {
+     "confirmed": 1,
+     "unclear": 3,
+     "missing": 6,
+     "resolved": 1,
+     "unresolved": 9,
+     "high": 6,
+     "medium": 3,
+     "low": 0
+    },
+    "compound_risks": [
+     {
+      "id": "blind_quote_trap",
+      "title": "Blind quote trap",
+      "severity": "High",
+      "categories": [
+       "budget",
+       "scope",
+       "features",
+       "deadline"
+      ],
+      "detail": "Client asked for pricing without stating a budget while scope, features, deadline remain open.",
+      "action": "Share a ballpark range only after locking down open scope/timeline drivers, or quote a discovery phase first."
+     },
+     {
+      "id": "schedule_crunch",
+      "title": "Schedule vs. scope crunch",
+      "severity": "High",
+      "categories": [
+       "deadline",
+       "scope",
+       "features",
+       "content"
+      ],
+      "detail": "Urgent timeline (quickly) collides with uncounted pages/screens and unsettled client content.",
+      "action": "Confirm an exact launch date and define a phased MVP before committing to a rush schedule."
+     },
+     {
+      "id": "unbounded_scope",
+      "title": "Unbounded scope",
+      "severity": "High",
+      "categories": [
+       "scope",
+       "features"
+      ],
+      "detail": "Neither page/screen count nor concrete feature behavior is settled.",
+      "action": "List exact pages/screens and user flows before estimating hours."
+     },
+     {
+      "id": "content_dependency_blocker",
+      "title": "Content dependency blocker",
+      "severity": "Medium",
+      "categories": [
+       "content",
+       "deadline"
+      ],
+      "detail": "Client content/assets are unsettled, which can stall build and launch milestones.",
+      "action": "Tie delivery milestones to a firm content-freeze date and clarify who writes copy/supplies media."
+     },
+     {
+      "id": "missing_acceptance_criteria",
+      "title": "Missing acceptance & ownership",
+      "severity": "Medium",
+      "categories": [
+       "definition_of_done",
+       "responsibilities"
+      ],
+      "detail": "Both definition of done and hosting/maintenance responsibilities are missing.",
+      "action": "Specify sign-off criteria, browser/device support, and who owns hosting/domain/maintenance."
+     }
+    ],
+    "top_blockers": [
+     {
+      "id": "p3",
+      "category": "features",
+      "title": "Features",
+      "risk": "High",
+      "status": "missing",
+      "question": "What must users be able to do (for example order, book, contact, log in)?"
+     },
+     {
+      "id": "p4",
+      "category": "scope",
+      "title": "Pages / screens",
+      "risk": "High",
+      "status": "missing",
+      "question": "How many pages or screens are needed, and which ones?"
+     },
+     {
+      "id": "p1",
+      "category": "budget",
+      "title": "Budget",
+      "risk": "High",
+      "status": "missing",
+      "question": "What budget range are you working with?"
+     }
+    ]
+   },
+   "mode": "ai",
+   "warning": null,
+   "api_meta": {
+    "mode": "ai",
+    "model": "saved-sample",
+    "fallback_used": false,
+    "attempts": 0,
+    "latency_ms": 0,
+    "error_code": null,
+    "candidates_received": 6,
+    "candidates_verified": 7
+   }
+  },
+  "after": {
+   "points": [
+    {
+     "category": "features",
+     "title": "Features",
+     "status": "missing",
+     "quotes": [],
+     "spans": [],
+     "asked": null,
+     "asked_span": null,
+     "risk": "High",
+     "risk_score": 8,
+     "scores": {
+      "scope": 3,
+      "unverifiable": 2,
+      "pricing": 3
+     },
+     "risk_factors": [
+      "Not mentioned in the request",
+      "Directly affects project pricing",
+      "High impact on overall scope",
+      "Compound risk: Schedule vs. scope crunch"
+     ],
+     "question": "What must users be able to do (for example order, book, contact, log in)?",
+     "note": "The request never settles this.",
+     "id": "p1"
+    },
+    {
+     "category": "content",
+     "title": "Content & assets",
+     "status": "unclear",
+     "quotes": [
+      "some photos",
+      "photos and text later"
+     ],
+     "spans": [
+      [
+       105,
+       116
+      ],
+      [
+       110,
+       131
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "High",
+     "risk_score": 7,
+     "scores": {
+      "scope": 2,
+      "unverifiable": 2,
+      "pricing": 3
+     },
+     "risk_factors": [
+      "Vague qualifier 'later' prevents accurate scoping",
+      "Vague qualifier 'some photos' prevents accurate scoping",
+      "Multiple unclear items (2) compound estimation variance",
+      "Compound risk: Schedule vs. scope crunch",
+      "Compound risk: Content dependency blocker"
+     ],
+     "question": "Who delivers the final text, images, or data, and by what date will it arrive?",
+     "note": "'later' cannot be measured. 'some photos' cannot be measured.",
+     "id": "p2"
+    },
+    {
+     "category": "deadline",
+     "title": "Deadline",
+     "status": "unclear",
+     "quotes": [
+      "quickly"
+     ],
+     "spans": [
+      [
+       35,
+       42
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "High",
+     "risk_score": 8,
+     "scores": {
+      "scope": 2,
+      "unverifiable": 3,
+      "pricing": 3
+     },
+     "risk_factors": [
+      "Vague qualifier 'quickly' prevents accurate scoping",
+      "Compound risk: Schedule vs. scope crunch",
+      "Compound risk: Content dependency blocker"
+     ],
+     "question": "What exact target launch date are you aiming for, and is there a fixed event driving it?",
+     "note": "'quickly' cannot be measured.",
+     "id": "p3"
+    },
+    {
+     "category": "constraints",
+     "title": "Technical constraints",
+     "status": "missing",
+     "quotes": [],
+     "spans": [],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Medium",
+     "risk_score": 5,
+     "scores": {
+      "scope": 2,
+      "unverifiable": 2,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Not mentioned in the request"
+     ],
+     "question": "Is there any platform, tool or existing system we must work with?",
+     "note": "The request never settles this.",
+     "id": "p4"
+    },
+    {
+     "category": "responsibilities",
+     "title": "Responsibilities",
+     "status": "missing",
+     "quotes": [],
+     "spans": [],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Medium",
+     "risk_score": 5,
+     "scores": {
+      "scope": 2,
+      "unverifiable": 2,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Not mentioned in the request"
+     ],
+     "question": "Who handles hosting, domain, approvals and maintenance?",
+     "note": "The request never settles this.",
+     "id": "p5"
+    },
+    {
+     "category": "visual_style",
+     "title": "Visual style",
+     "status": "unclear",
+     "quotes": [
+      "modern",
+      "look nice",
+      "simple"
+     ],
+     "spans": [
+      [
+       14,
+       20
+      ],
+      [
+       69,
+       78
+      ],
+      [
+       86,
+       92
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Medium",
+     "risk_score": 6,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 3,
+      "pricing": 2
+     },
+     "risk_factors": [
+      "Vague qualifier 'modern' prevents accurate scoping",
+      "Vague qualifier 'nice' prevents accurate scoping",
+      "Vague qualifier 'simple' prevents accurate scoping",
+      "Multiple unclear items (3) compound estimation variance"
+     ],
+     "question": "Can you share two or three examples of a look you like?",
+     "note": "'modern' cannot be measured. 'nice' cannot be measured. 'simple' cannot be measured.",
+     "id": "p6"
+    },
+    {
+     "category": "budget",
+     "title": "Budget",
+     "status": "confirmed",
+     "quotes": [
+      "Rs. 40000"
+     ],
+     "spans": [
+      [
+       191,
+       200
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p7"
+    },
+    {
+     "category": "content",
+     "title": "Content & assets",
+     "status": "confirmed",
+     "quotes": [
+      "We will send all photos by Friday"
+     ],
+     "spans": [
+      [
+       290,
+       323
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p8"
+    },
+    {
+     "category": "deadline",
+     "title": "Deadline",
+     "status": "confirmed",
+     "quotes": [
+      "15 January 2027"
+     ],
+     "spans": [
+      [
+       224,
+       239
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p9"
+    },
+    {
+     "category": "definition_of_done",
+     "title": "Definition of done",
+     "status": "confirmed",
+     "quotes": [
+      "We approve it once the homepage and menu page are signed off"
+     ],
+     "spans": [
+      [
+       354,
+       414
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p10"
+    },
+    {
+     "category": "deliverables",
+     "title": "Deliverables",
+     "status": "confirmed",
+     "quotes": [
+      "website"
+     ],
+     "spans": [
+      [
+       21,
+       28
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p11"
+    },
+    {
+     "category": "scope",
+     "title": "Pages / screens",
+     "status": "confirmed",
+     "quotes": [
+      "Five pages: Home, Menu, Gallery, About, Contact"
+     ],
+     "spans": [
+      [
+       241,
+       288
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p12"
+    },
+    {
+     "category": "visual_style",
+     "title": "Visual style",
+     "status": "confirmed",
+     "quotes": [
+      "warm, cosy and pastel"
+     ],
+     "spans": [
+      [
+       331,
+       352
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p13"
+    }
+   ],
+   "unclaimed": [
+    "Can you give us a price?",
+    "Client reply: Thanks!"
+   ],
+   "rejected": 0,
+   "discarded": [],
+   "risk_profile": {
+    "overall_risk": "High",
+    "readiness_score": 22,
+    "total_risk_score": 47,
+    "quote_confidence": "Do not quote blind",
+    "counts": {
+     "confirmed": 7,
+     "unclear": 3,
+     "missing": 3,
+     "resolved": 7,
+     "unresolved": 6,
+     "high": 3,
+     "medium": 3,
+     "low": 0
+    },
+    "compound_risks": [
+     {
+      "id": "schedule_crunch",
+      "title": "Schedule vs. scope crunch",
+      "severity": "High",
+      "categories": [
+       "deadline",
+       "features",
+       "content"
+      ],
+      "detail": "Urgent timeline (quickly) collides with unsettled client content.",
+      "action": "Confirm an exact launch date and define a phased MVP before committing to a rush schedule."
+     },
+     {
+      "id": "content_dependency_blocker",
+      "title": "Content dependency blocker",
+      "severity": "Medium",
+      "categories": [
+       "content",
+       "deadline"
+      ],
+      "detail": "Client content/assets are unsettled, which can stall build and launch milestones.",
+      "action": "Tie delivery milestones to a firm content-freeze date and clarify who writes copy/supplies media."
+     },
+     {
+      "id": "uncaptured_scope",
+      "title": "Uncaptured request details",
+      "severity": "Medium",
+      "categories": [],
+      "detail": "2 sentence(s) were not mapped to any brief category and may hide extra scope.",
+      "action": "Review the unmapped sentences and confirm whether they add deliverables or constraints."
+     }
+    ],
+    "top_blockers": [
+     {
+      "id": "p1",
+      "category": "features",
+      "title": "Features",
+      "risk": "High",
+      "status": "missing",
+      "question": "What must users be able to do (for example order, book, contact, log in)?"
+     },
+     {
+      "id": "p3",
+      "category": "deadline",
+      "title": "Deadline",
+      "risk": "High",
+      "status": "unclear",
+      "question": "What exact target launch date are you aiming for, and is there a fixed event driving it?"
+     },
+     {
+      "id": "p2",
+      "category": "content",
+      "title": "Content & assets",
+      "risk": "High",
+      "status": "unclear",
+      "question": "Who delivers the final text, images, or data, and by what date will it arrive?"
+     }
+    ]
+   },
+   "mode": "ai",
+   "warning": null,
+   "api_meta": {
+    "mode": "ai",
+    "model": "saved-sample",
+    "fallback_used": false,
+    "attempts": 0,
+    "latency_ms": 0,
+    "error_code": null,
+    "candidates_received": 12,
+    "candidates_verified": 13
+   }
+  },
+  "saved_at": "curated"
+ },
+ "Hey, we want a 4 pages website for our gym with a contact form and gallery. Budget is Rs. 25000. Need it ASAP.": {
+  "analysis": {
+   "points": [
+    {
+     "category": "definition_of_done",
+     "title": "Definition of done",
+     "status": "missing",
+     "quotes": [],
+     "spans": [],
+     "asked": null,
+     "asked_span": null,
+     "risk": "High",
+     "risk_score": 7,
+     "scores": {
+      "scope": 2,
+      "unverifiable": 3,
+      "pricing": 2
+     },
+     "risk_factors": [
+      "Not mentioned in the request",
+      "Compound risk: Missing acceptance & ownership"
+     ],
+     "question": "How will we both agree the work is finished?",
+     "note": "The request never settles this.",
+     "id": "p1"
+    },
+    {
+     "category": "deadline",
+     "title": "Deadline",
+     "status": "unclear",
+     "quotes": [
+      "ASAP"
+     ],
+     "spans": [
+      [
+       105,
+       109
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "High",
+     "risk_score": 8,
+     "scores": {
+      "scope": 2,
+      "unverifiable": 3,
+      "pricing": 3
+     },
+     "risk_factors": [
+      "Vague qualifier 'asap' prevents accurate scoping",
+      "Compound risk: Schedule vs. scope crunch",
+      "Compound risk: Content dependency blocker"
+     ],
+     "question": "What exact target launch date are you aiming for, and is there a fixed event driving it?",
+     "note": "'asap' cannot be measured.",
+     "id": "p2"
+    },
+    {
+     "category": "constraints",
+     "title": "Technical constraints",
+     "status": "missing",
+     "quotes": [],
+     "spans": [],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Medium",
+     "risk_score": 5,
+     "scores": {
+      "scope": 2,
+      "unverifiable": 2,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Not mentioned in the request"
+     ],
+     "question": "Is there any platform, tool or existing system we must work with?",
+     "note": "The request never settles this.",
+     "id": "p3"
+    },
+    {
+     "category": "content",
+     "title": "Content & assets",
+     "status": "missing",
+     "quotes": [],
+     "spans": [],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Medium",
+     "risk_score": 6,
+     "scores": {
+      "scope": 2,
+      "unverifiable": 2,
+      "pricing": 2
+     },
+     "risk_factors": [
+      "Not mentioned in the request",
+      "Compound risk: Schedule vs. scope crunch",
+      "Compound risk: Content dependency blocker"
+     ],
+     "question": "Who provides the text, images and logo, and by when?",
+     "note": "The request never settles this.",
+     "id": "p4"
+    },
+    {
+     "category": "responsibilities",
+     "title": "Responsibilities",
+     "status": "missing",
+     "quotes": [],
+     "spans": [],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Medium",
+     "risk_score": 5,
+     "scores": {
+      "scope": 2,
+      "unverifiable": 2,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Not mentioned in the request",
+      "Compound risk: Missing acceptance & ownership"
+     ],
+     "question": "Who handles hosting, domain, approvals and maintenance?",
+     "note": "The request never settles this.",
+     "id": "p5"
+    },
+    {
+     "category": "visual_style",
+     "title": "Visual style",
+     "status": "missing",
+     "quotes": [],
+     "spans": [],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Medium",
+     "risk_score": 5,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 3,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Not mentioned in the request"
+     ],
+     "question": "Can you share two or three examples of a look you like?",
+     "note": "The request never settles this.",
+     "id": "p6"
+    },
+    {
+     "category": "budget",
+     "title": "Budget",
+     "status": "confirmed",
+     "quotes": [
+      "Rs. 25000"
+     ],
+     "spans": [
+      [
+       86,
+       95
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p7"
+    },
+    {
+     "category": "deliverables",
+     "title": "Deliverables",
+     "status": "confirmed",
+     "quotes": [
+      "website"
+     ],
+     "spans": [
+      [
+       23,
+       30
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p8"
+    },
+    {
+     "category": "features",
+     "title": "Features",
+     "status": "confirmed",
+     "quotes": [
+      "contact form",
+      "gallery"
+     ],
+     "spans": [
+      [
+       50,
+       62
+      ],
+      [
+       67,
+       74
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p9"
+    },
+    {
+     "category": "scope",
+     "title": "Pages / screens",
+     "status": "confirmed",
+     "quotes": [
+      "4 pages"
+     ],
+     "spans": [
+      [
+       15,
+       22
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p10"
+    }
+   ],
+   "unclaimed": [],
+   "rejected": 0,
+   "discarded": [],
+   "risk_profile": {
+    "overall_risk": "High",
+    "readiness_score": 22,
+    "total_risk_score": 58,
+    "quote_confidence": "Do not quote blind",
+    "counts": {
+     "confirmed": 4,
+     "unclear": 1,
+     "missing": 5,
+     "resolved": 4,
+     "unresolved": 6,
+     "high": 2,
+     "medium": 4,
+     "low": 0
+    },
+    "compound_risks": [
+     {
+      "id": "schedule_crunch",
+      "title": "Schedule vs. scope crunch",
+      "severity": "High",
+      "categories": [
+       "deadline",
+       "content"
+      ],
+      "detail": "Urgent timeline (asap) collides with unsettled client content.",
+      "action": "Confirm an exact launch date and define a phased MVP before committing to a rush schedule."
+     },
+     {
+      "id": "content_dependency_blocker",
+      "title": "Content dependency blocker",
+      "severity": "Medium",
+      "categories": [
+       "content",
+       "deadline"
+      ],
+      "detail": "Client content/assets are unsettled, which can stall build and launch milestones.",
+      "action": "Tie delivery milestones to a firm content-freeze date and clarify who writes copy/supplies media."
+     },
+     {
+      "id": "missing_acceptance_criteria",
+      "title": "Missing acceptance & ownership",
+      "severity": "Medium",
+      "categories": [
+       "definition_of_done",
+       "responsibilities"
+      ],
+      "detail": "Both definition of done and hosting/maintenance responsibilities are missing.",
+      "action": "Specify sign-off criteria, browser/device support, and who owns hosting/domain/maintenance."
+     }
+    ],
+    "top_blockers": [
+     {
+      "id": "p1",
+      "category": "definition_of_done",
+      "title": "Definition of done",
+      "risk": "High",
+      "status": "missing",
+      "question": "How will we both agree the work is finished?"
+     },
+     {
+      "id": "p2",
+      "category": "deadline",
+      "title": "Deadline",
+      "risk": "High",
+      "status": "unclear",
+      "question": "What exact target launch date are you aiming for, and is there a fixed event driving it?"
+     },
+     {
+      "id": "p4",
+      "category": "content",
+      "title": "Content & assets",
+      "risk": "Medium",
+      "status": "missing",
+      "question": "Who provides the text, images and logo, and by when?"
+     }
+    ]
+   },
+   "mode": "ai",
+   "warning": null,
+   "api_meta": {
+    "mode": "ai",
+    "model": "saved-sample",
+    "fallback_used": false,
+    "attempts": 0,
+    "latency_ms": 0,
+    "error_code": null,
+    "candidates_received": 6,
+    "candidates_verified": 6
+   }
+  },
+  "after": {
+   "points": [
+    {
+     "category": "deadline",
+     "title": "Deadline",
+     "status": "unclear",
+     "quotes": [
+      "ASAP"
+     ],
+     "spans": [
+      [
+       105,
+       109
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "High",
+     "risk_score": 8,
+     "scores": {
+      "scope": 2,
+      "unverifiable": 3,
+      "pricing": 3
+     },
+     "risk_factors": [
+      "Vague qualifier 'asap' prevents accurate scoping"
+     ],
+     "question": "What exact target launch date are you aiming for, and is there a fixed event driving it?",
+     "note": "'asap' cannot be measured.",
+     "id": "p1"
+    },
+    {
+     "category": "constraints",
+     "title": "Technical constraints",
+     "status": "missing",
+     "quotes": [],
+     "spans": [],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Medium",
+     "risk_score": 5,
+     "scores": {
+      "scope": 2,
+      "unverifiable": 2,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Not mentioned in the request"
+     ],
+     "question": "Is there any platform, tool or existing system we must work with?",
+     "note": "The request never settles this.",
+     "id": "p2"
+    },
+    {
+     "category": "budget",
+     "title": "Budget",
+     "status": "confirmed",
+     "quotes": [
+      "Rs. 25000"
+     ],
+     "spans": [
+      [
+       86,
+       95
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p3"
+    },
+    {
+     "category": "content",
+     "title": "Content & assets",
+     "status": "confirmed",
+     "quotes": [
+      "We will send photos and trainer bios by Friday"
+     ],
+     "spans": [
+      [
+       169,
+       215
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p4"
+    },
+    {
+     "category": "deadline",
+     "title": "Deadline",
+     "status": "confirmed",
+     "quotes": [
+      "10 January 2027"
+     ],
+     "spans": [
+      [
+       134,
+       149
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p5"
+    },
+    {
+     "category": "definition_of_done",
+     "title": "Definition of done",
+     "status": "confirmed",
+     "quotes": [
+      "We sign off after one round of changes"
+     ],
+     "spans": [
+      [
+       253,
+       291
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p6"
+    },
+    {
+     "category": "deliverables",
+     "title": "Deliverables",
+     "status": "confirmed",
+     "quotes": [
+      "website"
+     ],
+     "spans": [
+      [
+       23,
+       30
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p7"
+    },
+    {
+     "category": "features",
+     "title": "Features",
+     "status": "confirmed",
+     "quotes": [
+      "contact form",
+      "gallery"
+     ],
+     "spans": [
+      [
+       50,
+       62
+      ],
+      [
+       67,
+       74
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p8"
+    },
+    {
+     "category": "responsibilities",
+     "title": "Responsibilities",
+     "status": "confirmed",
+     "quotes": [
+      "We already own the domain, you handle hosting"
+     ],
+     "spans": [
+      [
+       293,
+       338
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p9"
+    },
+    {
+     "category": "scope",
+     "title": "Pages / screens",
+     "status": "confirmed",
+     "quotes": [
+      "4 pages"
+     ],
+     "spans": [
+      [
+       15,
+       22
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p10"
+    },
+    {
+     "category": "visual_style",
+     "title": "Visual style",
+     "status": "confirmed",
+     "quotes": [
+      "dark with neon green accents"
+     ],
+     "spans": [
+      [
+       223,
+       251
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p11"
+    }
+   ],
+   "unclaimed": [],
+   "rejected": 0,
+   "discarded": [],
+   "risk_profile": {
+    "overall_risk": "High",
+    "readiness_score": 64,
+    "total_risk_score": 13,
+    "quote_confidence": "Clarify before quoting",
+    "counts": {
+     "confirmed": 9,
+     "unclear": 1,
+     "missing": 1,
+     "resolved": 9,
+     "unresolved": 2,
+     "high": 1,
+     "medium": 1,
+     "low": 0
+    },
+    "compound_risks": [],
+    "top_blockers": [
+     {
+      "id": "p1",
+      "category": "deadline",
+      "title": "Deadline",
+      "risk": "High",
+      "status": "unclear",
+      "question": "What exact target launch date are you aiming for, and is there a fixed event driving it?"
+     },
+     {
+      "id": "p2",
+      "category": "constraints",
+      "title": "Technical constraints",
+      "risk": "Medium",
+      "status": "missing",
+      "question": "Is there any platform, tool or existing system we must work with?"
+     }
+    ]
+   },
+   "mode": "ai",
+   "warning": null,
+   "api_meta": {
+    "mode": "ai",
+    "model": "saved-sample",
+    "fallback_used": false,
+    "attempts": 0,
+    "latency_ms": 0,
+    "error_code": null,
+    "candidates_received": 11,
+    "candidates_verified": 11
+   }
+  },
+  "saved_at": "curated"
+ },
+ "भाई website चाहिए जल्दी. photos बाद में भेजूंगा. deadline 20 December 2026. budget is tight.": {
+  "analysis": {
+   "points": [
+    {
+     "category": "definition_of_done",
+     "title": "Definition of done",
+     "status": "missing",
+     "quotes": [],
+     "spans": [],
+     "asked": null,
+     "asked_span": null,
+     "risk": "High",
+     "risk_score": 7,
+     "scores": {
+      "scope": 2,
+      "unverifiable": 3,
+      "pricing": 2
+     },
+     "risk_factors": [
+      "Not mentioned in the request",
+      "Compound risk: Missing acceptance & ownership"
+     ],
+     "question": "How will we both agree the work is finished?",
+     "note": "The request never settles this.",
+     "id": "p1"
+    },
+    {
+     "category": "features",
+     "title": "Features",
+     "status": "missing",
+     "quotes": [],
+     "spans": [],
+     "asked": null,
+     "asked_span": null,
+     "risk": "High",
+     "risk_score": 8,
+     "scores": {
+      "scope": 3,
+      "unverifiable": 2,
+      "pricing": 3
+     },
+     "risk_factors": [
+      "Not mentioned in the request",
+      "Directly affects project pricing",
+      "High impact on overall scope",
+      "Compound risk: Blind quote trap",
+      "Compound risk: Unbounded scope"
+     ],
+     "question": "What must users be able to do (for example order, book, contact, log in)?",
+     "note": "The request never settles this.",
+     "id": "p2"
+    },
+    {
+     "category": "scope",
+     "title": "Pages / screens",
+     "status": "missing",
+     "quotes": [],
+     "spans": [],
+     "asked": null,
+     "asked_span": null,
+     "risk": "High",
+     "risk_score": 8,
+     "scores": {
+      "scope": 3,
+      "unverifiable": 2,
+      "pricing": 3
+     },
+     "risk_factors": [
+      "Not mentioned in the request",
+      "Directly affects project pricing",
+      "High impact on overall scope",
+      "Compound risk: Blind quote trap",
+      "Compound risk: Unbounded scope"
+     ],
+     "question": "How many pages or screens are needed, and which ones?",
+     "note": "The request never settles this.",
+     "id": "p3"
+    },
+    {
+     "category": "budget",
+     "title": "Budget",
+     "status": "unclear",
+     "quotes": [
+      "budget is tight"
+     ],
+     "spans": [
+      [
+       76,
+       91
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "High",
+     "risk_score": 8,
+     "scores": {
+      "scope": 2,
+      "unverifiable": 3,
+      "pricing": 3
+     },
+     "risk_factors": [
+      "Vague qualifier 'budget is tight' prevents accurate scoping",
+      "Compound risk: Blind quote trap"
+     ],
+     "question": "What budget range are you working with?",
+     "note": "'budget is tight' cannot be measured.",
+     "id": "p4"
+    },
+    {
+     "category": "deadline",
+     "title": "Deadline",
+     "status": "unclear",
+     "quotes": [
+      "जल्दी"
+     ],
+     "spans": [
+      [
+       18,
+       23
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "High",
+     "risk_score": 8,
+     "scores": {
+      "scope": 2,
+      "unverifiable": 3,
+      "pricing": 3
+     },
+     "risk_factors": [
+      "Vague qualifier 'जल्दी' prevents accurate scoping",
+      "Compound risk: Blind quote trap",
+      "Compound risk: Content dependency blocker"
+     ],
+     "question": "What is the exact date you need this live?",
+     "note": "'जल्दी' cannot be measured.",
+     "id": "p5"
+    },
+    {
+     "category": "constraints",
+     "title": "Technical constraints",
+     "status": "missing",
+     "quotes": [],
+     "spans": [],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Medium",
+     "risk_score": 5,
+     "scores": {
+      "scope": 2,
+      "unverifiable": 2,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Not mentioned in the request"
+     ],
+     "question": "Is there any platform, tool or existing system we must work with?",
+     "note": "The request never settles this.",
+     "id": "p6"
+    },
+    {
+     "category": "responsibilities",
+     "title": "Responsibilities",
+     "status": "missing",
+     "quotes": [],
+     "spans": [],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Medium",
+     "risk_score": 5,
+     "scores": {
+      "scope": 2,
+      "unverifiable": 2,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Not mentioned in the request",
+      "Compound risk: Missing acceptance & ownership"
+     ],
+     "question": "Who handles hosting, domain, approvals and maintenance?",
+     "note": "The request never settles this.",
+     "id": "p7"
+    },
+    {
+     "category": "visual_style",
+     "title": "Visual style",
+     "status": "missing",
+     "quotes": [],
+     "spans": [],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Medium",
+     "risk_score": 5,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 3,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Not mentioned in the request"
+     ],
+     "question": "Can you share two or three examples of a look you like?",
+     "note": "The request never settles this.",
+     "id": "p8"
+    },
+    {
+     "category": "content",
+     "title": "Content & assets",
+     "status": "unclear",
+     "quotes": [
+      "photos बाद में भेजूंगा"
+     ],
+     "spans": [
+      [
+       25,
+       47
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Medium",
+     "risk_score": 6,
+     "scores": {
+      "scope": 2,
+      "unverifiable": 2,
+      "pricing": 2
+     },
+     "risk_factors": [
+      "Vague qualifier 'बाद में' prevents accurate scoping",
+      "Compound risk: Content dependency blocker"
+     ],
+     "question": "Who provides the text, images and logo, and by when?",
+     "note": "'बाद में' cannot be measured.",
+     "id": "p9"
+    },
+    {
+     "category": "deadline",
+     "title": "Deadline",
+     "status": "confirmed",
+     "quotes": [
+      "20 December 2026"
+     ],
+     "spans": [
+      [
+       58,
+       74
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p10"
+    },
+    {
+     "category": "deliverables",
+     "title": "Deliverables",
+     "status": "confirmed",
+     "quotes": [
+      "website"
+     ],
+     "spans": [
+      [
+       4,
+       11
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p11"
+    }
+   ],
+   "unclaimed": [],
+   "rejected": 0,
+   "discarded": [],
+   "risk_profile": {
+    "overall_risk": "High",
+    "readiness_score": 8,
+    "total_risk_score": 85,
+    "quote_confidence": "Do not quote blind",
+    "counts": {
+     "confirmed": 2,
+     "unclear": 3,
+     "missing": 6,
+     "resolved": 2,
+     "unresolved": 9,
+     "high": 5,
+     "medium": 4,
+     "low": 0
+    },
+    "compound_risks": [
+     {
+      "id": "blind_quote_trap",
+      "title": "Blind quote trap",
+      "severity": "High",
+      "categories": [
+       "budget",
+       "scope",
+       "features",
+       "deadline"
+      ],
+      "detail": "Budget is unsettled while scope, features, deadline remain open.",
+      "action": "Share a ballpark range only after locking down open scope/timeline drivers, or quote a discovery phase first."
+     },
+     {
+      "id": "unbounded_scope",
+      "title": "Unbounded scope",
+      "severity": "High",
+      "categories": [
+       "scope",
+       "features"
+      ],
+      "detail": "Neither page/screen count nor concrete feature behavior is settled.",
+      "action": "List exact pages/screens and user flows before estimating hours."
+     },
+     {
+      "id": "content_dependency_blocker",
+      "title": "Content dependency blocker",
+      "severity": "Medium",
+      "categories": [
+       "content",
+       "deadline"
+      ],
+      "detail": "Client content/assets are unsettled, which can stall build and launch milestones.",
+      "action": "Tie delivery milestones to a firm content-freeze date and clarify who writes copy/supplies media."
+     },
+     {
+      "id": "missing_acceptance_criteria",
+      "title": "Missing acceptance & ownership",
+      "severity": "Medium",
+      "categories": [
+       "definition_of_done",
+       "responsibilities"
+      ],
+      "detail": "Both definition of done and hosting/maintenance responsibilities are missing.",
+      "action": "Specify sign-off criteria, browser/device support, and who owns hosting/domain/maintenance."
+     }
+    ],
+    "top_blockers": [
+     {
+      "id": "p2",
+      "category": "features",
+      "title": "Features",
+      "risk": "High",
+      "status": "missing",
+      "question": "What must users be able to do (for example order, book, contact, log in)?"
+     },
+     {
+      "id": "p3",
+      "category": "scope",
+      "title": "Pages / screens",
+      "risk": "High",
+      "status": "missing",
+      "question": "How many pages or screens are needed, and which ones?"
+     },
+     {
+      "id": "p1",
+      "category": "definition_of_done",
+      "title": "Definition of done",
+      "risk": "High",
+      "status": "missing",
+      "question": "How will we both agree the work is finished?"
+     }
+    ]
+   },
+   "mode": "ai",
+   "warning": null,
+   "api_meta": {
+    "mode": "ai",
+    "model": "saved-sample",
+    "fallback_used": false,
+    "attempts": 0,
+    "latency_ms": 0,
+    "error_code": null,
+    "candidates_received": 5,
+    "candidates_verified": 5
+   }
+  },
+  "after": {
+   "points": [
+    {
+     "category": "definition_of_done",
+     "title": "Definition of done",
+     "status": "missing",
+     "quotes": [],
+     "spans": [],
+     "asked": null,
+     "asked_span": null,
+     "risk": "High",
+     "risk_score": 7,
+     "scores": {
+      "scope": 2,
+      "unverifiable": 3,
+      "pricing": 2
+     },
+     "risk_factors": [
+      "Not mentioned in the request"
+     ],
+     "question": "How will we both agree the work is finished?",
+     "note": "The request never settles this.",
+     "id": "p1"
+    },
+    {
+     "category": "features",
+     "title": "Features",
+     "status": "missing",
+     "quotes": [],
+     "spans": [],
+     "asked": null,
+     "asked_span": null,
+     "risk": "High",
+     "risk_score": 8,
+     "scores": {
+      "scope": 3,
+      "unverifiable": 2,
+      "pricing": 3
+     },
+     "risk_factors": [
+      "Not mentioned in the request",
+      "Directly affects project pricing",
+      "High impact on overall scope",
+      "Compound risk: Blind quote trap"
+     ],
+     "question": "What must users be able to do (for example order, book, contact, log in)?",
+     "note": "The request never settles this.",
+     "id": "p2"
+    },
+    {
+     "category": "budget",
+     "title": "Budget",
+     "status": "unclear",
+     "quotes": [
+      "budget is tight"
+     ],
+     "spans": [
+      [
+       76,
+       91
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "High",
+     "risk_score": 8,
+     "scores": {
+      "scope": 2,
+      "unverifiable": 3,
+      "pricing": 3
+     },
+     "risk_factors": [
+      "Vague qualifier 'budget is tight' prevents accurate scoping",
+      "Compound risk: Blind quote trap"
+     ],
+     "question": "What budget range are you working with?",
+     "note": "'budget is tight' cannot be measured.",
+     "id": "p3"
+    },
+    {
+     "category": "deadline",
+     "title": "Deadline",
+     "status": "unclear",
+     "quotes": [
+      "जल्दी"
+     ],
+     "spans": [
+      [
+       18,
+       23
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "High",
+     "risk_score": 8,
+     "scores": {
+      "scope": 2,
+      "unverifiable": 3,
+      "pricing": 3
+     },
+     "risk_factors": [
+      "Vague qualifier 'जल्दी' prevents accurate scoping",
+      "Compound risk: Blind quote trap",
+      "Compound risk: Content dependency blocker"
+     ],
+     "question": "What is the exact date you need this live?",
+     "note": "'जल्दी' cannot be measured.",
+     "id": "p4"
+    },
+    {
+     "category": "constraints",
+     "title": "Technical constraints",
+     "status": "missing",
+     "quotes": [],
+     "spans": [],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Medium",
+     "risk_score": 5,
+     "scores": {
+      "scope": 2,
+      "unverifiable": 2,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Not mentioned in the request"
+     ],
+     "question": "Is there any platform, tool or existing system we must work with?",
+     "note": "The request never settles this.",
+     "id": "p5"
+    },
+    {
+     "category": "content",
+     "title": "Content & assets",
+     "status": "unclear",
+     "quotes": [
+      "photos बाद में भेजूंगा"
+     ],
+     "spans": [
+      [
+       25,
+       47
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Medium",
+     "risk_score": 6,
+     "scores": {
+      "scope": 2,
+      "unverifiable": 2,
+      "pricing": 2
+     },
+     "risk_factors": [
+      "Vague qualifier 'बाद में' prevents accurate scoping",
+      "Compound risk: Content dependency blocker"
+     ],
+     "question": "Who provides the text, images and logo, and by when?",
+     "note": "'बाद में' cannot be measured.",
+     "id": "p6"
+    },
+    {
+     "category": "visual_style",
+     "title": "Visual style",
+     "status": "unclear",
+     "quotes": [
+      "clean white with blue accents"
+     ],
+     "spans": [
+      [
+       226,
+       255
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Medium",
+     "risk_score": 5,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 3,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Vague qualifier 'clean' prevents accurate scoping"
+     ],
+     "question": "Can you share two or three examples of a look you like?",
+     "note": "'clean' cannot be measured.",
+     "id": "p7"
+    },
+    {
+     "category": "budget",
+     "title": "Budget",
+     "status": "confirmed",
+     "quotes": [
+      "Budget 30000 rupees"
+     ],
+     "spans": [
+      [
+       108,
+       127
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p8"
+    },
+    {
+     "category": "content",
+     "title": "Content & assets",
+     "status": "confirmed",
+     "quotes": [
+      "Photos main Friday tak bhej dunga"
+     ],
+     "spans": [
+      [
+       183,
+       216
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p9"
+    },
+    {
+     "category": "deadline",
+     "title": "Deadline",
+     "status": "confirmed",
+     "quotes": [
+      "20 December 2026"
+     ],
+     "spans": [
+      [
+       58,
+       74
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p10"
+    },
+    {
+     "category": "deliverables",
+     "title": "Deliverables",
+     "status": "confirmed",
+     "quotes": [
+      "website"
+     ],
+     "spans": [
+      [
+       4,
+       11
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p11"
+    },
+    {
+     "category": "responsibilities",
+     "title": "Responsibilities",
+     "status": "confirmed",
+     "quotes": [
+      "Domain humare paas hai, hosting aap karna"
+     ],
+     "spans": [
+      [
+       257,
+       298
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p12"
+    },
+    {
+     "category": "scope",
+     "title": "Pages / screens",
+     "status": "confirmed",
+     "quotes": [
+      "5 pages chahiye: Home, About, Menu, Gallery, Contact"
+     ],
+     "spans": [
+      [
+       129,
+       181
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p13"
+    }
+   ],
+   "unclaimed": [],
+   "rejected": 0,
+   "discarded": [],
+   "risk_profile": {
+    "overall_risk": "High",
+    "readiness_score": 25,
+    "total_risk_score": 50,
+    "quote_confidence": "Do not quote blind",
+    "counts": {
+     "confirmed": 6,
+     "unclear": 4,
+     "missing": 3,
+     "resolved": 6,
+     "unresolved": 7,
+     "high": 4,
+     "medium": 3,
+     "low": 0
+    },
+    "compound_risks": [
+     {
+      "id": "blind_quote_trap",
+      "title": "Blind quote trap",
+      "severity": "High",
+      "categories": [
+       "budget",
+       "features",
+       "deadline"
+      ],
+      "detail": "Budget is unsettled while features, deadline remain open.",
+      "action": "Share a ballpark range only after locking down open scope/timeline drivers, or quote a discovery phase first."
+     },
+     {
+      "id": "content_dependency_blocker",
+      "title": "Content dependency blocker",
+      "severity": "Medium",
+      "categories": [
+       "content",
+       "deadline"
+      ],
+      "detail": "Client content/assets are unsettled, which can stall build and launch milestones.",
+      "action": "Tie delivery milestones to a firm content-freeze date and clarify who writes copy/supplies media."
+     }
+    ],
+    "top_blockers": [
+     {
+      "id": "p2",
+      "category": "features",
+      "title": "Features",
+      "risk": "High",
+      "status": "missing",
+      "question": "What must users be able to do (for example order, book, contact, log in)?"
+     },
+     {
+      "id": "p1",
+      "category": "definition_of_done",
+      "title": "Definition of done",
+      "risk": "High",
+      "status": "missing",
+      "question": "How will we both agree the work is finished?"
+     },
+     {
+      "id": "p3",
+      "category": "budget",
+      "title": "Budget",
+      "risk": "High",
+      "status": "unclear",
+      "question": "What budget range are you working with?"
+     }
+    ]
+   },
+   "mode": "ai",
+   "warning": null,
+   "api_meta": {
+    "mode": "ai",
+    "model": "saved-sample",
+    "fallback_used": false,
+    "attempts": 0,
+    "latency_ms": 0,
+    "error_code": null,
+    "candidates_received": 10,
+    "candidates_verified": 10
+   }
+  },
+  "saved_at": "curated"
+ },
+ "We need a simple dashboard with custom login and an admin panel. It should be real-time. Launch before 15 January.": {
+  "analysis": {
+   "points": [
+    {
+     "category": "budget",
+     "title": "Budget",
+     "status": "missing",
+     "quotes": [],
+     "spans": [],
+     "asked": null,
+     "asked_span": null,
+     "risk": "High",
+     "risk_score": 7,
+     "scores": {
+      "scope": 2,
+      "unverifiable": 2,
+      "pricing": 3
+     },
+     "risk_factors": [
+      "Not mentioned in the request",
+      "Directly affects project pricing",
+      "Compound risk: Blind quote trap"
+     ],
+     "question": "What budget range are you working with?",
+     "note": "The request never settles this.",
+     "id": "p1"
+    },
+    {
+     "category": "definition_of_done",
+     "title": "Definition of done",
+     "status": "missing",
+     "quotes": [],
+     "spans": [],
+     "asked": null,
+     "asked_span": null,
+     "risk": "High",
+     "risk_score": 7,
+     "scores": {
+      "scope": 2,
+      "unverifiable": 3,
+      "pricing": 2
+     },
+     "risk_factors": [
+      "Not mentioned in the request",
+      "Compound risk: Missing acceptance & ownership"
+     ],
+     "question": "How will we both agree the work is finished?",
+     "note": "The request never settles this.",
+     "id": "p2"
+    },
+    {
+     "category": "scope",
+     "title": "Pages / screens",
+     "status": "missing",
+     "quotes": [],
+     "spans": [],
+     "asked": null,
+     "asked_span": null,
+     "risk": "High",
+     "risk_score": 8,
+     "scores": {
+      "scope": 3,
+      "unverifiable": 2,
+      "pricing": 3
+     },
+     "risk_factors": [
+      "Not mentioned in the request",
+      "Directly affects project pricing",
+      "High impact on overall scope",
+      "Compound risk: Blind quote trap",
+      "Compound risk: Unbounded scope"
+     ],
+     "question": "How many pages or screens are needed, and which ones?",
+     "note": "The request never settles this.",
+     "id": "p3"
+    },
+    {
+     "category": "features",
+     "title": "Features",
+     "status": "unclear",
+     "quotes": [
+      "dashboard",
+      "custom login",
+      "admin panel",
+      "real-time"
+     ],
+     "spans": [
+      [
+       17,
+       26
+      ],
+      [
+       32,
+       44
+      ],
+      [
+       52,
+       63
+      ],
+      [
+       78,
+       87
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "High",
+     "risk_score": 8,
+     "scores": {
+      "scope": 3,
+      "unverifiable": 2,
+      "pricing": 3
+     },
+     "risk_factors": [
+      "Vague qualifier 'custom login' prevents accurate scoping",
+      "Vague qualifier 'admin panel' prevents accurate scoping",
+      "Vague qualifier 'real-time' prevents accurate scoping",
+      "Vague qualifier 'dashboard' prevents accurate scoping",
+      "Multiple unclear items (4) compound estimation variance",
+      "Compound risk: Blind quote trap",
+      "Compound risk: Expectation mismatch",
+      "Compound risk: Unbounded scope"
+     ],
+     "question": "Which sign-in methods (email/password, Google/OAuth, SSO) and user roles are needed?",
+     "note": "'custom login' cannot be measured. 'admin panel' cannot be measured. 'real-time' cannot be measured. 'dashboard' cannot be measured.",
+     "id": "p4"
+    },
+    {
+     "category": "constraints",
+     "title": "Technical constraints",
+     "status": "missing",
+     "quotes": [],
+     "spans": [],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Medium",
+     "risk_score": 5,
+     "scores": {
+      "scope": 2,
+      "unverifiable": 2,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Not mentioned in the request"
+     ],
+     "question": "Is there any platform, tool or existing system we must work with?",
+     "note": "The request never settles this.",
+     "id": "p5"
+    },
+    {
+     "category": "content",
+     "title": "Content & assets",
+     "status": "missing",
+     "quotes": [],
+     "spans": [],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Medium",
+     "risk_score": 6,
+     "scores": {
+      "scope": 2,
+      "unverifiable": 2,
+      "pricing": 2
+     },
+     "risk_factors": [
+      "Not mentioned in the request",
+      "Compound risk: Content dependency blocker"
+     ],
+     "question": "Who provides the text, images and logo, and by when?",
+     "note": "The request never settles this.",
+     "id": "p6"
+    },
+    {
+     "category": "responsibilities",
+     "title": "Responsibilities",
+     "status": "missing",
+     "quotes": [],
+     "spans": [],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Medium",
+     "risk_score": 5,
+     "scores": {
+      "scope": 2,
+      "unverifiable": 2,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Not mentioned in the request",
+      "Compound risk: Missing acceptance & ownership"
+     ],
+     "question": "Who handles hosting, domain, approvals and maintenance?",
+     "note": "The request never settles this.",
+     "id": "p7"
+    },
+    {
+     "category": "visual_style",
+     "title": "Visual style",
+     "status": "unclear",
+     "quotes": [
+      "simple"
+     ],
+     "spans": [
+      [
+       10,
+       16
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Medium",
+     "risk_score": 5,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 3,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Vague qualifier 'simple' prevents accurate scoping",
+      "Compound risk: Expectation mismatch"
+     ],
+     "question": "Can you share two or three examples of a look you like?",
+     "note": "'simple' cannot be measured.",
+     "id": "p8"
+    },
+    {
+     "category": "deadline",
+     "title": "Deadline",
+     "status": "confirmed",
+     "quotes": [
+      "before 15 January"
+     ],
+     "spans": [
+      [
+       96,
+       113
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p9"
+    },
+    {
+     "category": "deliverables",
+     "title": "Deliverables",
+     "status": "confirmed",
+     "quotes": [
+      "dashboard"
+     ],
+     "spans": [
+      [
+       17,
+       26
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p10"
+    }
+   ],
+   "unclaimed": [],
+   "rejected": 0,
+   "discarded": [],
+   "risk_profile": {
+    "overall_risk": "High",
+    "readiness_score": 9,
+    "total_risk_score": 92,
+    "quote_confidence": "Do not quote blind",
+    "counts": {
+     "confirmed": 2,
+     "unclear": 2,
+     "missing": 6,
+     "resolved": 2,
+     "unresolved": 8,
+     "high": 4,
+     "medium": 4,
+     "low": 0
+    },
+    "compound_risks": [
+     {
+      "id": "blind_quote_trap",
+      "title": "Blind quote trap",
+      "severity": "High",
+      "categories": [
+       "budget",
+       "scope",
+       "features"
+      ],
+      "detail": "Budget is unsettled while scope, features remain open.",
+      "action": "Share a ballpark range only after locking down open scope/timeline drivers, or quote a discovery phase first."
+     },
+     {
+      "id": "expectation_mismatch",
+      "title": "Expectation mismatch",
+      "severity": "High",
+      "categories": [
+       "visual_style",
+       "features"
+      ],
+      "detail": "Request describes the project as simple but includes admin panel, custom login, dashboard, real-time.",
+      "action": "Align early on whether 'simple' applies only to the UI look or to feature complexity too."
+     },
+     {
+      "id": "unbounded_scope",
+      "title": "Unbounded scope",
+      "severity": "High",
+      "categories": [
+       "scope",
+       "features"
+      ],
+      "detail": "Neither page/screen count nor concrete feature behavior is settled.",
+      "action": "List exact pages/screens and user flows before estimating hours."
+     },
+     {
+      "id": "content_dependency_blocker",
+      "title": "Content dependency blocker",
+      "severity": "Medium",
+      "categories": [
+       "content",
+       "deadline"
+      ],
+      "detail": "Client content/assets are unsettled, which can stall build and launch milestones.",
+      "action": "Tie delivery milestones to a firm content-freeze date and clarify who writes copy/supplies media."
+     },
+     {
+      "id": "missing_acceptance_criteria",
+      "title": "Missing acceptance & ownership",
+      "severity": "Medium",
+      "categories": [
+       "definition_of_done",
+       "responsibilities"
+      ],
+      "detail": "Both definition of done and hosting/maintenance responsibilities are missing.",
+      "action": "Specify sign-off criteria, browser/device support, and who owns hosting/domain/maintenance."
+     }
+    ],
+    "top_blockers": [
+     {
+      "id": "p3",
+      "category": "scope",
+      "title": "Pages / screens",
+      "risk": "High",
+      "status": "missing",
+      "question": "How many pages or screens are needed, and which ones?"
+     },
+     {
+      "id": "p1",
+      "category": "budget",
+      "title": "Budget",
+      "risk": "High",
+      "status": "missing",
+      "question": "What budget range are you working with?"
+     },
+     {
+      "id": "p2",
+      "category": "definition_of_done",
+      "title": "Definition of done",
+      "risk": "High",
+      "status": "missing",
+      "question": "How will we both agree the work is finished?"
+     }
+    ]
+   },
+   "mode": "ai",
+   "warning": null,
+   "api_meta": {
+    "mode": "ai",
+    "model": "saved-sample",
+    "fallback_used": false,
+    "attempts": 0,
+    "latency_ms": 0,
+    "error_code": null,
+    "candidates_received": 6,
+    "candidates_verified": 7
+   }
+  },
+  "after": {
+   "points": [
+    {
+     "category": "features",
+     "title": "Features",
+     "status": "unclear",
+     "quotes": [
+      "dashboard",
+      "custom login",
+      "admin panel",
+      "real-time",
+      "admin panel"
+     ],
+     "spans": [
+      [
+       17,
+       26
+      ],
+      [
+       32,
+       44
+      ],
+      [
+       52,
+       63
+      ],
+      [
+       78,
+       87
+      ],
+      [
+       294,
+       305
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "High",
+     "risk_score": 8,
+     "scores": {
+      "scope": 3,
+      "unverifiable": 2,
+      "pricing": 3
+     },
+     "risk_factors": [
+      "Vague qualifier 'custom login' prevents accurate scoping",
+      "Vague qualifier 'admin panel' prevents accurate scoping",
+      "Vague qualifier 'real-time' prevents accurate scoping",
+      "Vague qualifier 'dashboard' prevents accurate scoping",
+      "Multiple unclear items (5) compound estimation variance",
+      "Compound risk: Expectation mismatch"
+     ],
+     "question": "Which sign-in methods (email/password, Google/OAuth, SSO) and user roles are needed?",
+     "note": "'custom login' cannot be measured. 'admin panel' cannot be measured. 'real-time' cannot be measured. 'admin panel' cannot be measured. 'dashboard' cannot be measured.",
+     "id": "p1"
+    },
+    {
+     "category": "constraints",
+     "title": "Technical constraints",
+     "status": "missing",
+     "quotes": [],
+     "spans": [],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Medium",
+     "risk_score": 5,
+     "scores": {
+      "scope": 2,
+      "unverifiable": 2,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Not mentioned in the request"
+     ],
+     "question": "Is there any platform, tool or existing system we must work with?",
+     "note": "The request never settles this.",
+     "id": "p2"
+    },
+    {
+     "category": "content",
+     "title": "Content & assets",
+     "status": "missing",
+     "quotes": [],
+     "spans": [],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Medium",
+     "risk_score": 6,
+     "scores": {
+      "scope": 2,
+      "unverifiable": 2,
+      "pricing": 2
+     },
+     "risk_factors": [
+      "Not mentioned in the request",
+      "Compound risk: Content dependency blocker"
+     ],
+     "question": "Who provides the text, images and logo, and by when?",
+     "note": "The request never settles this.",
+     "id": "p3"
+    },
+    {
+     "category": "responsibilities",
+     "title": "Responsibilities",
+     "status": "missing",
+     "quotes": [],
+     "spans": [],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Medium",
+     "risk_score": 5,
+     "scores": {
+      "scope": 2,
+      "unverifiable": 2,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Not mentioned in the request"
+     ],
+     "question": "Who handles hosting, domain, approvals and maintenance?",
+     "note": "The request never settles this.",
+     "id": "p4"
+    },
+    {
+     "category": "visual_style",
+     "title": "Visual style",
+     "status": "unclear",
+     "quotes": [
+      "simple"
+     ],
+     "spans": [
+      [
+       10,
+       16
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Medium",
+     "risk_score": 5,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 3,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Vague qualifier 'simple' prevents accurate scoping",
+      "Compound risk: Expectation mismatch"
+     ],
+     "question": "Can you share two or three examples of a look you like?",
+     "note": "'simple' cannot be measured.",
+     "id": "p5"
+    },
+    {
+     "category": "budget",
+     "title": "Budget",
+     "status": "confirmed",
+     "quotes": [
+      "Rs. 150000"
+     ],
+     "spans": [
+      [
+       250,
+       260
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p6"
+    },
+    {
+     "category": "deadline",
+     "title": "Deadline",
+     "status": "confirmed",
+     "quotes": [
+      "before 15 January"
+     ],
+     "spans": [
+      [
+       96,
+       113
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p7"
+    },
+    {
+     "category": "definition_of_done",
+     "title": "Definition of done",
+     "status": "confirmed",
+     "quotes": [
+      "We sign off after a demo of the admin panel"
+     ],
+     "spans": [
+      [
+       262,
+       305
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p8"
+    },
+    {
+     "category": "deliverables",
+     "title": "Deliverables",
+     "status": "confirmed",
+     "quotes": [
+      "dashboard"
+     ],
+     "spans": [
+      [
+       17,
+       26
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p9"
+    },
+    {
+     "category": "features",
+     "title": "Features",
+     "status": "confirmed",
+     "quotes": [
+      "Login with email and password only",
+      "Data refreshes every 5 seconds"
+     ],
+     "spans": [
+      [
+       172,
+       206
+      ],
+      [
+       208,
+       238
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p10"
+    },
+    {
+     "category": "scope",
+     "title": "Pages / screens",
+     "status": "confirmed",
+     "quotes": [
+      "Three screens: Overview, Users, Settings"
+     ],
+     "spans": [
+      [
+       130,
+       170
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p11"
+    }
+   ],
+   "unclaimed": [],
+   "rejected": 0,
+   "discarded": [],
+   "risk_profile": {
+    "overall_risk": "High",
+    "readiness_score": 35,
+    "total_risk_score": 41,
+    "quote_confidence": "Do not quote blind",
+    "counts": {
+     "confirmed": 6,
+     "unclear": 2,
+     "missing": 3,
+     "resolved": 6,
+     "unresolved": 5,
+     "high": 1,
+     "medium": 4,
+     "low": 0
+    },
+    "compound_risks": [
+     {
+      "id": "expectation_mismatch",
+      "title": "Expectation mismatch",
+      "severity": "High",
+      "categories": [
+       "visual_style",
+       "features"
+      ],
+      "detail": "Request describes the project as simple but includes admin panel, custom login, dashboard, real-time.",
+      "action": "Align early on whether 'simple' applies only to the UI look or to feature complexity too."
+     },
+     {
+      "id": "content_dependency_blocker",
+      "title": "Content dependency blocker",
+      "severity": "Medium",
+      "categories": [
+       "content",
+       "deadline"
+      ],
+      "detail": "Client content/assets are unsettled, which can stall build and launch milestones.",
+      "action": "Tie delivery milestones to a firm content-freeze date and clarify who writes copy/supplies media."
+     }
+    ],
+    "top_blockers": [
+     {
+      "id": "p1",
+      "category": "features",
+      "title": "Features",
+      "risk": "High",
+      "status": "unclear",
+      "question": "Which sign-in methods (email/password, Google/OAuth, SSO) and user roles are needed?"
+     },
+     {
+      "id": "p3",
+      "category": "content",
+      "title": "Content & assets",
+      "risk": "Medium",
+      "status": "missing",
+      "question": "Who provides the text, images and logo, and by when?"
+     },
+     {
+      "id": "p2",
+      "category": "constraints",
+      "title": "Technical constraints",
+      "risk": "Medium",
+      "status": "missing",
+      "question": "Is there any platform, tool or existing system we must work with?"
+     }
+    ]
+   },
+   "mode": "ai",
+   "warning": null,
+   "api_meta": {
+    "mode": "ai",
+    "model": "saved-sample",
+    "fallback_used": false,
+    "attempts": 0,
+    "latency_ms": 0,
+    "error_code": null,
+    "candidates_received": 11,
+    "candidates_verified": 13
+   }
+  },
+  "saved_at": "curated"
+ }
+}

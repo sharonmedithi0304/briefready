@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
-import { analyze, Point, readinessOf, replyFor, resolved, Result, savedFor, Status } from "./model";
+import { analyze, Point, readinessOf, replyFor, resolved, Result, reviewRisk, savedFor, Status } from "./model";
 
 const RANK: Record<Status, number> = { missing: 0, unclear: 1, confirmed: 2 };
+const JOIN = "\n\nClient reply: ";
 const GENERIC_REPLY = "Thanks! Budget is Rs. 40000 and we need it live by 15 January 2027. Five pages: Home, Menu, Gallery, About, Contact. We will send all photos by Friday.";
 
 /** One state per category: the worst unresolved point, or confirmed when everything is settled. */
@@ -12,14 +13,14 @@ function stateOf(points: Point[], category: string): { state: Status; quotes: st
     const worst = open.reduce((a, b) => (RANK[a.status] <= RANK[b.status] ? a : b));
     return { state: worst.status, quotes: worst.quotes };
   }
-  return { state: "confirmed", quotes: items.flatMap((p) => p.quotes) };
+  return { state: "confirmed", quotes: [...new Set(items.flatMap((p) => (p.answer?.trim() ? [p.answer.trim()] : p.quotes)))] };
 }
 
 export default function Compare({ source, points, result, adopt, saved }: {
   source: string; points: Point[]; result: Result; adopt: (next: Result, text: string) => void; saved: boolean;
 }) {
   const [reply, setReply] = useState(() => replyFor(source));
-  const [after, setAfter] = useState<{ result: Result; reply: string } | null>(null);
+  const [after, setAfter] = useState<{ result: Result; reply: string; points: Point[]; ready: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [filter, setFilter] = useState<"all" | "resolved" | "worse">("all");
@@ -30,26 +31,33 @@ export default function Compare({ source, points, result, adopt, saved }: {
       const hit = savedFor(source);
       const same = hit && reply.trim() === replyFor(source);
       if (same) await new Promise((r) => setTimeout(r, 600));
-      setAfter({ result: same ? hit.after : await analyze(`${source}\n\nClient reply: ${reply.trim()}`), reply: reply.trim() });
+      const found = same ? hit.after : await analyze(`${source}${JOIN}${reply.trim()}`);
+      // A confirmed point quoted from the client's reply means the client answered that category.
+      const start = Array.from(source + JOIN).length;
+      const answered = new Map(found.points.filter((p) => p.status === "confirmed" && p.spans.some(([s]) => s >= start)).map((p) => [p.category, p.quotes.join(" · ")]));
+      const adjusted = found.points.map((p) => (p.status !== "confirmed" && answered.has(p.category) && !p.answer ? { ...p, answer: answered.get(p.category) } : p));
+      let ready = readinessOf(adjusted);
+      try { ready = (await reviewRisk(adjusted, `${source}${JOIN}${reply.trim()}`)).risk_profile.readiness_score; } catch { /* keep the local estimate */ }
+      setAfter({ result: found, reply: reply.trim(), points: adjusted, ready });
     }
-    catch (e) { setError((e as Error).message); }
+        catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
   }
 
   const changes = useMemo(() => {
     if (!after) return [];
-    const cats = [...new Set([...points, ...after.result.points].map((p) => p.category))];
+    const cats = [...new Set([...points, ...after.points].map((p) => p.category))];
     return cats.flatMap((category) => {
-      const before = stateOf(points, category), now = stateOf(after.result.points, category);
+      const before = stateOf(points, category), now = stateOf(after.points, category);
       if (before.state === now.state) return [];
-      const title = (after.result.points.find((p) => p.category === category) ?? points.find((p) => p.category === category))!.title;
+      const title = (after.points.find((p) => p.category === category) ?? points.find((p) => p.category === category))!.title;
       return [{ category, title, from: before.state, to: now.state, quotes: now.quotes, better: RANK[now.state] > RANK[before.state] }];
     });
   }, [after, points]);
 
   const shown = changes.filter((c) => filter === "all" || (filter === "resolved" ? c.better : !c.better));
   const readyBefore = readinessOf(points, result.risk_profile);
-  const readyAfter = after ? readinessOf(after.result.points, after.result.risk_profile) : readyBefore;
+  const readyAfter = after ? after.ready : readyBefore;
   const unchanged = after ? new Set(points.map((p) => p.category)).size - changes.length : 0;
 
   return (
@@ -74,7 +82,7 @@ export default function Compare({ source, points, result, adopt, saved }: {
               <small>
                 {saved && replyFor(source) === after.reply ? " · saved sample analysis" : after.result.api_meta && ` · ${after.result.api_meta.mode === "ai" ? "AI" : "Rules"} ${after.result.api_meta.latency_ms}ms`}</small>
               <div className="row">
-                <button className="primary" onClick={() => adopt(after.result, `${source}\n\nClient reply: ${after.reply}`)}>Use revised request</button>
+                <button className="primary" onClick={() => adopt({ ...after.result, points: after.points }, `${source}${JOIN}${after.reply}`)}>Use revised request</button>
                 <button className="ghost" onClick={() => setAfter(null)}>Edit reply</button>
               </div>
             </>
