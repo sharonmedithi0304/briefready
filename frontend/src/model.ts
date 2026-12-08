@@ -106,8 +106,24 @@ export async function reviewRisk(points: Point[], text: string): Promise<{ risk_
   return reply.json();
 }
 
+export interface HealthStatus {
+  ok: boolean;
+  ai: boolean;
+  ai_configured?: boolean;
+  model?: string;
+  fallback_models?: string[];
+  categories?: number;
+  version?: string;
+}
+
+export async function fetchHealth(): Promise<HealthStatus> {
+  const reply = await fetch(`${API}/api/health`, { method: "GET", signal: AbortSignal.timeout(15000) });
+  if (!reply.ok) throw new Error("health unavailable");
+  return reply.json();
+}
+
 export function warmupServer(): void {
-  fetch(`${API}/api/health`, { method: "GET", signal: AbortSignal.timeout(15000) }).catch(() => {});
+  fetchHealth().catch(() => {});
 }
 
 export const resolved = (p: Point) => p.status === "confirmed" || !!p.answer?.trim();
@@ -142,11 +158,58 @@ export function questions(points: Point[]): string {
     .filter(Boolean).join("\n\n") || "No open questions.";
 }
 
-export interface Rubric { categories: { id: string; title: string; default_scores: { scope: number; unverifiable: number; pricing: number } }[] }
+export interface Rubric {
+  categories: { id: string; title: string; default_scores: { scope: number; unverifiable: number; pricing: number } }[];
+  thresholds?: Record<string, string>;
+  vague_term_count?: number;
+  compound_risk_rules?: { id: string; title: string; severity: Risk; summary: string }[];
+}
 export async function rubric(): Promise<Rubric> {
   const reply = await fetch(`${API}/api/rubric`);
   if (!reply.ok) throw new Error("rubric unavailable");
   return reply.json();
+}
+
+/** Build a ready-to-send polite follow-up message from open questions only. */
+export function clientFollowUp(points: Point[]): string {
+  const open = points.filter((p) => !resolved(p) && p.question);
+  if (!open.length) return "Thanks for the clear brief — everything needed to prepare an accurate quote is settled.";
+  const urgent = [...new Set(open.filter((p) => p.risk === "High").map((p) => p.question!))];
+  const later = [...new Set(open.filter((p) => p.risk !== "High").map((p) => p.question!))];
+  const parts = ["Hi! Thanks for sharing the details. Before I finalize an accurate quote, could you clarify a few quick points?"];
+  if (urgent.length) parts.push("Needed before quoting:\n" + urgent.map((q, i) => `${i + 1}. ${q}`).join("\n"));
+  if (later.length) parts.push("Helpful before kickoff:\n" + later.map((q, i) => `${i + 1}. ${q}`).join("\n"));
+  parts.push("Once these are confirmed, I'll send over a clear scope and estimate.");
+  return parts.join("\n\n");
+}
+
+export interface BriefRecord {
+  id: string;
+  source: string;
+  result: Result;
+  saved: boolean;
+  updatedAt: string;
+}
+
+const HISTORY_KEY = "br-brief-history-v1";
+
+export function loadHistory(): BriefRecord[] {
+  try {
+    const raw = localStorage.getItem(HISTORY_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveHistory(records: BriefRecord[]): void {
+  try {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(records.slice(0, 20)));
+  } catch {
+    /* storage unavailable or quota exceeded */
+  }
 }
 export function readinessOf(points: Point[], profile?: RiskProfile): number {
   if (profile) return profile.readiness_score;

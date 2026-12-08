@@ -1,13 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Board from "./Board";
 import Compare from "./Compare";
+import Dashboard from "./Dashboard";
 import Landing from "./Landing";
 import Proof from "./Proof";
 import Sheet from "./Sheet";
 import Stage from "./Stage";
 import Worlds from "./Worlds";
 import { kindOf } from "./forks";
-import { analyze, brief, byCategory, SAMPLES, savedFor, checklist, Point, questions, resolved, Result, reviewRisk, Status, warmupServer } from "./model";
+import { analyze, brief, BriefRecord, byCategory, loadHistory, SAMPLES, saveHistory, savedFor, checklist, Point, questions, resolved, Result, reviewRisk, Status, warmupServer } from "./model";
 
 const TABS = { Brief: brief, Checklist: checklist, Questions: questions };
 
@@ -22,6 +23,9 @@ export default function App() {
   const [active, setActive] = useState("");
   const [hover, setHover] = useState("");
   const [view, setView] = useState<"worlds" | "evidence" | "board" | "compare">("worlds");
+  const [showDashboard, setShowDashboard] = useState(false);
+  const [history, setHistory] = useState<BriefRecord[]>(() => loadHistory());
+  const [activeRecordId, setActiveRecordId] = useState<string | null>(null);
   const [tab, setTab] = useState<keyof typeof TABS>("Brief");
   const [copied, setCopied] = useState("");
   const dirty = useRef(false);
@@ -36,12 +40,18 @@ export default function App() {
     onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>{theme === "dark" ? "☀" : "☾"}</button>;
 
   // Each new screen starts at the top, even after jumping to the form with #try.
-  const screen = result ? view : "landing";
+  const screen = showDashboard ? "dashboard" : result ? view : "landing";
+  useEffect(() => {
+    saveHistory(history);
+  }, [history]);
   useLayoutEffect(() => {
     if (screen === "landing") return;
-    history.replaceState(null, "", location.pathname);
+    historyReplace();
     scrollTo({ top: 0, behavior: "instant" });
   }, [screen]);
+  function historyReplace() {
+    globalThis.history.replaceState(null, "", location.pathname);
+  }
 
   // Pre-warm the backend (e.g. Render cold start) before the user clicks Analyse.
   useEffect(() => {
@@ -64,37 +74,88 @@ export default function App() {
     const timer = setTimeout(() => {
       dirty.current = false;
       reviewRisk(result.points, source)
-        .then(({ risk_profile }) => setResult((r) => r && { ...r, risk_profile }))
+        .then(({ risk_profile }) => {
+          setResult((r) => {
+            if (!r) return r;
+            const next = { ...r, risk_profile };
+            if (activeRecordId) {
+              setHistory((h) => h.map((rec) => (rec.id === activeRecordId ? { ...rec, result: next, updatedAt: new Date().toISOString() } : rec)));
+            }
+            return next;
+          });
+        })
         .catch(() => {});
     }, 350);
     return () => clearTimeout(timer);
-  }, [result?.points, source]);
+  }, [result?.points, source, activeRecordId]);
 
-  async function run() {
+  function recordBrief(briefSource: string, found: Result, isSaved: boolean) {
+    const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    const entry: BriefRecord = { id, source: briefSource, result: found, saved: isSaved, updatedAt: new Date().toISOString() };
+    setActiveRecordId(id);
+    setHistory((prev) => [entry, ...prev.filter((r) => r.source !== briefSource)].slice(0, 20));
+  }
+
+  async function analyzeInput(inputText: string, stayOnDashboard = false) {
     setBusy(true); setError("");
     try {
-      const hit = savedFor(text);
+      const hit = savedFor(inputText);
       if (hit) await new Promise((r) => setTimeout(r, 700));
-      const found = hit ? hit.analysis : await analyze(text);
+      const found = hit ? hit.analysis : await analyze(inputText);
       setSaved(!!hit);
       dirty.current = false;
-      setResult(found); setSource(text); setActive(""); setView(kindOf(found.points) ? "worlds" : "evidence"); scrollTo(0, 0);
+      setResult(found); setSource(inputText); setText(inputText); setActive("");
+      recordBrief(inputText, found, !!hit);
+      if (!stayOnDashboard) {
+        setShowDashboard(false);
+        setView(kindOf(found.points) ? "worlds" : "evidence");
+        scrollTo(0, 0);
+      }
     }
     catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
   }
+
+  async function run() {
+    await analyzeInput(text, false);
+  }
+
+  function loadSampleOnDashboard(sampleText: string) {
+    const hit = savedFor(sampleText);
+    if (!hit) {
+      void analyzeInput(sampleText, true);
+      return;
+    }
+    setError("");
+    setSaved(true);
+    dirty.current = false;
+    setResult(hit.analysis); setSource(sampleText); setText(sampleText); setActive("");
+    recordBrief(sampleText, hit.analysis, true);
+  }
+
   function adopt(next: Result, nextSource: string) {
     const carried = next.points.map((p) => {
       const old = result?.points.find((o) => o.category === p.category && o.answer?.trim());
       return old && !p.answer ? { ...p, answer: old.answer } : p;
     });
+    const adopted = { ...next, points: carried };
     dirty.current = false;
-    setResult({ ...next, points: carried }); setSource(nextSource); setText(nextSource); setActive(""); setView("evidence"); scrollTo(0, 0);
+    setResult(adopted); setSource(nextSource); setText(nextSource); setActive("");
+    recordBrief(nextSource, adopted, false);
+    setShowDashboard(false);
+    setView("evidence"); scrollTo(0, 0);
   }
   const update = (id: string, change: Partial<Point>) => {
     setCopied("");
     dirty.current = true;
-    setResult((r) => r && { ...r, points: r.points.map((p) => (p.id === id ? { ...p, ...change } : p)) });
+    setResult((r) => {
+      if (!r) return r;
+      const next = { ...r, points: r.points.map((p) => (p.id === id ? { ...p, ...change } : p)) };
+      if (activeRecordId) {
+        setHistory((h) => h.map((rec) => (rec.id === activeRecordId ? { ...rec, result: next, updatedAt: new Date().toISOString() } : rec)));
+      }
+      return next;
+    });
   };
 
   const points = result?.points ?? [];
@@ -186,18 +247,64 @@ export default function App() {
   return (
     <>
       <nav>
-        <b>Brief<span>Ready</span></b>
+        <b className="brand" onClick={() => { setShowDashboard(false); scrollTo(0, 0); }}>Brief<span>Ready</span></b>
         {result
           ? <div className="row tight">
+              <button className={`ghost ${showDashboard ? "on" : ""}`} aria-pressed={showDashboard}
+                onClick={() => { setShowDashboard(true); scrollTo(0, 0); }}>Dashboard</button>
               {([["worlds", "Two worlds"], ["evidence", "Evidence"], ["board", "Risk board"], ["compare", "Client reply"]] as const)
                 .filter(([v]) => v !== "worlds" || kind)
-                .map(([v, label]) => <button key={v} className={`ghost ${view === v ? "on" : ""}`} aria-pressed={view === v} onClick={() => { setView(v); scrollTo(0, 0); }}>{label}</button>)}
-              <button className="ghost" onClick={() => { setResult(null); setText(""); scrollTo(0, 0); }}>New request</button>
+                .map(([v, label]) => <button key={v} className={`ghost ${!showDashboard && view === v ? "on" : ""}`} aria-pressed={!showDashboard && view === v} onClick={() => { setShowDashboard(false); setView(v); scrollTo(0, 0); }}>{label}</button>)}
+              <button className="ghost" onClick={() => { setShowDashboard(false); setResult(null); setText(""); setActiveRecordId(null); scrollTo(0, 0); }}>New request</button>
               {toggle}
             </div>
-          : <div className="row tight"><a href="#try">Start</a>{toggle}</div>}
+          : <div className="row tight">
+              <a href="#try" onClick={() => setShowDashboard(false)}>Start</a>
+              <button className={`ghost ${showDashboard ? "on" : ""}`} aria-pressed={showDashboard} onClick={() => { setShowDashboard(!showDashboard); scrollTo(0, 0); }}>
+                Dashboard{history.length > 0 ? ` (${history.length})` : ""}
+              </button>
+              {toggle}
+            </div>}
       </nav>
-      {!result ? <main><Landing>{composer}</Landing></main> : view === "board" ? (
+      {showDashboard ? (
+        <main className="workspace solo">
+          <Dashboard
+            activeId={activeRecordId}
+            source={source}
+            result={result}
+            history={history}
+            busy={busy}
+            error={error}
+            onQuickAnalyze={(t) => analyzeInput(t, true)}
+            onLoadSample={loadSampleOnDashboard}
+            onSelectRecord={(rec, targetView) => {
+              setActiveRecordId(rec.id);
+              setResult(rec.result);
+              setSource(rec.source);
+              setText(rec.source);
+              setSaved(rec.saved);
+              setActive("");
+              if (targetView && targetView !== "dashboard") {
+                setShowDashboard(false);
+                setView(targetView);
+              }
+              scrollTo(0, 0);
+            }}
+            onDeleteRecord={(id) => {
+              setHistory((h) => h.filter((r) => r.id !== id));
+              if (activeRecordId === id) setActiveRecordId(null);
+            }}
+            onClearHistory={() => {
+              setHistory([]);
+              setActiveRecordId(null);
+              saveHistory([]);
+            }}
+            onNavigate={(v) => { setShowDashboard(false); setView(v); scrollTo(0, 0); }}
+            onFocusCard={focus}
+          />
+          {result && <Sheet points={points} />}
+        </main>
+      ) : !result ? <main><Landing>{composer}</Landing></main> : view === "board" ? (
         <main className="workspace solo">
           {result.warning && <p className="alert wide">{result.warning}</p>}
           <Board result={result} points={points} />
