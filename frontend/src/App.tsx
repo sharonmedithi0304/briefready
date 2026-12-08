@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import Board from "./Board";
+import Compare from "./Compare";
 import Landing from "./Landing";
 import Proof from "./Proof";
 import Sheet from "./Sheet";
@@ -24,7 +26,7 @@ export default function App() {
   const [error, setError] = useState("");
   const [active, setActive] = useState("");
   const [hover, setHover] = useState("");
-  const [view, setView] = useState<"worlds" | "evidence">("worlds");
+  const [view, setView] = useState<"worlds" | "evidence" | "board" | "compare">("worlds");
   const [tab, setTab] = useState<keyof typeof TABS>("Brief");
   const [copied, setCopied] = useState("");
   const dirty = useRef(false);
@@ -73,6 +75,14 @@ export default function App() {
     }
     catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
+  }
+  function adopt(next: Result, nextSource: string) {
+    const carried = next.points.map((p) => {
+      const old = result?.points.find((o) => o.category === p.category && o.answer?.trim());
+      return old && !p.answer ? { ...p, answer: old.answer } : p;
+    });
+    dirty.current = false;
+    setResult({ ...next, points: carried }); setSource(nextSource); setText(nextSource); setActive(""); setView("evidence"); scrollTo(0, 0);
   }
   const update = (id: string, change: Partial<Point>) => {
     setCopied("");
@@ -169,13 +179,25 @@ export default function App() {
         <b>Brief<span>Ready</span></b>
         {result
           ? <div className="row tight">
-              {kind && <button className="ghost" onClick={() => { setView(view === "worlds" ? "evidence" : "worlds"); scrollTo(0, 0); }}>
-                {view === "worlds" ? "Evidence view" : "Two worlds"}</button>}
+              {([["worlds", "Two worlds"], ["evidence", "Evidence"], ["board", "Risk board"], ["compare", "Client reply"]] as const)
+                .filter(([v]) => v !== "worlds" || kind)
+                .map(([v, label]) => <button key={v} className={`ghost ${view === v ? "on" : ""}`} aria-pressed={view === v} onClick={() => { setView(v); scrollTo(0, 0); }}>{label}</button>)}
               <button className="ghost" onClick={() => { setResult(null); setText(""); scrollTo(0, 0); }}>New request</button>
             </div>
           : <a href="#try">Start</a>}
       </nav>
-      {!result ? <main><Landing>{composer}</Landing></main> : view === "worlds" && kind ? (
+      {!result ? <main><Landing>{composer}</Landing></main> : view === "board" ? (
+        <main className="workspace solo">
+          {result.warning && <p className="alert wide">{result.warning}</p>}
+          <Board result={result} points={points} />
+          <Sheet points={points} />
+        </main>
+      ) : view === "compare" ? (
+        <main className="workspace solo">
+          <Compare key={source} source={source} points={points} result={result} adopt={adopt} />
+          <Sheet points={points} />
+        </main>
+      ) : view === "worlds" && kind ? (
         <main className="workspace solo">
           {result.warning && <p className="alert wide">{result.warning}</p>}
           <Worlds kind={kind} source={source} points={points} update={update} evidence={() => { setView("evidence"); scrollTo(0, 0); }} />

@@ -1,0 +1,107 @@
+import { useMemo, useState } from "react";
+import { analyze, Point, readinessOf, resolved, Result, Status } from "./model";
+
+const RANK: Record<Status, number> = { missing: 0, unclear: 1, confirmed: 2 };
+const SAMPLE_REPLY = "Thanks! Budget is Rs. 40000 and we need it live by 15 January 2027. Five pages: Home, Menu, Gallery, About, Contact. We will send all photos by Friday.";
+
+/** One state per category: the worst unresolved point, or confirmed when everything is settled. */
+function stateOf(points: Point[], category: string): { state: Status; quotes: string[] } {
+  const items = points.filter((p) => p.category === category);
+  const open = items.filter((p) => !resolved(p));
+  if (open.length) {
+    const worst = open.reduce((a, b) => (RANK[a.status] <= RANK[b.status] ? a : b));
+    return { state: worst.status, quotes: worst.quotes };
+  }
+  return { state: "confirmed", quotes: items.flatMap((p) => p.quotes) };
+}
+
+export default function Compare({ source, points, result, adopt }: {
+  source: string; points: Point[]; result: Result; adopt: (next: Result, text: string) => void;
+}) {
+  const [reply, setReply] = useState("");
+  const [after, setAfter] = useState<{ result: Result; reply: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [filter, setFilter] = useState<"all" | "resolved" | "worse">("all");
+
+  async function run() {
+    setBusy(true); setError("");
+    try { setAfter({ result: await analyze(`${source}\n\nClient reply: ${reply.trim()}`), reply: reply.trim() }); }
+    catch (e) { setError((e as Error).message); }
+    finally { setBusy(false); }
+  }
+
+  const changes = useMemo(() => {
+    if (!after) return [];
+    const cats = [...new Set([...points, ...after.result.points].map((p) => p.category))];
+    return cats.flatMap((category) => {
+      const before = stateOf(points, category), now = stateOf(after.result.points, category);
+      if (before.state === now.state) return [];
+      const title = (after.result.points.find((p) => p.category === category) ?? points.find((p) => p.category === category))!.title;
+      return [{ category, title, from: before.state, to: now.state, quotes: now.quotes, better: RANK[now.state] > RANK[before.state] }];
+    });
+  }, [after, points]);
+
+  const shown = changes.filter((c) => filter === "all" || (filter === "resolved" ? c.better : !c.better));
+  const readyBefore = readinessOf(points, result.risk_profile);
+  const readyAfter = after ? readinessOf(after.result.points, after.result.risk_profile) : readyBefore;
+  const unchanged = after ? new Set(points.map((p) => p.category)).size - changes.length : 0;
+
+  return (
+    <div className="compare">
+      <header><h1>Client <span>reply</span> loop</h1>
+        <p className="quote-line">Paste the client’s answer. BriefReady re-checks the whole request and shows exactly what it settled and what it newly flagged.</p></header>
+
+      <div className="cmp-grid">
+        <section className="panel doc">
+          <div className="doc-head"><span className="pill blue">Original</span><b>Client request</b></div>
+          <p className="source">{source}</p>
+          <small>Readiness {readyBefore}%</small>
+        </section>
+
+        <section className="panel doc">
+          <div className="doc-head"><span className="pill gold">Revised</span><b>{after ? "With client reply" : "Client reply"}</b></div>
+          {after ? (
+            <>
+              <p className="source">{source}<br /><br /><mark className="added">{after.reply}</mark></p>
+              <small>Readiness {readyAfter}% <b className={readyAfter >= readyBefore ? "up" : "down"}>({readyAfter >= readyBefore ? "+" : ""}{readyAfter - readyBefore})</b>
+                {after.result.api_meta && ` · ${after.result.api_meta.mode === "ai" ? "AI" : "Rules"} ${after.result.api_meta.latency_ms}ms`}</small>
+              <div className="row">
+                <button className="primary" onClick={() => adopt(after.result, `${source}\n\nClient reply: ${after.reply}`)}>Use revised request</button>
+                <button className="ghost" onClick={() => setAfter(null)}>Edit reply</button>
+              </div>
+            </>
+          ) : (
+            <>
+              <textarea rows={7} maxLength={2000} value={reply} onChange={(e) => setReply(e.target.value)} placeholder="Paste what the client wrote back…" aria-label="Client reply" />
+              <div className="row">
+                <button className="ghost" onClick={() => setReply(SAMPLE_REPLY)}>Try a sample reply</button>
+                <button className="primary" disabled={busy || reply.trim().length < 5} onClick={run}>{busy ? "Re-checking…" : "Compare"}</button>
+              </div>
+              {error && <p role="alert" className="alert">{error}</p>}
+            </>
+          )}
+        </section>
+
+        <aside className="panel changes">
+          <h3>Changes overview</h3>
+          <div className="chg-tiles">
+            <div className="up"><b>{changes.filter((c) => c.better).length}</b>Resolved</div>
+            <div className="down"><b>{changes.filter((c) => !c.better).length}</b>Newly flagged</div>
+            <div><b>{after ? unchanged : 0}</b>Unchanged</div>
+          </div>
+          <div className="row tight">{(["all", "resolved", "worse"] as const).map((f) =>
+            <button key={f} className={`ghost ${filter === f ? "on" : ""}`} onClick={() => setFilter(f)}>{f === "all" ? "All" : f === "resolved" ? "Resolved" : "Flagged"}</button>)}</div>
+          {!after && <p className="muted">Run a comparison to see changes.</p>}
+          {after && shown.length === 0 && <p className="muted">No changes in this filter.</p>}
+          <ul>{shown.map((c) => (
+            <li key={c.category} className={c.better ? "better" : "worse"}>
+              <i>{c.better ? "✓" : "!"}</i>
+              <div><b>{c.title}</b><span>{c.from} → {c.to}</span>{c.quotes.length > 0 && <q>{c.quotes.join(" · ")}</q>}</div>
+            </li>))}
+          </ul>
+        </aside>
+      </div>
+    </div>
+  );
+}

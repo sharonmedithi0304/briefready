@@ -141,3 +141,15 @@ export function questions(points: Point[]): string {
     list("Can wait until kickoff:", open.filter((p) => p.risk !== "High"))]
     .filter(Boolean).join("\n\n") || "No open questions.";
 }
+
+export interface Rubric { categories: { id: string; title: string; default_scores: { scope: number; unverifiable: number; pricing: number } }[] }
+export async function rubric(): Promise<Rubric> {
+  const reply = await fetch(`${API}/api/rubric`);
+  if (!reply.ok) throw new Error("rubric unavailable");
+  return reply.json();
+}
+export function readinessOf(points: Point[], profile?: RiskProfile): number {
+  if (profile) return profile.readiness_score;
+  const high = points.filter((p) => p.risk === "High");
+  return high.length ? Math.round((100 * high.filter(resolved).length) / high.length) : 100;
+}
