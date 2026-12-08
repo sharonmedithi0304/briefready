@@ -295,3 +295,9 @@ mark.added { box-shadow:0 0 18px #ffc24b44; }
 .history-meta b { color:var(--text); }
 .history-actions { display:flex; flex-wrap:wrap; gap:6px; }
 @media (max-width:900px) { .dash-grid { grid-template-columns:1fr; } .sys-grid { grid-template-columns:1fr; } .dash-form { flex-direction:column; } }
+
+/* themed scrollbars */
+* { scrollbar-width:thin; scrollbar-color:color-mix(in srgb,var(--accent) 45%,transparent) transparent; }
+::-webkit-scrollbar { width:10px; height:10px; } ::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:color-mix(in srgb,var(--accent) 40%,var(--line)); border-radius:99px; border:2px solid transparent; background-clip:padding-box; }
+.presets { margin-top:8px; flex-wrap:wrap; }

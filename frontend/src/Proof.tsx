@@ -6,16 +6,18 @@ export default function Proof({ source, discarded }: { source: string; discarded
   const [verdict, setVerdict] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function test(e: React.FormEvent) {
-    e.preventDefault();
+  async function check(q: string) {
     setBusy(true);
     try {
-      const r = await verifyQuote(source, quote);
+      const r = await verifyQuote(source, q);
       setVerdict(r.found ? { ok: true, text: `Verified: “${r.match}” is in the request.` }
         : { ok: false, text: "Rejected: those words are not in the request." });
     } catch { setVerdict({ ok: false, text: "Could not run the check. Try again shortly." }); }
     finally { setBusy(false); }
   }
+  const test = (e: React.FormEvent) => { e.preventDefault(); check(quote); };
+  const preset = (q: string) => { setQuote(q); check(q); };
+  const real = source.trim().split(/\s+/).slice(0, 5).join(" ");
 
   return (
     <div className="panel proof">
@@ -26,6 +28,10 @@ export default function Proof({ source, discarded }: { source: string; discarded
           onChange={(e) => { setQuote(e.target.value); setVerdict(null); }} />
         <button disabled={busy || !quote.trim()}>{busy ? "Checking…" : "Verify quote"}</button>
       </form>
+      <div className="row tight presets">
+        <button type="button" className="ghost" onClick={() => preset("Includes online payment gateway")}>Try a claim the client never made</button>
+        <button type="button" className="ghost" onClick={() => preset(real)}>Try a real quote</button>
+      </div>
       {verdict && <p role="status" className={`verdict ${verdict.ok ? "ok" : "no"}`}>{verdict.text}</p>}
       {discarded.length === 0
         ? <small>No AI suggestions were discarded in this analysis.</small>
