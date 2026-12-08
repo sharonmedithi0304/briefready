@@ -159,5 +159,5 @@ import snapshot from "./snapshot.json";
 export const SAMPLES = samples as { name: string; text: string; reply: string }[];
 type Saved = { analysis: Result; after: Result; saved_at: string };
 /** Saved engine output for a demo sample, keyed by its exact text. Custom text is never cached. */
-export const savedFor = (text: string): Saved | undefined => (snapshot as Record<string, Saved>)[text];
+export const savedFor = (text: string): Saved | undefined => (snapshot as unknown as Record<string, Saved>)[text];
 export const replyFor = (text: string): string => SAMPLES.find((s) => s.text === text)?.reply ?? "";
