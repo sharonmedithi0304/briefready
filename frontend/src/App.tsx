@@ -196,7 +196,7 @@ export default function App() {
           <li><b>Pick a sample</b> and press Analyse. Vague words and missing facts are flagged, never guessed.</li>
           <li><b>Hover a card</b> to see the exact quote it came from, or click a 3D block.</li>
           <li><b>Try to fool it</b> in Proof: type something the client never said and watch it get rejected.</li>
-          <li><b>Answer the forks</b> in Two worlds, then open <b>Scope PDF</b> for the client-ready summary.</li>
+          <li><b>Answer the forks</b> in Two worlds, then open <b>Export PDF</b> for the client-ready summary.</li>
         </ol>
         {busy && <div className="scan" role="status"><span>{slowNotice ? "Waking up server and analysing request…" : "Reading, verifying quotes and ranking risks…"}</span></div>}
         {error && <p role="alert" className="alert">{error}</p>}
@@ -393,7 +393,7 @@ export default function App() {
                 {(Object.keys(TABS) as (keyof typeof TABS)[]).map((name) =>
                   <button key={name} className={tab === name ? "primary" : "ghost"} onClick={() => { setTab(name); setCopied(""); }}>{name}</button>)}
                 <button className="ghost" onClick={copy}>Copy</button>
-                <button className="primary" onClick={() => print()}>Scope PDF</button>
+                <button className="primary" onClick={() => print()}>Export PDF</button>
               </div>
               <small role="status">{copied}</small>
               <pre>{output || "Nothing yet."}</pre>

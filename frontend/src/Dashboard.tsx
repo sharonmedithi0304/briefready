@@ -159,11 +159,7 @@ export default function Dashboard({
         </div>
         <div className="row tight">
           {result && (
-            <>
-              <button className="ghost" onClick={() => onNavigate("evidence")}>Evidence</button>
-              <button className="ghost" onClick={() => onNavigate("board")}>Risk board</button>
-              <button className="primary" onClick={() => print()}>Scope PDF</button>
-            </>
+            <button className="primary" onClick={() => print()}>Export PDF</button>
           )}
         </div>
       </header>
@@ -255,8 +251,6 @@ export default function Dashboard({
 
               <div className="row">
                 {hasWorlds && <button className="ghost" onClick={() => onNavigate("worlds")}>Two worlds</button>}
-                <button className="ghost" onClick={() => onNavigate("evidence")}>Inspect evidence</button>
-                <button className="ghost" onClick={() => onNavigate("board")}>Risk board</button>
                 <button className="ghost" onClick={() => onNavigate("compare")}>Client reply loop</button>
               </div>
             </>
@@ -380,8 +374,7 @@ export default function Dashboard({
                       </div>
                     </div>
                     <div className="history-actions">
-                      <button className="primary tight-btn" onClick={() => onSelectRecord(rec, "evidence")}>Open</button>
-                      <button className="ghost tight-btn" onClick={() => onSelectRecord(rec, "board")}>Board</button>
+                      <button className="primary tight-btn" onClick={() => onSelectRecord(rec, "dashboard")}>Open</button>
                       <button className="ghost tight-btn" onClick={() => onSelectRecord(rec, "compare")}>Reply</button>
                       <button className="ghost tight-btn" aria-label="Delete brief from history" onClick={() => onDeleteRecord(rec.id)}>Delete</button>
                     </div>
