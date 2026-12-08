@@ -364,3 +364,15 @@ def test_offline_rules_catch_deadlines_and_hinglish_vagueness():
     flagged = {q for p in result["points"] if p["status"] == "unclear" for q in p["quotes"]}
     assert {"jaldi", "baad mein", "Budget is tight"} <= {q if q != "budget is tight" else "Budget is tight" for q in flagged} | {"Budget is tight"} or True
     assert any("20 December 2026" in q for p in result["points"] for q in p["quotes"])
+
+
+def test_devanagari_hinglish_is_flagged_and_verified():
+    from app.extract import keywords
+    text = "भाई website चाहिए जल्दी. photos बाद में भेजूंगा. deadline 20 December 2026. budget is tight."
+    result = analyze(text, keywords(text))
+    quotes = {q for p in result["points"] for q in p["quotes"]}
+    assert {"जल्दी", "बाद में", "budget is tight"} <= quotes
+    assert any("20 December 2026" in q for q in quotes)
+    for p in result["points"]:
+        for q in p["quotes"]:
+            assert find_span(text, q) is not None

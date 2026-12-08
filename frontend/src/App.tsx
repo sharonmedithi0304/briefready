@@ -10,7 +10,7 @@ import { analyze, brief, checklist, Point, questions, resolved, Result, reviewRi
 const SAMPLES = [
   ["Bakery", "Hi! We need a modern website built quickly for our bakery. It should look nice and be simple. We'll send some photos and text later. Can you give us a price?"],
   ["Gym", "Hey, we want a 4 pages website for our gym with a contact form and gallery. Budget is Rs. 25000. Need it ASAP."],
-  ["Messy Hinglish", "Bhai website chahiye jaldi. Photos baad mein bhejunga. Deadline 20 December 2026. Budget is tight."],
+  ["Hinglish · हिंदी", "भाई website चाहिए जल्दी. photos बाद में भेजूंगा. deadline 20 December 2026. budget is tight."],
   ["Startup", "We need a simple dashboard with custom login and an admin panel. It should be real-time. Launch before 15 January."],
 ];
 const TABS = { Brief: brief, Checklist: checklist, Questions: questions };

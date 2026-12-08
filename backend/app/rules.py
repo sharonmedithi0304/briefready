@@ -52,6 +52,8 @@ VAGUE_TERMS = {
     "as soon as possible": ("deadline", (2, 3, 3)),
     "at the earliest": ("deadline", (2, 3, 3)),
     "jaldi": ("deadline", (2, 3, 3)),
+    "जल्दी": ("deadline", (2, 3, 3)),
+    "जल्द": ("deadline", (2, 3, 3)),
     # Scope
     "a few pages": ("scope", (3, 3, 3)),
     "several pages": ("scope", (3, 3, 3)),
@@ -90,6 +92,7 @@ VAGUE_TERMS = {
     "some details": ("content", (2, 2, 2)),
     "when ready": ("content", (2, 3, 2)),
     "baad mein": ("content", (2, 2, 2)),
+    "बाद में": ("content", (2, 2, 2)),
     "not ready yet": ("content", (2, 3, 2)),
     # Budget
     "cheap": ("budget", (2, 3, 3)),

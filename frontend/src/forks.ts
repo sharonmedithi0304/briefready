@@ -72,3 +72,21 @@ export function worlds(points: Point[], kind: Kind) {
   }
   return { a, b, forks };
 }
+
+export interface Palette { name: string; g1: string; g2: string; g3: string; ac: string; ink: string; fg: string }
+/** Fixed demo palettes. The button cycles them; the starting one depends on the request. */
+export const PALETTES: Palette[] = [
+  { name: "Mint & Rose", g1: "#062f33", g2: "#0f7f86", g3: "#2fd3c3", ac: "#ff7eb6", ink: "#3a0b24", fg: "#effffd" },
+  { name: "Espresso & Amber", g1: "#2b1409", g2: "#6d2c12", g3: "#b4561d", ac: "#ffb454", ink: "#2b1409", fg: "#fff5e8" },
+  { name: "Iron & Volt", g1: "#0b0d12", g2: "#1c2230", g3: "#3a475f", ac: "#c6ff3d", ink: "#121800", fg: "#f2f5ff" },
+  { name: "Indigo & Lilac", g1: "#14124a", g2: "#3a2fa8", g3: "#7a5cf0", ac: "#f9a8ff", ink: "#2a0a40", fg: "#f4f1ff" },
+  { name: "Saffron & Teal", g1: "#4a1a00", g2: "#c2540a", g3: "#ff9f1c", ac: "#0f766e", ink: "#ffffff", fg: "#fff8ee" },
+];
+export const LAYOUTS = ["Classic", "Centred", "Editorial"];
+export function paletteFor(source: string): number {
+  if (/bakery/i.test(source)) return 0;
+  if (/\bgym\b/i.test(source)) return 2;
+  if (/dashboard/i.test(source)) return 3;
+  if (/bhai|jaldi|[\u0900-\u097F]/i.test(source)) return 4;
+  return Array.from(source).reduce((h, c) => (h * 31 + c.codePointAt(0)!) >>> 0, 7) % PALETTES.length;
+}

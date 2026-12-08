@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { Kind, Look, worlds } from "./forks";
+import { Kind, LAYOUTS, Look, PALETTES, paletteFor, worlds } from "./forks";
 import { Point, resolved } from "./model";
 
-function Site({ look, stated }: { look: Look; stated: Point[] }) {
+function Site({ look, stated, lay }: { look: Look; stated: Point[]; lay: number }) {
   return (
-    <div className={`site ${look.theme ?? "neutral"}`}>
+    <div className={`site lay-${lay} ${look.theme ?? "neutral"}`}>
       <div className="site-bar"><i /><i /><i /><span>{look.timeline ?? "Timeline: as answered or stated"}</span></div>
       <div className="site-nav"><b>Client’s business</b>
         <ul>{(look.pages ?? ["Pages as answered or stated"]).map((p) => <li key={p}>{p}</li>)}</ul></div>
@@ -21,10 +21,10 @@ function Site({ look, stated }: { look: Look; stated: Point[] }) {
   );
 }
 
-function AppScreen({ look, stated }: { look: Look; stated: Point[] }) {
+function AppScreen({ look, stated, lay }: { look: Look; stated: Point[]; lay: number }) {
   const empty = look.media === "empty";
   return (
-    <div className={`site app ${look.theme ?? "neutral"}`}>
+    <div className={`site app lay-${lay} ${look.theme ?? "neutral"}`}>
       <div className="site-bar"><i /><i /><i /><span>{look.timeline ?? "Timeline: as answered or stated"}</span></div>
       <div className="app-body">
         <aside><b>Client’s tool</b>{(look.pages ?? ["Screens as answered"]).map((p) => <span key={p}>{p}</span>)}</aside>
@@ -47,6 +47,8 @@ export default function Worlds({ kind, source, points, update, evidence }: {
 }) {
   const [split, setSplit] = useState(50);
   const [own, setOwn] = useState("");
+  const [pal, setPal] = useState(() => paletteFor(source));
+  const [lay, setLay] = useState(0);
   const { a, b, forks } = worlds(points, kind);
   const View = kind === "app" ? AppScreen : Site;
   const next = forks.find((f) => !f.done);
@@ -63,12 +65,18 @@ export default function Worlds({ kind, source, points, update, evidence }: {
         <p className="quote-line">“{source}”</p>
       </header>
 
-      <div className={`stage2 ${merged ? "merged" : ""}`} style={{ "--split": `${merged ? 100 : split}%` } as React.CSSProperties}>
-        <div className="world under"><View look={b} stated={stated} /></div>
-        <div className="world over"><View look={a} stated={stated} /></div>
+      <div className="tools" role="group" aria-label="Demo styling">
+        <span>Colour</span>
+        {PALETTES.map((p, i) => <button key={p.name} className={`swatch ${i === pal ? "on" : ""}`} title={p.name} aria-label={p.name} aria-pressed={i === pal}
+          style={{ background: `linear-gradient(135deg,${p.g2} 50%,${p.ac} 50%)` }} onClick={() => setPal(i)} />)}
+        <button className="ghost" onClick={() => setPal((pal + 1) % PALETTES.length)}>Next colour ↻</button>
+        <span>Layout</span>
+        {LAYOUTS.map((l, i) => <button key={l} className={`ghost ${i === lay ? "on" : ""}`} aria-pressed={i === lay} onClick={() => setLay(i)}>{l}</button>)}
+      </div>
+      <div className={`stage2 ${merged ? "merged" : ""}`} style={{ "--split": `${merged ? 100 : split}%`, "--g1": PALETTES[pal].g1, "--g2": PALETTES[pal].g2, "--g3": PALETTES[pal].g3, "--ac": PALETTES[pal].ac, "--ink": PALETTES[pal].ink, "--fg": PALETTES[pal].fg } as React.CSSProperties}>
+        <div className="world under"><View look={b} stated={stated} lay={lay} />{!merged && <span className="tag right"><em>▣</em> You may build</span>}</div>
+        <div className="world over"><View look={a} stated={stated} lay={lay} />{!merged && <span className="tag left"><em>◐</em> The client may picture</span>}</div>
         {!merged && <>
-          <span className="tag left">The client may picture</span>
-          <span className="tag right">You may build</span>
           <div className="divider" aria-hidden="true">⇆</div>
           <input type="range" min={0} max={100} value={split} aria-label="Compare the two interpretations" onChange={(e) => setSplit(+e.target.value)} />
         </>}

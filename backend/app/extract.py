@@ -422,7 +422,10 @@ def keywords(text: str) -> list[dict]:
     items: list[dict] = []
     for category, pattern, vague, reason in PATTERNS:
         for match in re.finditer(pattern, text, re.IGNORECASE):
-            entry = {"category": category, "quote": match.group(), "vague": vague}
+            quote = match.group()
+            if category == "deadline":  # keep the date itself, not the label before it
+                quote = re.sub(r"^(?:deadline(?:\s+is)?|due(?:\s+on)?|launch(?:\s+on)?|live\s+by)[\s:]+", "", quote, flags=re.IGNORECASE)
+            entry = {"category": category, "quote": quote, "vague": vague}
             if reason:
                 entry["reason"] = reason
             items.append(entry)
