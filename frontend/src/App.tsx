@@ -10,6 +10,7 @@ import { analyze, brief, checklist, Point, questions, resolved, Result, reviewRi
 const SAMPLES = [
   ["Bakery", "Hi! We need a modern website built quickly for our bakery. It should look nice and be simple. We'll send some photos and text later. Can you give us a price?"],
   ["Gym", "Hey, we want a 4 pages website for our gym with a contact form and gallery. Budget is Rs. 25000. Need it ASAP."],
+  ["Messy Hinglish", "Bhai website chahiye jaldi. Photos baad mein bhejunga. Deadline 20 December 2026. Budget is tight."],
   ["Startup", "We need a simple dashboard with custom login and an admin panel. It should be real-time. Launch before 15 January."],
 ];
 const TABS = { Brief: brief, Checklist: checklist, Questions: questions };
@@ -110,6 +111,12 @@ export default function App() {
           {SAMPLES.map(([name, sample]) => <button key={name} className="ghost" onClick={() => setText(sample)}>{name} sample</button>)}
           <button className="primary" onClick={run} disabled={busy || text.trim().length < 10}>{busy ? "Analysing…" : "Analyse request"}</button>
         </div>
+        <ol className="guide" aria-label="Try this in 60 seconds">
+          <li><b>Pick a sample</b> and press Analyse. Vague words and missing facts are flagged, never guessed.</li>
+          <li><b>Hover a card</b> to see the exact quote it came from, or click a 3D block.</li>
+          <li><b>Try to fool it</b> in Proof: type something the client never said and watch it get rejected.</li>
+          <li><b>Answer the forks</b> in Two worlds, then open <b>Scope PDF</b> for the client-ready summary.</li>
+        </ol>
         {busy && <div className="scan" role="status"><span>{slowNotice ? "Waking up server and analysing request…" : "Reading, verifying quotes and ranking risks…"}</span></div>}
         {error && <p role="alert" className="alert">{error}</p>}
       </div>

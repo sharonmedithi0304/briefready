@@ -152,3 +152,6 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:360px; overflow:a
   .sheet th,.sheet td { border:1px solid #bbb; padding:8px; text-align:left; vertical-align:top; overflow-wrap:anywhere; }
   .sheet th { width:30%; } .sheet tr { break-inside:avoid; } .sign { margin-top:48px; }
 }
+
+.guide{margin:14px 0 0;padding:0 0 0 20px;display:grid;gap:6px;font-size:.88rem;color:#a9b0d6}
+.guide b{color:#fff}
