@@ -161,3 +161,15 @@ type Saved = { analysis: Result; after: Result; saved_at: string };
 /** Saved engine output for a demo sample, keyed by its exact text. Custom text is never cached. */
 export const savedFor = (text: string): Saved | undefined => (snapshot as unknown as Record<string, Saved>)[text];
 export const replyFor = (text: string): string => SAMPLES.find((s) => s.text === text)?.reply ?? "";
+
+/** One representative point per category: the worst state, so a category never shows twice. */
+export function byCategory(points: Point[]): Point[] {
+  const rank: Record<Status, number> = { missing: 0, unclear: 1, confirmed: 2 };
+  const eff = (p: Point): Status => (resolved(p) ? "confirmed" : p.status);
+  const best = new Map<string, Point>();
+  for (const p of points) {
+    const cur = best.get(p.category);
+    if (!cur || rank[eff(p)] < rank[eff(cur)]) best.set(p.category, p);
+  }
+  return [...best.values()];
+}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Point, readinessOf, resolved, Result, Rubric, rubric } from "./model";
+import { byCategory, Point, readinessOf, resolved, Result, Rubric, rubric } from "./model";
 
 const FALLBACK_SCORE = { High: 8, Medium: 6, Low: 3 };
 const colour = { High: "var(--gap)", Medium: "var(--warn)", Low: "var(--ok)" };
@@ -36,12 +36,13 @@ function Gauge({ value, label, tone }: { value: number; label: string; tone: str
 export default function Board({ result, points }: { result: Result; points: Point[] }) {
   const [rub, setRub] = useState<Rubric | null>(null);
   useEffect(() => { rubric().then(setRub).catch(() => setRub(null)); }, []);
-  const open = points.filter((p) => !resolved(p));
+  const all = byCategory(points);
+  const open = all.filter((p) => !resolved(p));
   const profile = result.risk_profile;
-  const ready = readinessOf(points, profile);
-  const risk = profile?.total_risk_score ?? Math.min(100, Math.round(open.reduce((s, p) => s + (p.risk_score ?? FALLBACK_SCORE[p.risk]), 0) / Math.max(1, points.length * 9) * 100));
+  const ready = readinessOf(all, profile);
+  const risk = profile?.total_risk_score ?? Math.min(100, Math.round(open.reduce((s, p) => s + (p.risk_score ?? FALLBACK_SCORE[p.risk]), 0) / Math.max(1, all.length * 9) * 100));
   const n = (r: string) => open.filter((p) => p.risk === r).length;
-  const states = (["confirmed", "unclear", "missing"] as const).map((s) => ({ s, n: points.filter((p) => (resolved(p) ? "confirmed" : p.status) === s).length }));
+  const states = (["confirmed", "unclear", "missing"] as const).map((s) => ({ s, n: all.filter((p) => (resolved(p) ? "confirmed" : p.status) === s).length }));
   const total = Math.max(1, states.reduce((a, b) => a + b.n, 0));
   const hue = { confirmed: "var(--ok)", unclear: "var(--warn)", missing: "var(--gap)" };
   let offset = 0;
@@ -53,7 +54,7 @@ export default function Board({ result, points }: { result: Result; points: Poin
       <div className="kpis">
         {[["High", n("High")], ["Medium", n("Medium")], ["Low", n("Low")]].map(([r, v]) =>
           <div key={r} className={`kpi ${r}`}><b><Num n={v as number} /></b><span>{r} risk open</span><u style={{ width: `${Math.min(100, (v as number) * 14)}%` }} /></div>)}
-        <div className="kpi Settled"><b><Num n={points.length - open.length} /></b><span>Settled</span><u style={{ width: `${(100 * (points.length - open.length)) / Math.max(1, points.length)}%` }} /></div>
+        <div className="kpi Settled"><b><Num n={all.length - open.length} /></b><span>Settled</span><u style={{ width: `${(100 * (all.length - open.length)) / Math.max(1, all.length)}%` }} /></div>
       </div>
 
       <div className="board-grid">
@@ -94,7 +95,7 @@ export default function Board({ result, points }: { result: Result; points: Poin
 
         <section className="panel wide">
           <h3>Risk by category</h3>
-          {points.length === 0 ? <p>Nothing analysed.</p> : [...points].sort((a, b) => Number(resolved(a)) - Number(resolved(b)) || (b.risk_score ?? FALLBACK_SCORE[b.risk]) - (a.risk_score ?? FALLBACK_SCORE[a.risk])).map((p) => {
+          {all.length === 0 ? <p>Nothing analysed.</p> : [...all].sort((a, b) => Number(resolved(a)) - Number(resolved(b)) || (b.risk_score ?? FALLBACK_SCORE[b.risk]) - (a.risk_score ?? FALLBACK_SCORE[a.risk])).map((p) => {
             const score = resolved(p) ? 0 : p.risk_score ?? FALLBACK_SCORE[p.risk];
             return (
               <div key={p.id} className="bar-row">

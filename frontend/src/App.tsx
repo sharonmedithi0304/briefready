@@ -7,7 +7,7 @@ import Sheet from "./Sheet";
 import Stage from "./Stage";
 import Worlds from "./Worlds";
 import { kindOf } from "./forks";
-import { analyze, brief, SAMPLES, savedFor, checklist, Point, questions, resolved, Result, reviewRisk, Status, warmupServer } from "./model";
+import { analyze, brief, byCategory, SAMPLES, savedFor, checklist, Point, questions, resolved, Result, reviewRisk, Status, warmupServer } from "./model";
 
 const TABS = { Brief: brief, Checklist: checklist, Questions: questions };
 
@@ -25,6 +25,15 @@ export default function App() {
   const [tab, setTab] = useState<keyof typeof TABS>("Brief");
   const [copied, setCopied] = useState("");
   const dirty = useRef(false);
+  const [theme, setTheme] = useState<"dark" | "light">(() => {
+    try { return localStorage.getItem("br-theme") === "light" ? "light" : "dark"; } catch { return "dark"; }
+  });
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try { localStorage.setItem("br-theme", theme); } catch { /* storage unavailable */ }
+  }, [theme]);
+  const toggle = <button className="ghost theme-toggle" aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`} title={theme === "dark" ? "Light theme" : "Dark theme"}
+    onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>{theme === "dark" ? "☀" : "☾"}</button>;
 
   // Each new screen starts at the top, even after jumping to the form with #try.
   const screen = result ? view : "landing";
@@ -105,7 +114,10 @@ export default function App() {
   }
   function focus(id: string) {
     setActive(id);
-    document.getElementById(id)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.scrollIntoView({ block: "center", behavior: "smooth" });
+    el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
   }
 
   const composer = (
@@ -181,8 +193,9 @@ export default function App() {
                 .filter(([v]) => v !== "worlds" || kind)
                 .map(([v, label]) => <button key={v} className={`ghost ${view === v ? "on" : ""}`} aria-pressed={view === v} onClick={() => { setView(v); scrollTo(0, 0); }}>{label}</button>)}
               <button className="ghost" onClick={() => { setResult(null); setText(""); scrollTo(0, 0); }}>New request</button>
+              {toggle}
             </div>
-          : <a href="#try">Start</a>}
+          : <div className="row tight"><a href="#try">Start</a>{toggle}</div>}
       </nav>
       {!result ? <main><Landing>{composer}</Landing></main> : view === "board" ? (
         <main className="workspace solo">
@@ -264,8 +277,8 @@ export default function App() {
 
           <section className="column">
             <div className="panel flush">
-              <Stage active={hover || active} pick={focus}
-                blocks={points.map((p) => ({ id: p.id, title: p.title, risk: p.risk, status: resolved(p) ? "confirmed" : p.status }))} />
+              <Stage active={byCategory(points).find((r) => r.category === points.find((p) => p.id === (hover || active))?.category)?.id} pick={focus}
+                blocks={byCategory(points).map((p) => ({ id: p.id, title: p.title, risk: p.risk, status: resolved(p) ? "confirmed" : p.status }))} />
               <small className="hint">Solid = settled · Glass = unclear · Outline = missing. Click a block.</small>
             </div>
             <div className="panel">
