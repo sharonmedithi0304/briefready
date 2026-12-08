@@ -30,6 +30,35 @@ Gemini proposes candidates → code verifies each quote → rules assign status 
 
 Risk = scope impact + unverifiability + pricing dependency (each 1–3): High ≥ 7, Medium 5–6, Low ≤ 4. See `backend/app/rules.py`.
 
+## Architecture
+```
+Client message
+   |
+   v
+React + Vite (Vercel) --POST /api/analyze--> FastAPI (Render)
+                                                |
+              Gemini proposes candidate quotes  |  (schema-constrained JSON, model fallback)
+                                                v
+                        verify.py: does each quote exist in the original text?
+                          yes -> kept, with exact character span
+                          no  -> discarded and reported to the user
+                                                v
+                        rules.py / engine.py: status + risk decided in code
+                                                v
+                        completeness check -> Missing items, price-ask detection,
+                        compound risks, readiness score
+```
+Other endpoints: `/api/verify` (the Proof panel), `/api/risk-review` (live re-score as answers change), `/api/rubric`, `/api/health`.
+
+## Technical decisions
+- **Fail-closed, not fail-open.** The model never decides what is "confirmed". It only suggests quotes. Code checks each one against the source text, so a hallucinated quote cannot reach the brief.
+- **Status and risk are deterministic.** The rubric is visible at `/api/rubric`, so the same input gives the same risk every time.
+- **Assumptions are never facts.** A price request is not a budget. A vague word ("quickly", "jaldi", "tight budget") is Unclear, never Confirmed.
+- **Graceful degradation.** If Gemini is unavailable, a keyword mode still runs (English and Hinglish vague terms, dates, budgets). The response says `mode: "rules"` and the UI shows a warning.
+- **Two Worlds forks are hand-written**, not AI-generated, so they are predictable. They only appear for website, app and dashboard requests. Other requests open the Evidence view.
+- **Unicode-safe spans.** Python counts code points, so the frontend uses `Array.from` to highlight the same characters.
+- **Tests.** `cd backend && pytest` (28 tests: verification, risk rubric, engine, API, offline rules).
+
 ## Limitations
 - A verified quote does not prove the AI chose the right category, so every label is editable.
 - Rate limiting is basic and in memory.
