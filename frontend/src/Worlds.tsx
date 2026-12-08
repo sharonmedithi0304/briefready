@@ -111,7 +111,7 @@ export default function Worlds({ kind, source, points, update, evidence }: {
         <div className="fork aligned">
           <h2>One shared picture of these choices</h2>
           <p>{others ? `${others} other decision(s) are still open before this is a full scope.` : "No open decisions remain."} Choices still need the client’s sign-off.</p>
-          <div className="row"><button className="primary" onClick={() => print()}>Scope PDF</button><button onClick={evidence}>Review evidence and open items</button></div>
+          <div className="row"><button className="primary" onClick={() => print()}>Export PDF</button><button onClick={evidence}>Review evidence and open items</button></div>
         </div>
       )}
     </div>
