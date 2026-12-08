@@ -49,6 +49,7 @@ export default function Worlds({ kind, source, points, update, evidence }: {
   const [own, setOwn] = useState("");
   const [pal, setPal] = useState(() => paletteFor(source));
   const [lay, setLay] = useState(0);
+  const [open, setOpen] = useState(false);
   const { a, b, forks } = worlds(points, kind);
   const View = kind === "app" ? AppScreen : Site;
   const next = forks.find((f) => !f.done);
@@ -66,10 +67,15 @@ export default function Worlds({ kind, source, points, update, evidence }: {
       </header>
 
       <div className="tools" role="group" aria-label="Demo styling">
-        <span>Colour</span>
-        {PALETTES.map((p, i) => <button key={p.name} className={`swatch ${i === pal ? "on" : ""}`} title={p.name} aria-label={p.name} aria-pressed={i === pal}
-          style={{ background: `linear-gradient(135deg,${p.g2} 50%,${p.ac} 50%)` }} onClick={() => setPal(i)} />)}
-        <button className="ghost" onClick={() => setPal((pal + 1) % PALETTES.length)}>Next colour ↻</button>
+        <div className="pop">
+          <button className="ghost" aria-expanded={open} onClick={() => setOpen(!open)}>
+            <i className="dot" style={{ background: `linear-gradient(135deg,${PALETTES[pal].g2} 50%,${PALETTES[pal].ac} 50%)` }} /> Colour ▾
+          </button>
+          {open && <div className="pop-menu" role="menu">
+            {PALETTES.map((p, i) => <button key={p.name} role="menuitemradio" aria-checked={i === pal} className={i === pal ? "on" : ""} onClick={() => { setPal(i); setOpen(false); }}>
+              <i className="dot" style={{ background: `linear-gradient(135deg,${p.g1},${p.g3} 50%,${p.ac} 50%)` }} />{p.name}</button>)}
+          </div>}
+        </div>
         <span>Layout</span>
         {LAYOUTS.map((l, i) => <button key={l} className={`ghost ${i === lay ? "on" : ""}`} aria-pressed={i === lay} onClick={() => setLay(i)}>{l}</button>)}
       </div>

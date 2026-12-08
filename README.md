@@ -66,3 +66,6 @@ Other endpoints: `/api/verify` (the Proof panel), `/api/risk-review` (live re-sc
 
 ## Disclosures
 Gemini API for extraction. Initial code base generated with Claude (AI assistance). Libraries: FastAPI, HTTPX, React, Vite, Three.js, React Three Fiber. Fonts: Inter and Space Grotesk (Google Fonts).
+
+## Demo samples
+The four demo samples open instantly from saved engine output (`frontend/src/snapshot.json`, made by `node frontend/scripts/snapshot.mjs <backend-url>` against the real AI backend). Any text you type or paste is analysed live. The Client reply view shows a "saved sample analysis" label when it uses a saved result.

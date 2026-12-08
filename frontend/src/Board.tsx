@@ -1,8 +1,24 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Point, readinessOf, resolved, Result, Rubric, rubric } from "./model";
 
 const FALLBACK_SCORE = { High: 8, Medium: 6, Low: 3 };
 const colour = { High: "var(--gap)", Medium: "var(--warn)", Low: "var(--ok)" };
+
+/** Counts up to a value; jumps straight there when motion is reduced. */
+function useCount(target: number) {
+  const [v, setV] = useState(0);
+  const from = useRef(0);
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { setV(target); return; }
+    const start = performance.now(), a = from.current;
+    let raf = 0;
+    const tick = (t: number) => { const k = Math.min(1, (t - start) / 700); setV(Math.round(a + (target - a) * (1 - (1 - k) ** 3))); if (k < 1) raf = requestAnimationFrame(tick); else from.current = target; };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target]);
+  return v;
+}
+const Num = ({ n }: { n: number }) => <>{useCount(n)}</>;
 
 function Gauge({ value, label, tone }: { value: number; label: string; tone: string }) {
   const v = Math.max(0, Math.min(100, value));
@@ -12,7 +28,7 @@ function Gauge({ value, label, tone }: { value: number; label: string; tone: str
         <path d="M10 62 A50 50 0 0 1 110 62" pathLength={100} className="g-track" />
         <path d="M10 62 A50 50 0 0 1 110 62" pathLength={100} className="g-fill" style={{ stroke: tone, strokeDasharray: `${v} 100` }} />
       </svg>
-      <b>{v}%</b><small>{label}</small>
+      <b><Num n={v} />%</b><small>{label}</small>
     </div>
   );
 }
@@ -36,20 +52,21 @@ export default function Board({ result, points }: { result: Result; points: Poin
 
       <div className="kpis">
         {[["High", n("High")], ["Medium", n("Medium")], ["Low", n("Low")]].map(([r, v]) =>
-          <div key={r} className={`kpi ${r}`}><b>{v}</b><span>{r} risk open</span></div>)}
-        <div className="kpi Settled"><b>{points.length - open.length}</b><span>Settled</span></div>
+          <div key={r} className={`kpi ${r}`}><b><Num n={v as number} /></b><span>{r} risk open</span><u style={{ width: `${Math.min(100, (v as number) * 14)}%` }} /></div>)}
+        <div className="kpi Settled"><b><Num n={points.length - open.length} /></b><span>Settled</span><u style={{ width: `${(100 * (points.length - open.length)) / Math.max(1, points.length)}%` }} /></div>
       </div>
 
       <div className="board-grid">
         <section className="panel">
           <h3>Risk matrix</h3>
+          <div className="matrix-wrap"><div className="y-axis"><small>High scope</small><small>Medium</small><small>Low</small></div>
           <div className="matrix" role="img" aria-label="Open categories by scope impact and pricing dependency">
             {[3, 2, 1].map((sc) => [1, 2, 3].map((pr) => {
               const here = open.filter((p) => { const s = rub?.categories.find((c) => c.id === p.category)?.default_scores; return s && s.scope === sc && s.pricing === pr; });
               const heat = sc + pr;
-              return <div key={`${sc}${pr}`} className={`cell h${heat}`}>{here.map((p) => <span key={p.id} title={p.title}>{p.title}</span>)}</div>;
+              return <div key={`${sc}${pr}`} className={`cell h${heat}`}>{here.map((p) => <span key={p.id} title={`${p.title}: ${p.risk}`} className={p.risk}>{p.title}</span>)}</div>;
             }))}
-          </div>
+          </div></div>
           <div className="axes"><small>← low pricing dependency</small><small>high pricing dependency →</small></div>
           <small className="hint">Vertical: scope impact (top = biggest). {rub ? "Scores come from the public /api/rubric." : "Loading rubric…"}</small>
         </section>
@@ -66,6 +83,14 @@ export default function Board({ result, points }: { result: Result; points: Poin
             <ul>{states.map(({ s, n }) => <li key={s}><i style={{ background: hue[s] }} />{n} {s}</li>)}</ul>
           </div>
         </section>
+
+        {(profile?.top_blockers?.length ?? 0) > 0 && (
+          <section className="panel wide">
+            <h3>Top blockers to clear first</h3>
+            <ol className="blockers">{profile!.top_blockers.slice(0, 4).map((t, i) => (
+              <li key={t.id}><i>{i + 1}</i><div><b>{t.title}</b><span>{t.question ?? "Needs a decision before quoting."}</span></div><em className={t.risk}>{t.risk}</em></li>))}
+            </ol>
+          </section>)}
 
         <section className="panel wide">
           <h3>Risk by category</h3>

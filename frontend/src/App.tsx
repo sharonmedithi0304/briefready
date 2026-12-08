@@ -7,14 +7,8 @@ import Sheet from "./Sheet";
 import Stage from "./Stage";
 import Worlds from "./Worlds";
 import { kindOf } from "./forks";
-import { analyze, brief, checklist, Point, questions, resolved, Result, reviewRisk, Status, warmupServer } from "./model";
+import { analyze, brief, SAMPLES, savedFor, checklist, Point, questions, resolved, Result, reviewRisk, Status, warmupServer } from "./model";
 
-const SAMPLES = [
-  ["Bakery", "Hi! We need a modern website built quickly for our bakery. It should look nice and be simple. We'll send some photos and text later. Can you give us a price?"],
-  ["Gym", "Hey, we want a 4 pages website for our gym with a contact form and gallery. Budget is Rs. 25000. Need it ASAP."],
-  ["Hinglish · हिंदी", "भाई website चाहिए जल्दी. photos बाद में भेजूंगा. deadline 20 December 2026. budget is tight."],
-  ["Startup", "We need a simple dashboard with custom login and an admin panel. It should be real-time. Launch before 15 January."],
-];
 const TABS = { Brief: brief, Checklist: checklist, Questions: questions };
 
 export default function App() {
@@ -24,6 +18,7 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [slowNotice, setSlowNotice] = useState(false);
   const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
   const [active, setActive] = useState("");
   const [hover, setHover] = useState("");
   const [view, setView] = useState<"worlds" | "evidence" | "board" | "compare">("worlds");
@@ -69,7 +64,10 @@ export default function App() {
   async function run() {
     setBusy(true); setError("");
     try {
-      const found = await analyze(text);
+      const hit = savedFor(text);
+      if (hit) await new Promise((r) => setTimeout(r, 700));
+      const found = hit ? hit.analysis : await analyze(text);
+      setSaved(!!hit);
       dirty.current = false;
       setResult(found); setSource(text); setActive(""); setView(kindOf(found.points) ? "worlds" : "evidence"); scrollTo(0, 0);
     }
@@ -118,7 +116,7 @@ export default function App() {
         <textarea id="request" rows={6} maxLength={5000} value={text} onChange={(e) => setText(e.target.value)} placeholder="Hi! We need a website…" />
         <small>{text.length}/5000 · Text may be processed by Google Gemini. Do not paste confidential or personal data.</small>
         <div className="row">
-          {SAMPLES.map(([name, sample]) => <button key={name} className="ghost" onClick={() => setText(sample)}>{name} sample</button>)}
+          {SAMPLES.map((s) => <button key={s.name} className="ghost" onClick={() => setText(s.text)}>{s.name} sample</button>)}
           <button className="primary" onClick={run} disabled={busy || text.trim().length < 10}>{busy ? "Analysing…" : "Analyse request"}</button>
         </div>
         <ol className="guide" aria-label="Try this in 60 seconds">
@@ -194,7 +192,7 @@ export default function App() {
         </main>
       ) : view === "compare" ? (
         <main className="workspace solo">
-          <Compare key={source} source={source} points={points} result={result} adopt={adopt} />
+          <Compare key={source} source={source} saved={saved} points={points} result={result} adopt={adopt} />
           <Sheet points={points} />
         </main>
       ) : view === "worlds" && kind ? (

@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
-import { analyze, Point, readinessOf, resolved, Result, Status } from "./model";
+import { analyze, Point, readinessOf, replyFor, resolved, Result, savedFor, Status } from "./model";
 
 const RANK: Record<Status, number> = { missing: 0, unclear: 1, confirmed: 2 };
-const SAMPLE_REPLY = "Thanks! Budget is Rs. 40000 and we need it live by 15 January 2027. Five pages: Home, Menu, Gallery, About, Contact. We will send all photos by Friday.";
+const GENERIC_REPLY = "Thanks! Budget is Rs. 40000 and we need it live by 15 January 2027. Five pages: Home, Menu, Gallery, About, Contact. We will send all photos by Friday.";
 
 /** One state per category: the worst unresolved point, or confirmed when everything is settled. */
 function stateOf(points: Point[], category: string): { state: Status; quotes: string[] } {
@@ -15,10 +15,10 @@ function stateOf(points: Point[], category: string): { state: Status; quotes: st
   return { state: "confirmed", quotes: items.flatMap((p) => p.quotes) };
 }
 
-export default function Compare({ source, points, result, adopt }: {
-  source: string; points: Point[]; result: Result; adopt: (next: Result, text: string) => void;
+export default function Compare({ source, points, result, adopt, saved }: {
+  source: string; points: Point[]; result: Result; adopt: (next: Result, text: string) => void; saved: boolean;
 }) {
-  const [reply, setReply] = useState("");
+  const [reply, setReply] = useState(() => replyFor(source));
   const [after, setAfter] = useState<{ result: Result; reply: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -26,7 +26,12 @@ export default function Compare({ source, points, result, adopt }: {
 
   async function run() {
     setBusy(true); setError("");
-    try { setAfter({ result: await analyze(`${source}\n\nClient reply: ${reply.trim()}`), reply: reply.trim() }); }
+    try {
+      const hit = savedFor(source);
+      const same = hit && reply.trim() === replyFor(source);
+      if (same) await new Promise((r) => setTimeout(r, 600));
+      setAfter({ result: same ? hit.after : await analyze(`${source}\n\nClient reply: ${reply.trim()}`), reply: reply.trim() });
+    }
     catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
   }
@@ -53,19 +58,21 @@ export default function Compare({ source, points, result, adopt }: {
         <p className="quote-line">Paste the client’s answer. BriefReady re-checks the whole request and shows exactly what it settled and what it newly flagged.</p></header>
 
       <div className="cmp-grid">
-        <section className="panel doc">
+        <section className="panel doc orig">
           <div className="doc-head"><span className="pill blue">Original</span><b>Client request</b></div>
           <p className="source">{source}</p>
-          <small>Readiness {readyBefore}%</small>
+          <div className="ready-chip"><span>Readiness</span><b>{readyBefore}%</b></div>
         </section>
 
-        <section className="panel doc">
+        <div className="swap" aria-hidden="true">⇄</div>
+        <section className="panel doc rev">
           <div className="doc-head"><span className="pill gold">Revised</span><b>{after ? "With client reply" : "Client reply"}</b></div>
           {after ? (
             <>
               <p className="source">{source}<br /><br /><mark className="added">{after.reply}</mark></p>
-              <small>Readiness {readyAfter}% <b className={readyAfter >= readyBefore ? "up" : "down"}>({readyAfter >= readyBefore ? "+" : ""}{readyAfter - readyBefore})</b>
-                {after.result.api_meta && ` · ${after.result.api_meta.mode === "ai" ? "AI" : "Rules"} ${after.result.api_meta.latency_ms}ms`}</small>
+              <div className="ready-chip"><span>Readiness</span><b>{readyAfter}%</b><em className={readyAfter >= readyBefore ? "up" : "down"}>{readyAfter >= readyBefore ? "▲ +" : "▼ "}{readyAfter - readyBefore}</em></div>
+              <small>
+                {saved && replyFor(source) === after.reply ? " · saved sample analysis" : after.result.api_meta && ` · ${after.result.api_meta.mode === "ai" ? "AI" : "Rules"} ${after.result.api_meta.latency_ms}ms`}</small>
               <div className="row">
                 <button className="primary" onClick={() => adopt(after.result, `${source}\n\nClient reply: ${after.reply}`)}>Use revised request</button>
                 <button className="ghost" onClick={() => setAfter(null)}>Edit reply</button>
@@ -75,7 +82,7 @@ export default function Compare({ source, points, result, adopt }: {
             <>
               <textarea rows={7} maxLength={2000} value={reply} onChange={(e) => setReply(e.target.value)} placeholder="Paste what the client wrote back…" aria-label="Client reply" />
               <div className="row">
-                <button className="ghost" onClick={() => setReply(SAMPLE_REPLY)}>Try a sample reply</button>
+                <button className="ghost" onClick={() => setReply(replyFor(source) || GENERIC_REPLY)}>Use sample reply</button>
                 <button className="primary" disabled={busy || reply.trim().length < 5} onClick={run}>{busy ? "Re-checking…" : "Compare"}</button>
               </div>
               {error && <p role="alert" className="alert">{error}</p>}
