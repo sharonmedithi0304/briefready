@@ -376,7 +376,7 @@ PATTERNS: list[tuple[str, str, bool, str]] = [
     ),
     (
         "deadline",
-        r"\b(?:by|before|until|on)\s+(?:\d{1,2}(?:st|nd|rd|th)?\s+)?"
+        r"\b(?:by|before|until|on|deadline(?:\s+is)?|due(?:\s+on)?|launch(?:\s+on)?|live\s+by)[\s:]+(?:\d{1,2}(?:st|nd|rd|th)?\s+)?"
         r"(?:january|february|march|april|may|june|july|august|september|october|november|december|"
         r"jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)"
         r"(?:\s+\d{1,2}(?:st|nd|rd|th)?)?(?:\s*,?\s*\d{4})?\b|"

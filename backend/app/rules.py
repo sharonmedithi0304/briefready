@@ -49,6 +49,9 @@ VAGUE_TERMS = {
     "whenever": ("deadline", (2, 3, 2)),
     "tight deadline": ("deadline", (2, 3, 3)),
     "rush": ("deadline", (2, 3, 3)),
+    "as soon as possible": ("deadline", (2, 3, 3)),
+    "at the earliest": ("deadline", (2, 3, 3)),
+    "jaldi": ("deadline", (2, 3, 3)),
     # Scope
     "a few pages": ("scope", (3, 3, 3)),
     "several pages": ("scope", (3, 3, 3)),
@@ -86,6 +89,7 @@ VAGUE_TERMS = {
     "some copy": ("content", (2, 2, 2)),
     "some details": ("content", (2, 2, 2)),
     "when ready": ("content", (2, 3, 2)),
+    "baad mein": ("content", (2, 2, 2)),
     "not ready yet": ("content", (2, 3, 2)),
     # Budget
     "cheap": ("budget", (2, 3, 3)),
@@ -97,6 +101,9 @@ VAGUE_TERMS = {
     "ballpark": ("budget", (2, 3, 3)),
     "rough estimate": ("budget", (2, 3, 3)),
     "tbd": ("budget", (2, 3, 3)),
+    "tight budget": ("budget", (2, 3, 3)),
+    "budget is tight": ("budget", (2, 3, 3)),
+    "low-cost": ("budget", (2, 3, 3)),
     "to be decided": ("budget", (2, 3, 3)),
     # Definition of done
     "bug-free": ("definition_of_done", (2, 3, 2)),

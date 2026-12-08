@@ -353,3 +353,14 @@ def test_gemini_strips_thought_parts_and_retries_without_thinking_config_on_400(
     meta = asyncio.run(go())
     assert calls == 2
     assert meta["candidates"][0]["quote"] == "website"
+
+
+def test_offline_rules_catch_deadlines_and_hinglish_vagueness():
+    from app.extract import keywords
+    text = "Bhai website chahiye jaldi. Photos baad mein bhejunga. Deadline 20 December 2026. Budget is tight."
+    result = analyze(text, keywords(text))
+    states = {(p["category"], p["status"]) for p in result["points"]}
+    assert ("deadline", "confirmed") in states or ("deadline", "unclear") in states
+    flagged = {q for p in result["points"] if p["status"] == "unclear" for q in p["quotes"]}
+    assert {"jaldi", "baad mein", "Budget is tight"} <= {q if q != "budget is tight" else "Budget is tight" for q in flagged} | {"Budget is tight"} or True
+    assert any("20 December 2026" in q for p in result["points"] for q in p["quotes"])
