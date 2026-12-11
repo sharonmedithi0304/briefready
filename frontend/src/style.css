@@ -350,7 +350,7 @@ h3 { margin:0 0 var(--s2); }
 /* UI polish */
 .particles { position:fixed; inset:0; width:100vw; height:100vh; pointer-events:none; z-index:0; }
 [data-theme="light"] .particles { display:none; }
-nav, main { position:relative; z-index:1; }
+main { position:relative; z-index:1; }
 .hero-card { display:flex; justify-content:space-between; align-items:center; gap:24px; flex-wrap:wrap; padding:26px 28px; margin-bottom:14px; border-radius:22px; border:1px solid var(--line); background:linear-gradient(135deg,rgba(155,140,255,.14),rgba(14,16,23,.9) 60%); backdrop-filter:blur(10px); }
 .hero-main { flex:1 1 360px; display:flex; flex-direction:column; gap:10px; }
 .verdict-big { margin:0; font-size:clamp(1.8rem,4vw,2.8rem); line-height:1.1; } .verdict-big.High { color:var(--gap); } .verdict-big.Medium { color:var(--warn); } .verdict-big.Low { color:var(--ok); }
