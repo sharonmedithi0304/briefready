@@ -1,6 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { Component, lazy, Suspense, useEffect, useRef, useState } from "react";
 import Stage, { Block } from "./Stage";
 import Journey from "./Journey";
+const Crew3D = lazy(() => import("./Crew3D"));
+
+class Guard extends Component<{ fallback: React.ReactNode; children: React.ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() { return this.state.failed ? this.props.fallback : this.props.children; }
+}
+const use3d = (() => { try { return !!document.createElement("canvas").getContext("webgl2") && !matchMedia("(prefers-reduced-motion: reduce)").matches && innerWidth >= 760; } catch { return false; } })();
 
 const DEMO: Block[] = ([
   ["Deliverable", "confirmed", "Low"], ["Style", "unclear", "Medium"], ["Content", "unclear", "Medium"],
@@ -55,8 +63,8 @@ export default function Landing({ children }: { children: React.ReactNode }) {
   }, []);
   const blocks = DEMO.map((b, i) => (i > 0 && i <= answered ? { ...b, status: "confirmed" as const } : b));
 
-  return (
-    <div ref={root}>
+  const legacy = (
+    <>
       <section className="hero">
         <div>
           <p className="eyebrow">Evidence-first project briefs</p>
@@ -72,6 +80,11 @@ export default function Landing({ children }: { children: React.ReactNode }) {
         </div>
       </section>
       <Journey />
+    </>
+  );
+  return (
+    <div ref={root}>
+      {use3d ? <Guard fallback={legacy}><Suspense fallback={<div className="crew-loading">Loading the crew…</div>}><Crew3D /></Suspense></Guard> : legacy}
       <Xray />
       <section className="steps">
         {STEPS.map(([n, title, text]) => <article key={n} className="step reveal"><b>{n}</b><h3>{title}</h3><p>{text}</p></article>)}
