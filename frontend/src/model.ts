@@ -49,7 +49,15 @@ export interface Point {
   answer?: string;
 }
 
+export interface RadarItem { id: string; label: string; severity: Risk; present: boolean; evidence: string | null; question: string | null }
+export interface Radar { type: string | null; label: string; confidence: string; alert: "High" | "Medium" | "Low" | "Unknown"; items: RadarItem[]; missing: string[]; note?: string }
+export interface Change { kind: string; title: string; before: string | null; after: string | null; severity: Risk; scope_risk: boolean }
+export interface Changes { changes: Change[]; verdict: "No changes" | "Changes found" | "Scope creep warning"; warning: string | null; counts: { total: number; scope_risk: number } }
+export interface ThreadQuestion { id: string; category: string; question: string }
+export type AnswerState = "answered" | "hedged" | "open";
+
 export interface Result {
+  radar?: Radar;
   points: Point[]; unclaimed: string[]; rejected: number; discarded: { quote: string; reason: string }[];
   mode: "ai" | "rules"; warning: string | null;
   risk_profile?: RiskProfile;
@@ -229,7 +237,7 @@ export function readinessOf(points: Point[], profile?: RiskProfile): number {
 import samples from "./samples.json";
 import snapshot from "./snapshot.json";
 export const SAMPLES = samples as { name: string; text: string; reply: string }[];
-type Saved = { analysis: Result; after: Result; saved_at: string };
+type Saved = { analysis: Result; after: Result; saved_at: string; changes?: Changes; change_demo?: { message: string; result: Changes } };
 /** Saved engine output for a demo sample, keyed by its exact text. Custom text is never cached. */
 export const savedFor = (text: string): Saved | undefined => (snapshot as unknown as Record<string, Saved>)[text];
 export const replyFor = (text: string): string => SAMPLES.find((s) => s.text === text)?.reply ?? "";
@@ -244,4 +252,51 @@ export function byCategory(points: Point[]): Point[] {
     if (!cur || rank[eff(p)] < rank[eff(cur)]) best.set(p.category, p);
   }
   return [...best.values()];
+}
+
+
+// ---- Round 3: omission radar, scope changes, shareable client page
+async function post<T>(path: string, body: unknown, fail: string): Promise<T> {
+  const reply = await fetch(`${API}${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(30000) });
+  if (!reply.ok) throw new Error(await readErrorDetail(reply, fail));
+  return reply.json();
+}
+
+export const fetchRadar = (text: string) => post<Radar>("/api/radar", { text }, "Radar unavailable");
+
+export async function compareVersions(before: string, after: string): Promise<Changes> {
+  for (const sample of SAMPLES) {
+    const demo = savedFor(sample.text)?.change_demo;
+    if (demo && demo.message === after && before === `${sample.text}\n\nClient reply: ${replyFor(sample.text)}`) return demo.result;
+  }
+  return post<Changes>("/api/compare-versions", { before, after }, "Could not compare versions");
+}
+
+export const demoChangeFor = (source: string): string => savedFor(source)?.change_demo?.message ?? "";
+
+export interface Thread { id: string; owner_key: string; expires_at: number; durable: boolean; questions: ThreadQuestion[] }
+export const createThread = (title: string, source: string, qs: ThreadQuestion[]) => post<Thread>("/api/threads", { title, source, questions: qs }, "Could not create the link");
+
+export interface ClientThread { id: string; title: string; questions: ThreadQuestion[]; answers: Record<string, { text: string }>; expires_at: number }
+export async function getClientThread(id: string): Promise<ClientThread> {
+  const reply = await fetch(`${API}/api/threads/${encodeURIComponent(id)}`, { signal: AbortSignal.timeout(30000) });
+  if (!reply.ok) throw new Error(await readErrorDetail(reply, "This link is not valid or has expired."));
+  return reply.json();
+}
+export const sendAnswers = (id: string, answers: { qid: string; text: string }[]) => post<{ saved: boolean; state: Record<string, AnswerState> }>(`/api/threads/${encodeURIComponent(id)}/answers`, { answers }, "Could not save your answers");
+
+export interface OwnerThread { id: string; title: string; questions: ThreadQuestion[]; state: Record<string, AnswerState>; reply_text: string; counts: Record<AnswerState, number>; updated_at: number; expires_at: number }
+export async function getOwnerThread(id: string, key: string): Promise<OwnerThread> {
+  const reply = await fetch(`${API}/api/threads/${encodeURIComponent(id)}/owner`, { headers: { "X-Owner-Key": key }, signal: AbortSignal.timeout(30000) });
+  if (!reply.ok) throw new Error(await readErrorDetail(reply, "Could not read replies"));
+  return reply.json();
+}
+
+/** Questions to send the client: the blocking ones first, then what the omission radar says is missing. */
+export function clientQuestions(points: Point[], radar?: Radar): ThreadQuestion[] {
+  const out: ThreadQuestion[] = []; const seen = new Set<string>();
+  const add = (id: string, category: string, question: string | null) => { if (question && !seen.has(question) && out.length < 12) { seen.add(question); out.push({ id, category, question }); } };
+  points.filter((p) => !resolved(p)).sort((a, b) => ({ High: 0, Medium: 1, Low: 2 }[a.risk] - { High: 0, Medium: 1, Low: 2 }[b.risk])).forEach((p, i) => add(`${p.category}-${i}`, p.category, p.question));
+  radar?.items.filter((i) => !i.present).forEach((i) => add(`radar-${i.id}`, "radar", i.question));
+  return out;
 }

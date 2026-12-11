@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import Versions from "./Versions";
+import Share from "./Share";
 import { analyze, Point, readinessOf, replyFor, resolved, Result, reviewRisk, savedFor, Status } from "./model";
 
 const RANK: Record<Status, number> = { missing: 0, unclear: 1, confirmed: 2 };
@@ -118,6 +120,8 @@ export default function Compare({ source, points, result, adopt, saved }: {
           </ul>
         </aside>
       </div>
+      <Share source={source} points={points} radar={result.radar} onReply={setReply} />
+      <Versions source={source} reply={reply} />
     </div>
   );
 }

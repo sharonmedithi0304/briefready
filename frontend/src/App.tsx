@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Board from "./Board";
+import Radar from "./Radar";
 import Compare from "./Compare";
 import Dashboard from "./Dashboard";
 import Landing from "./Landing";
@@ -22,7 +23,7 @@ export default function App() {
   const [saved, setSaved] = useState(false);
   const [active, setActive] = useState("");
   const [hover, setHover] = useState("");
-  const [view, setView] = useState<"worlds" | "evidence" | "board" | "compare">("worlds");
+  const [view, setView] = useState<"worlds" | "evidence" | "board" | "compare" | "radar">("worlds");
   const [showDashboard, setShowDashboard] = useState(false);
   const [history, setHistory] = useState<BriefRecord[]>(() => loadHistory());
   const [activeRecordId, setActiveRecordId] = useState<string | null>(null);
@@ -252,7 +253,7 @@ export default function App() {
           ? <div className="row tight">
               <button className={`ghost ${showDashboard ? "on" : ""}`} aria-pressed={showDashboard}
                 onClick={() => { setShowDashboard(true); scrollTo(0, 0); }}>Dashboard</button>
-              {([["worlds", "Two worlds"], ["evidence", "Evidence"], ["board", "Risk board"], ["compare", "Client reply"]] as const)
+              {([["worlds", "Two worlds"], ["evidence", "Evidence"], ["board", "Risk board"], ["compare", "Client reply"], ["radar", "Radar"]] as const)
                 .filter(([v]) => v !== "worlds" || kind)
                 .map(([v, label]) => <button key={v} className={`ghost ${!showDashboard && view === v ? "on" : ""}`} aria-pressed={!showDashboard && view === v} onClick={() => { setShowDashboard(false); setView(v); scrollTo(0, 0); }}>{label}</button>)}
               <button className="ghost" onClick={() => { setShowDashboard(false); setResult(null); setText(""); setActiveRecordId(null); scrollTo(0, 0); }}>New request</button>
@@ -310,6 +311,8 @@ export default function App() {
           <Board result={result} points={points} />
           <Sheet points={points} />
         </main>
+      ) : view === "radar" ? (
+        <main className="workspace solo"><Radar source={source} radar={result.radar} /><Sheet points={points} /></main>
       ) : view === "compare" ? (
         <main className="workspace solo">
           <Compare key={source} source={source} saved={saved} points={points} result={result} adopt={adopt} />

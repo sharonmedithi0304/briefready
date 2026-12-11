@@ -10,7 +10,9 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from app.changes import compare  # noqa: E402
 from app.engine import analyze  # noqa: E402
+from app.radar import radar  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2] / "frontend" / "src"
 C = lambda category, quote, vague=False, reason="": {"category": category, "quote": quote, "vague": vague, **({"reason": reason} if reason else {})}
@@ -38,12 +40,20 @@ REPLY = {
                 C("features", "Data refreshes every 5 seconds"), C("budget", "Rs. 150000"), C("definition_of_done", "We sign off after a demo of the admin panel")],
 }
 
+CHANGE = {
+    "Bakery": "Update: budget is now Rs. 30000 and we need it live by 5 January 2027. Also add a blog and online payments.",
+    "Gym": "Can we move the launch to 2 January 2027 and make it 7 pages? Also add a chatbot. Budget stays Rs. 25000.",
+    "Hinglish · हिंदी": "Budget ab 25000 rupees hai, aur 8 pages chahiye. Also add a blog.",
+    "Startup": "Budget is now Rs. 120000. Also add analytics and an API integration.",
+}
+
+
 def result(text, candidates):
     out = analyze(text, candidates)
     verified = sum(len(p["quotes"]) for p in out["points"] if p["status"] != "missing")
     meta = {"mode": "ai", "model": "saved-sample", "fallback_used": False, "attempts": 0, "latency_ms": 0, "error_code": None,
             "candidates_received": len(candidates), "candidates_verified": verified}
-    return {**out, "mode": "ai", "warning": None, "api_meta": meta}
+    return {**out, "radar": radar(text), "mode": "ai", "warning": None, "api_meta": meta}
 
 samples = json.loads((ROOT / "samples.json").read_text(encoding="utf-8"))
 snapshot = {}
@@ -54,6 +64,6 @@ for s in samples:
     dropped = (len(BASE[name]) - first["api_meta"]["candidates_verified"] >= 0) and [d for d in first["discarded"] + second["discarded"]]
     if dropped:
         print(f"WARNING {name}: quotes failed verification:", [d["quote"] for d in dropped])
-    snapshot[text] = {"analysis": first, "after": second, "saved_at": "curated"}
+    snapshot[text] = {"analysis": first, "after": second, "changes": compare(text, reply), "change_demo": {"message": CHANGE[name], "result": compare(joined, CHANGE[name])}, "saved_at": "curated"}
     print(f"{name}: {len(first['points'])} points, readiness {first['risk_profile']['readiness_score']} -> {second['risk_profile']['readiness_score']}")
 (ROOT / "snapshot.json").write_text(json.dumps(snapshot, ensure_ascii=False, indent=1), encoding="utf-8")

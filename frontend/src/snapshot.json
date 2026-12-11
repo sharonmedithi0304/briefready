@@ -400,6 +400,77 @@
      }
     ]
    },
+   "radar": {
+    "type": "local_business",
+    "label": "Local business website",
+    "confidence": "low",
+    "scores": {
+     "ecommerce": 0,
+     "saas": 0,
+     "mobile_app": 0,
+     "local_business": 1,
+     "portfolio": 0
+    },
+    "items": [
+     {
+      "id": "contact",
+      "label": "Contact and location",
+      "severity": "High",
+      "present": false,
+      "evidence": null,
+      "question": "What contact details, address and map should be shown?"
+     },
+     {
+      "id": "pages",
+      "label": "Pages and sections",
+      "severity": "High",
+      "present": false,
+      "evidence": null,
+      "question": "Which pages or sections are needed?"
+     },
+     {
+      "id": "content",
+      "label": "Photos, logo and text",
+      "severity": "High",
+      "present": true,
+      "evidence": "photos",
+      "question": null
+     },
+     {
+      "id": "booking",
+      "label": "Booking or ordering",
+      "severity": "Medium",
+      "present": false,
+      "evidence": null,
+      "question": "Do customers book, order or just enquire?"
+     },
+     {
+      "id": "domain",
+      "label": "Domain and hosting",
+      "severity": "Medium",
+      "present": false,
+      "evidence": null,
+      "question": "Do you already own a domain and hosting?"
+     },
+     {
+      "id": "seo",
+      "label": "Google listing and SEO",
+      "severity": "Low",
+      "present": false,
+      "evidence": null,
+      "question": "Do you want Google Business and basic SEO set up?"
+     }
+    ],
+    "missing": [
+     "contact",
+     "pages",
+     "booking",
+     "domain",
+     "seo"
+    ],
+    "alert": "High",
+    "high_missing": 2
+   },
    "mode": "ai",
    "warning": null,
    "api_meta": {
@@ -880,6 +951,75 @@
      }
     ]
    },
+   "radar": {
+    "type": "local_business",
+    "label": "Local business website",
+    "confidence": "low",
+    "scores": {
+     "ecommerce": 0,
+     "saas": 0,
+     "mobile_app": 0,
+     "local_business": 1,
+     "portfolio": 0
+    },
+    "items": [
+     {
+      "id": "contact",
+      "label": "Contact and location",
+      "severity": "High",
+      "present": true,
+      "evidence": "Contact",
+      "question": null
+     },
+     {
+      "id": "pages",
+      "label": "Pages and sections",
+      "severity": "High",
+      "present": true,
+      "evidence": "pages",
+      "question": null
+     },
+     {
+      "id": "content",
+      "label": "Photos, logo and text",
+      "severity": "High",
+      "present": true,
+      "evidence": "photos",
+      "question": null
+     },
+     {
+      "id": "booking",
+      "label": "Booking or ordering",
+      "severity": "Medium",
+      "present": false,
+      "evidence": null,
+      "question": "Do customers book, order or just enquire?"
+     },
+     {
+      "id": "domain",
+      "label": "Domain and hosting",
+      "severity": "Medium",
+      "present": false,
+      "evidence": null,
+      "question": "Do you already own a domain and hosting?"
+     },
+     {
+      "id": "seo",
+      "label": "Google listing and SEO",
+      "severity": "Low",
+      "present": false,
+      "evidence": null,
+      "question": "Do you want Google Business and basic SEO set up?"
+     }
+    ],
+    "missing": [
+     "booking",
+     "domain",
+     "seo"
+    ],
+    "alert": "Medium",
+    "high_missing": 0
+   },
    "mode": "ai",
    "warning": null,
    "api_meta": {
@@ -891,6 +1031,60 @@
     "error_code": null,
     "candidates_received": 12,
     "candidates_verified": 13
+   }
+  },
+  "changes": {
+   "changes": [],
+   "verdict": "No changes",
+   "warning": null,
+   "counts": {
+    "total": 0,
+    "scope_risk": 0
+   }
+  },
+  "change_demo": {
+   "message": "Update: budget is now Rs. 30000 and we need it live by 5 January 2027. Also add a blog and online payments.",
+   "result": {
+    "changes": [
+     {
+      "kind": "budget",
+      "title": "Budget reduced by 25%",
+      "before": "Rs. 40000",
+      "after": "Rs. 30000",
+      "severity": "High",
+      "scope_risk": true
+     },
+     {
+      "kind": "deadline",
+      "title": "Deadline moved 10 days earlier",
+      "before": "15 January 2027",
+      "after": "5 January 2027",
+      "severity": "High",
+      "scope_risk": true
+     },
+     {
+      "kind": "feature_added",
+      "title": "New feature: payments",
+      "before": null,
+      "after": "payments",
+      "severity": "High",
+      "scope_risk": true
+     },
+     {
+      "kind": "feature_added",
+      "title": "New feature: blog",
+      "before": null,
+      "after": "blog",
+      "severity": "High",
+      "scope_risk": true
+     }
+    ],
+    "verdict": "Scope creep warning",
+    "warning": "Budget or deadline got tighter while the scope grew. Re-quote before accepting.",
+    "counts": {
+     "total": 4,
+     "scope_risk": 4
+    }
    }
   },
   "saved_at": "curated"
@@ -1244,6 +1438,75 @@
       "question": "Who provides the text, images and logo, and by when?"
      }
     ]
+   },
+   "radar": {
+    "type": "local_business",
+    "label": "Local business website",
+    "confidence": "low",
+    "scores": {
+     "ecommerce": 0,
+     "saas": 0,
+     "mobile_app": 0,
+     "local_business": 1,
+     "portfolio": 0
+    },
+    "items": [
+     {
+      "id": "contact",
+      "label": "Contact and location",
+      "severity": "High",
+      "present": true,
+      "evidence": "contact",
+      "question": null
+     },
+     {
+      "id": "pages",
+      "label": "Pages and sections",
+      "severity": "High",
+      "present": true,
+      "evidence": "4 pages",
+      "question": null
+     },
+     {
+      "id": "content",
+      "label": "Photos, logo and text",
+      "severity": "High",
+      "present": false,
+      "evidence": null,
+      "question": "Who provides photos, logo and text, and by when?"
+     },
+     {
+      "id": "booking",
+      "label": "Booking or ordering",
+      "severity": "Medium",
+      "present": true,
+      "evidence": "contact form",
+      "question": null
+     },
+     {
+      "id": "domain",
+      "label": "Domain and hosting",
+      "severity": "Medium",
+      "present": false,
+      "evidence": null,
+      "question": "Do you already own a domain and hosting?"
+     },
+     {
+      "id": "seo",
+      "label": "Google listing and SEO",
+      "severity": "Low",
+      "present": false,
+      "evidence": null,
+      "question": "Do you want Google Business and basic SEO set up?"
+     }
+    ],
+    "missing": [
+     "content",
+     "domain",
+     "seo"
+    ],
+    "alert": "Medium",
+    "high_missing": 1
    },
    "mode": "ai",
    "warning": null,
@@ -1616,6 +1879,73 @@
      }
     ]
    },
+   "radar": {
+    "type": "local_business",
+    "label": "Local business website",
+    "confidence": "low",
+    "scores": {
+     "ecommerce": 0,
+     "saas": 0,
+     "mobile_app": 0,
+     "local_business": 1,
+     "portfolio": 0
+    },
+    "items": [
+     {
+      "id": "contact",
+      "label": "Contact and location",
+      "severity": "High",
+      "present": true,
+      "evidence": "contact",
+      "question": null
+     },
+     {
+      "id": "pages",
+      "label": "Pages and sections",
+      "severity": "High",
+      "present": true,
+      "evidence": "4 pages",
+      "question": null
+     },
+     {
+      "id": "content",
+      "label": "Photos, logo and text",
+      "severity": "High",
+      "present": true,
+      "evidence": "photos",
+      "question": null
+     },
+     {
+      "id": "booking",
+      "label": "Booking or ordering",
+      "severity": "Medium",
+      "present": true,
+      "evidence": "contact form",
+      "question": null
+     },
+     {
+      "id": "domain",
+      "label": "Domain and hosting",
+      "severity": "Medium",
+      "present": true,
+      "evidence": "domain",
+      "question": null
+     },
+     {
+      "id": "seo",
+      "label": "Google listing and SEO",
+      "severity": "Low",
+      "present": false,
+      "evidence": null,
+      "question": "Do you want Google Business and basic SEO set up?"
+     }
+    ],
+    "missing": [
+     "seo"
+    ],
+    "alert": "Low",
+    "high_missing": 0
+   },
    "mode": "ai",
    "warning": null,
    "api_meta": {
@@ -1627,6 +1957,52 @@
     "error_code": null,
     "candidates_received": 11,
     "candidates_verified": 11
+   }
+  },
+  "changes": {
+   "changes": [],
+   "verdict": "No changes",
+   "warning": null,
+   "counts": {
+    "total": 0,
+    "scope_risk": 0
+   }
+  },
+  "change_demo": {
+   "message": "Can we move the launch to 2 January 2027 and make it 7 pages? Also add a chatbot. Budget stays Rs. 25000.",
+   "result": {
+    "changes": [
+     {
+      "kind": "deadline",
+      "title": "Deadline moved 8 days earlier",
+      "before": "10 January 2027",
+      "after": "2 January 2027",
+      "severity": "High",
+      "scope_risk": true
+     },
+     {
+      "kind": "pages",
+      "title": "Pages increased: 4 to 7",
+      "before": "4 pages",
+      "after": "7 pages",
+      "severity": "High",
+      "scope_risk": true
+     },
+     {
+      "kind": "feature_added",
+      "title": "New feature: chatbot",
+      "before": null,
+      "after": "chatbot",
+      "severity": "High",
+      "scope_risk": true
+     }
+    ],
+    "verdict": "Scope creep warning",
+    "warning": "Budget or deadline got tighter while the scope grew. Re-quote before accepting.",
+    "counts": {
+     "total": 3,
+     "scope_risk": 3
+    }
    }
   },
   "saved_at": "curated"
@@ -2018,6 +2394,22 @@
       "question": "How will we both agree the work is finished?"
      }
     ]
+   },
+   "radar": {
+    "type": null,
+    "label": "Project type not clear",
+    "confidence": "none",
+    "scores": {
+     "ecommerce": 0,
+     "saas": 0,
+     "mobile_app": 0,
+     "local_business": 0,
+     "portfolio": 0
+    },
+    "items": [],
+    "missing": [],
+    "alert": "Unknown",
+    "note": "The request does not say what kind of project it is. Ask the client first."
    },
    "mode": "ai",
    "warning": null,
@@ -2468,6 +2860,22 @@
      }
     ]
    },
+   "radar": {
+    "type": null,
+    "label": "Project type not clear",
+    "confidence": "none",
+    "scores": {
+     "ecommerce": 0,
+     "saas": 0,
+     "mobile_app": 0,
+     "local_business": 0,
+     "portfolio": 0
+    },
+    "items": [],
+    "missing": [],
+    "alert": "Unknown",
+    "note": "The request does not say what kind of project it is. Ask the client first."
+   },
    "mode": "ai",
    "warning": null,
    "api_meta": {
@@ -2479,6 +2887,52 @@
     "error_code": null,
     "candidates_received": 10,
     "candidates_verified": 10
+   }
+  },
+  "changes": {
+   "changes": [],
+   "verdict": "No changes",
+   "warning": null,
+   "counts": {
+    "total": 0,
+    "scope_risk": 0
+   }
+  },
+  "change_demo": {
+   "message": "Budget ab 25000 rupees hai, aur 8 pages chahiye. Also add a blog.",
+   "result": {
+    "changes": [
+     {
+      "kind": "budget",
+      "title": "Budget reduced by 17%",
+      "before": "30000 rupees",
+      "after": "25000 rupees",
+      "severity": "High",
+      "scope_risk": true
+     },
+     {
+      "kind": "pages",
+      "title": "Pages increased: 5 to 8",
+      "before": "5 pages",
+      "after": "8 pages",
+      "severity": "High",
+      "scope_risk": true
+     },
+     {
+      "kind": "feature_added",
+      "title": "New feature: blog",
+      "before": null,
+      "after": "blog",
+      "severity": "High",
+      "scope_risk": true
+     }
+    ],
+    "verdict": "Scope creep warning",
+    "warning": "Budget or deadline got tighter while the scope grew. Re-quote before accepting.",
+    "counts": {
+     "total": 3,
+     "scope_risk": 3
+    }
    }
   },
   "saved_at": "curated"
@@ -2869,6 +3323,85 @@
       "question": "How will we both agree the work is finished?"
      }
     ]
+   },
+   "radar": {
+    "type": "saas",
+    "label": "SaaS / web app",
+    "confidence": "low",
+    "scores": {
+     "ecommerce": 0,
+     "saas": 1,
+     "mobile_app": 0,
+     "local_business": 0,
+     "portfolio": 0
+    },
+    "items": [
+     {
+      "id": "auth",
+      "label": "Login and sign-up",
+      "severity": "High",
+      "present": true,
+      "evidence": "login",
+      "question": null
+     },
+     {
+      "id": "roles",
+      "label": "Roles and permissions",
+      "severity": "High",
+      "present": true,
+      "evidence": "admin",
+      "question": null
+     },
+     {
+      "id": "data",
+      "label": "Data ownership and storage",
+      "severity": "High",
+      "present": false,
+      "evidence": null,
+      "question": "Who owns the data, where is it stored, and can users export or delete it?"
+     },
+     {
+      "id": "billing",
+      "label": "Pricing and billing",
+      "severity": "Medium",
+      "present": false,
+      "evidence": null,
+      "question": "Is there paid access, and how is billing handled?"
+     },
+     {
+      "id": "scale",
+      "label": "Users and scale",
+      "severity": "Medium",
+      "present": false,
+      "evidence": null,
+      "question": "How many users or organisations at launch and in a year?"
+     },
+     {
+      "id": "integrations",
+      "label": "Integrations and API",
+      "severity": "Low",
+      "present": false,
+      "evidence": null,
+      "question": "Which outside systems must it connect to?"
+     },
+     {
+      "id": "hosting",
+      "label": "Hosting and deployment",
+      "severity": "Low",
+      "present": false,
+      "evidence": null,
+      "question": "Where is it hosted and who owns the accounts?"
+     }
+    ],
+    "missing": [
+     "data",
+     "billing",
+     "scale",
+     "integrations",
+     "hosting"
+    ],
+    "alert": "Medium",
+    "high_missing": 1
    },
    "mode": "ai",
    "warning": null,
@@ -3285,6 +3818,84 @@
      }
     ]
    },
+   "radar": {
+    "type": "saas",
+    "label": "SaaS / web app",
+    "confidence": "low",
+    "scores": {
+     "ecommerce": 0,
+     "saas": 1,
+     "mobile_app": 0,
+     "local_business": 0,
+     "portfolio": 0
+    },
+    "items": [
+     {
+      "id": "auth",
+      "label": "Login and sign-up",
+      "severity": "High",
+      "present": true,
+      "evidence": "login",
+      "question": null
+     },
+     {
+      "id": "roles",
+      "label": "Roles and permissions",
+      "severity": "High",
+      "present": true,
+      "evidence": "admin",
+      "question": null
+     },
+     {
+      "id": "data",
+      "label": "Data ownership and storage",
+      "severity": "High",
+      "present": true,
+      "evidence": "Data",
+      "question": null
+     },
+     {
+      "id": "billing",
+      "label": "Pricing and billing",
+      "severity": "Medium",
+      "present": false,
+      "evidence": null,
+      "question": "Is there paid access, and how is billing handled?"
+     },
+     {
+      "id": "scale",
+      "label": "Users and scale",
+      "severity": "Medium",
+      "present": false,
+      "evidence": null,
+      "question": "How many users or organisations at launch and in a year?"
+     },
+     {
+      "id": "integrations",
+      "label": "Integrations and API",
+      "severity": "Low",
+      "present": false,
+      "evidence": null,
+      "question": "Which outside systems must it connect to?"
+     },
+     {
+      "id": "hosting",
+      "label": "Hosting and deployment",
+      "severity": "Low",
+      "present": false,
+      "evidence": null,
+      "question": "Where is it hosted and who owns the accounts?"
+     }
+    ],
+    "missing": [
+     "billing",
+     "scale",
+     "integrations",
+     "hosting"
+    ],
+    "alert": "Medium",
+    "high_missing": 0
+   },
    "mode": "ai",
    "warning": null,
    "api_meta": {
@@ -3296,6 +3907,52 @@
     "error_code": null,
     "candidates_received": 11,
     "candidates_verified": 13
+   }
+  },
+  "changes": {
+   "changes": [],
+   "verdict": "No changes",
+   "warning": null,
+   "counts": {
+    "total": 0,
+    "scope_risk": 0
+   }
+  },
+  "change_demo": {
+   "message": "Budget is now Rs. 120000. Also add analytics and an API integration.",
+   "result": {
+    "changes": [
+     {
+      "kind": "budget",
+      "title": "Budget reduced by 20%",
+      "before": "Rs. 150000",
+      "after": "Rs. 120000",
+      "severity": "High",
+      "scope_risk": true
+     },
+     {
+      "kind": "feature_added",
+      "title": "New feature: analytics",
+      "before": null,
+      "after": "analytics",
+      "severity": "High",
+      "scope_risk": true
+     },
+     {
+      "kind": "feature_added",
+      "title": "New feature: api integration",
+      "before": null,
+      "after": "API",
+      "severity": "High",
+      "scope_risk": true
+     }
+    ],
+    "verdict": "Scope creep warning",
+    "warning": "Budget or deadline got tighter while the scope grew. Re-quote before accepting.",
+    "counts": {
+     "total": 3,
+     "scope_risk": 3
+    }
    }
   },
   "saved_at": "curated"
