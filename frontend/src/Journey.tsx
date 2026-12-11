@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { readinessOf, savedFor, SAMPLES } from "./model";
+import { runTour } from "./tour";
 
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 const STEPS = [
@@ -29,7 +30,6 @@ export default function Journey() {
   const box = useRef<HTMLElement>(null);
   const [p, setP] = useState(0);
   const [reduced] = useState(() => !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
-  const playing = useRef(0);
 
   useEffect(() => {
     if (reduced) { setP(1); return; }
@@ -63,16 +63,7 @@ export default function Journey() {
   const step = [...STEPS].reverse().find((s) => p >= s.at) ?? STEPS[0];
   const total = sample.length; let seen = 0;
 
-  function tour() {
-    const el = box.current; if (!el) return;
-    cancelAnimationFrame(playing.current);
-    const top = el.getBoundingClientRect().top + scrollY, span = el.offsetHeight - innerHeight, t0 = performance.now(), D = 20000;
-    const root = document.documentElement; root.style.scrollBehavior = "auto";
-    const stop = () => { root.style.scrollBehavior = ""; cancelAnimationFrame(playing.current); removeEventListener("wheel", stop); removeEventListener("touchstart", stop); };
-    addEventListener("wheel", stop, { passive: true }); addEventListener("touchstart", stop, { passive: true });
-    const frame = (now: number) => { const k = clamp((now - t0) / D); scrollTo({ top: top + span * k, behavior: "instant" as ScrollBehavior }); if (k < 1) playing.current = requestAnimationFrame(frame); else stop(); };
-    scrollTo({ top, behavior: "instant" as ScrollBehavior }); playing.current = requestAnimationFrame(frame);
-  }
+  const tour = () => runTour(box.current, { crewMs: 20000 });
 
   return (
     <>

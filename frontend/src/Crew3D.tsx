@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { readinessOf, SAMPLES, savedFor } from "./model";
+import { runTour } from "./tour";
 
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const ease = (x: number) => { x = clamp(x); return x * x * (3 - 2 * x); };
@@ -12,10 +13,10 @@ const back = (x: number) => { x = clamp(x); const c = 1.9; return 1 + (c + 1) * 
 const PATH: [number, number[], number[]][] = [
   [0.0, [-2.6, 2.4, 14], [-2.6, 1.8, 0]],
   [0.12, [-1.6, 2.5, 12], [-1.6, 2.0, 0]],
-  [0.30, [-0.8, 3.0, 8.0], [-0.8, 2.6, 0.3]],
-  [0.46, [-1.4, 3.4, 6.4], [-1.4, 3.3, 0.3]],
-  [0.62, [0.0, 3.1, 6.5], [-0.2, 3.0, 0.3]],
-  [0.78, [1.5, 2.7, 6.8], [0.8, 2.5, 0.3]],
+  [0.30, [-0.8, 3.2, 8.6], [-0.8, 2.9, 0.3]],
+  [0.46, [-1.4, 3.6, 7.2], [-1.4, 3.6, 0.3]],
+  [0.62, [0.0, 3.3, 7.2], [-0.2, 3.4, 0.3]],
+  [0.78, [1.5, 2.9, 7.4], [0.8, 2.8, 0.3]],
   [1.0, [-0.8, 4.0, 11.8], [-0.8, 3.5, 0.3]],
 ];
 const CAPTIONS = [
@@ -74,7 +75,7 @@ export default function Crew3D({ onReady }: { onReady?: () => void }) {
   const sample = useMemo(() => (SAMPLES.find((s) => s.name.startsWith("Gym")) ?? SAMPLES[0]).text, []);
   const result = savedFor(sample)?.analysis;
   const box = useRef<HTMLElement>(null), cv = useRef<HTMLCanvasElement>(null), word = useRef<HTMLDivElement>(null), hero = useRef<HTMLDivElement>(null), bar = useRef<HTMLElement>(null);
-  const prog = useRef(0), playing = useRef(0);
+  const prog = useRef(0);
   const [cap, setCap] = useState(0);
 
   useEffect(() => {
@@ -126,7 +127,7 @@ export default function Crew3D({ onReady }: { onReady?: () => void }) {
     // Chips
     const ok = result.points.filter((p) => p.status === "confirmed" && p.quotes.length);
     const gaps = result.points.filter((p) => p.status === "unclear" && p.quotes.length);
-    const posA = [[-2.3, 4.95], [0.2, 5.1], [2.6, 4.95], [3.3, 4.15]];
+    const posA = [[-2.3, 4.85], [0.2, 4.95], [2.6, 4.85], [3.4, 4.1]];
     const chipsB: { s: THREE.Sprite; i: number }[] = [];
     ok.slice(0, 3).forEach((p, i) => chipsB.push({ s: pill(`${p.title}: ${p.quotes[0]}`, "#43e6a0", "✓"), i }));
     gaps.slice(0, 1).forEach((p, i) => chipsB.push({ s: pill(`${p.title}: ${p.quotes[0]}`, "#ff6b8a", "!"), i: ok.slice(0, 3).length + i }));
@@ -165,8 +166,9 @@ export default function Crew3D({ onReady }: { onReady?: () => void }) {
       const t = clock.getElapsedTime(); smooth += (prog.current - smooth) * 0.085; const p = smooth;
       // camera
       let i = 0; while (i < PATH.length - 2 && p > PATH[i + 1][0]) i++;
-      const [p0, a0, t0] = PATH[i], [p1, a1, t1] = PATH[i + 1], k = ease((p - p0) / (p1 - p0));
+      const wd0 = 0; const [p0, a0, t0] = PATH[i], [p1, a1, t1] = PATH[i + 1], k = ease((p - p0) / (p1 - p0));
       camPos.set(a0[0], a0[1], a0[2]).lerp(ptmp.set(a1[0], a1[1], a1[2]), k); camTgt.set(t0[0], t0[1], t0[2]).lerp(ptmp.set(t1[0], t1[1], t1[2]), k);
+      camPos.z += Math.max(0, 1.75 / camera.aspect - 1) * 4 * (1 - 0.6 * wd0);
       camera.position.copy(camPos).add(look.set(Math.sin(t * 0.3) * 0.08, Math.cos(t * 0.25) * 0.05, 0)); camera.lookAt(camTgt);
       // DOM: wordmark flies past, hero copy fades
       const wd = ease((p - 0.02) / 0.13);
@@ -206,15 +208,7 @@ export default function Crew3D({ onReady }: { onReady?: () => void }) {
     };
   }, [result, sample, onReady]);
 
-  function tour() {
-    const el = box.current; if (!el) return; cancelAnimationFrame(playing.current);
-    const top = el.getBoundingClientRect().top + scrollY, span = el.offsetHeight - innerHeight, t0 = performance.now(), D = 26000, root = document.documentElement;
-    root.style.scrollBehavior = "auto";
-    const stop = () => { root.style.scrollBehavior = ""; cancelAnimationFrame(playing.current); removeEventListener("wheel", stop); removeEventListener("touchstart", stop); };
-    addEventListener("wheel", stop, { passive: true }); addEventListener("touchstart", stop, { passive: true });
-    const step = (now: number) => { const k = clamp((now - t0) / D); scrollTo({ top: top + span * k, behavior: "instant" as ScrollBehavior }); if (k < 1) playing.current = requestAnimationFrame(step); else stop(); };
-    scrollTo({ top, behavior: "instant" as ScrollBehavior }); playing.current = requestAnimationFrame(step);
-  }
+  const tour = () => runTour(box.current);
   const c = CAPTIONS[cap];
 
   return (
