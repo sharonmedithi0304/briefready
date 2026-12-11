@@ -1,0 +1,22 @@
+[
+{"before":"We need a website for our bakery with 5 pages. Budget is ₹50,000, live by 20 January 2027.","after":"Budget is now ₹40,000 instead.","kinds":["budget"],"creep":false},
+{"before":"We need a website for our bakery with 5 pages. Budget is ₹50,000, live by 20 January 2027.","after":"Can we have it by 5 January 2027? Everything else same.","kinds":["deadline"],"creep":false},
+{"before":"We need a website for our bakery with 5 pages. Budget is ₹50,000, live by 20 January 2027.","after":"Looks good, please go ahead.","kinds":[],"creep":false},
+{"before":"We need a website for our bakery with 5 pages. Budget is ₹50,000, live by 20 January 2027.","after":"Please make it 8 pages.","kinds":["pages"],"creep":true},
+{"before":"We need a website for our bakery with 5 pages. Budget is ₹50,000, live by 20 January 2027.","after":"Also add a blog and online payments.","kinds":["feature_added"],"creep":true},
+{"before":"Build an online shop with 30 products. Budget ₹80,000. Deadline 15 February 2027.","after":"We now have 60 products to upload. Same budget.","kinds":["products"],"creep":true},
+{"before":"Build an online shop with 30 products. Budget ₹80,000. Deadline 15 February 2027.","after":"We can raise the budget to ₹1,00,000 and add 60 products. Deadline stays.","kinds":["budget","products"],"creep":false},
+{"before":"Build an online shop with 30 products. Budget ₹80,000. Deadline 15 February 2027.","after":"Deadline is now 1 March 2027, and we also want a wishlist.","kinds":["deadline","feature_added"],"creep":false},
+{"before":"Make a portfolio site. Budget 20k. Live by 10 March 2027.","after":"Thanks, the draft looks great.","kinds":[],"creep":false},
+{"before":"Make a portfolio site. Budget 20k. Live by 10 March 2027.","after":"We can pay only 15k now. Also add a newsletter signup.","kinds":["budget","feature_added"],"creep":true},
+{"before":"Create an app for gym members with login and push notifications. Budget ₹2 lakh. Launch by 1 April 2027.","after":"Please drop the push notifications for now.","kinds":["feature_removed"],"creep":false},
+{"before":"Create an app for gym members with login and push notifications. Budget ₹2 lakh. Launch by 1 April 2027.","after":"The budget is ₹3 lakh, and add a chatbot too.","kinds":["budget","feature_added"],"creep":false},
+{"before":"Create an app for gym members with login and push notifications. Budget ₹2 lakh. Launch by 1 April 2027.","after":"We need it by 1 March 2027 and an admin panel as well.","kinds":["deadline","feature_added"],"creep":true},
+{"before":"SaaS dashboard for HR. Budget $5000. Deliver within 8 weeks.","after":"Make it within 4 weeks please.","kinds":["deadline"],"creep":false},
+{"before":"SaaS dashboard for HR. Budget $5000. Deliver within 8 weeks.","after":"Can you also add analytics and an API integration?","kinds":["feature_added"],"creep":true},
+{"before":"SaaS dashboard for HR. Budget $5000. Deliver within 8 weeks.","after":"Okay, thanks for the update.","kinds":[],"creep":false},
+{"before":"Clinic website with 6 pages. Budget ₹30,000.","after":"Budget is ₹30,000 as discussed. 6 pages is fine.","kinds":[],"creep":false},
+{"before":"Clinic website with 6 pages. Budget ₹30,000.","after":"Add booking and google maps, and go up to 9 pages.","kinds":["pages","feature_added"],"creep":true},
+{"before":"Restaurant site with menu and gallery. Budget ₹25,000. Live by 12 February 2027.","after":"Please add online reservations as well.","kinds":["feature_added"],"creep":true},
+{"before":"Restaurant site with menu and gallery. Budget ₹25,000. Live by 12 February 2027.","after":"We changed our mind, the budget is ₹35,000 and live by 12 March 2027, with reservations.","kinds":["budget","deadline","feature_added"],"creep":false}
+]

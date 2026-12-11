@@ -6,11 +6,14 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import httpx
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import FastAPI, Header, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+from . import threads as th
+from .changes import compare as compare_versions
 from .engine import analyze, rescore
+from .radar import radar as run_radar
 from .extract import ExtractionError, configured_models, gemini_with_meta, keywords
 from .rules import CATEGORIES, COMPOUND_RISK_RULES, VAGUE_TERMS
 from .verify import find_all_spans
@@ -67,7 +70,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=_allowed_origins or ["http://localhost:5173"],
     allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type"],
+    allow_headers=["Content-Type", "X-Owner-Key"],
     expose_headers=["X-Request-Id", "X-Process-Time-Ms", "X-RateLimit-Limit", "X-RateLimit-Remaining", "Retry-After"],
 )
 
@@ -217,7 +220,7 @@ async def run(body: Request_, request: Request, response: Response):
     api_meta["candidates_received"] = len(candidates)
     api_meta["candidates_verified"] = verified_quotes
 
-    return {**analysis, "mode": mode, "warning": warning, "api_meta": api_meta}
+    return {**analysis, "radar": run_radar(body.text), "mode": mode, "warning": warning, "api_meta": api_meta}
 
 
 @app.post("/api/verify")
@@ -243,3 +246,112 @@ def risk_review(body: RiskReviewRequest, request: Request, response: Response):
     response.headers["X-RateLimit-Limit"] = "60"
     response.headers["X-RateLimit-Remaining"] = str(remaining)
     return rescore(body.points, body.text)
+
+
+class VersionsRequest(BaseModel):
+    before: str = Field(min_length=3, max_length=5000)
+    after: str = Field(min_length=3, max_length=5000)
+
+
+@app.post("/api/radar")
+def radar_endpoint(body: Request_, request: Request, response: Response):
+    remaining = throttle(_client_key(request, "radar:"), 60)
+    response.headers["X-RateLimit-Remaining"] = str(remaining)
+    return run_radar(body.text)
+
+
+@app.post("/api/compare-versions")
+def compare_endpoint(body: VersionsRequest, request: Request, response: Response):
+    """Flag budget, deadline, size and feature changes between an earlier and a later message."""
+    remaining = throttle(_client_key(request, "versions:"), 60)
+    response.headers["X-RateLimit-Remaining"] = str(remaining)
+    return compare_versions(body.before, body.after)
+
+
+class QuestionIn(BaseModel):
+    id: str = Field(default="", max_length=40)
+    category: str = Field(default="", max_length=40)
+    question: str = Field(min_length=3, max_length=300)
+
+
+class ThreadCreate(BaseModel):
+    title: str = Field(default="", max_length=80)
+    source: str = Field(min_length=10, max_length=5000)
+    questions: list[QuestionIn] = Field(min_length=1, max_length=th.MAX_QUESTIONS)
+
+
+class AnswerIn(BaseModel):
+    qid: str = Field(min_length=1, max_length=40)
+    text: str = Field(max_length=th.MAX_ANSWER)
+
+
+class AnswersSubmit(BaseModel):
+    answers: list[AnswerIn] = Field(min_length=1, max_length=th.MAX_QUESTIONS)
+
+
+def _thread_or_404(tid: str) -> dict:
+    try:
+        thread = th.store().get(tid)
+    except httpx.HTTPError:
+        raise HTTPException(503, "Storage is unavailable right now. Try again shortly.")
+    if not thread:
+        raise HTTPException(404, "This link is not valid or has expired.")
+    return thread
+
+
+@app.post("/api/threads")
+def create_thread(body: ThreadCreate, request: Request):
+    throttle(_client_key(request, "thread-new:"), 20)
+    questions = th.clean_questions([q.model_dump() for q in body.questions])
+    if not questions:
+        raise HTTPException(422, "Add at least one question.")
+    tid, owner_key = th.new_tokens()
+    try:
+        expires = th.store().create(tid, owner_key, body.title.strip(), body.source, questions)
+    except httpx.HTTPError:
+        raise HTTPException(503, "Storage is unavailable right now. Try again shortly.")
+    return {"id": tid, "owner_key": owner_key, "expires_at": expires, "durable": th.store().durable, "questions": questions}
+
+
+@app.get("/api/threads/{tid}")
+def client_view(tid: str, request: Request):
+    """What the client sees: the questions and their own earlier answers. Never the owner key or the request text."""
+    throttle(_client_key(request, "thread-get:"), 60)
+    thread = _thread_or_404(tid)
+    return {"id": tid, "title": thread["title"], "questions": thread["questions"], "answers": thread["answers"], "expires_at": thread["expires_at"]}
+
+
+@app.post("/api/threads/{tid}/answers")
+def submit_answers(tid: str, body: AnswersSubmit, request: Request):
+    throttle(_client_key(request, "thread-ans:"), 30)
+    thread = _thread_or_404(tid)
+    valid = {q["id"] for q in thread["questions"]}
+    answers = dict(thread["answers"])
+    for a in body.answers:
+        if a.qid not in valid:
+            raise HTTPException(422, "Unknown question.")
+        text = a.text.strip()
+        if text:
+            answers[a.qid] = {"text": text, "at": time.time()}
+        else:
+            answers.pop(a.qid, None)
+    try:
+        th.store().save_answers(tid, answers)
+    except httpx.HTTPError:
+        raise HTTPException(503, "Storage is unavailable right now. Try again shortly.")
+    state = th.answer_state([q["id"] for q in thread["questions"]], answers)
+    return {"saved": True, "state": state}
+
+
+@app.get("/api/threads/{tid}/owner")
+def owner_view(tid: str, request: Request, key: str = Header(default="", alias="X-Owner-Key")):
+    throttle(_client_key(request, "thread-owner:"), 60)
+    thread = _thread_or_404(tid)
+    if not th.owner_ok(thread, key):
+        raise HTTPException(404, "This link is not valid or has expired.")
+    ids = [q["id"] for q in thread["questions"]]
+    state = th.answer_state(ids, thread["answers"])
+    reply = "\n".join(thread["answers"][q["id"]]["text"] for q in thread["questions"] if state[q["id"]] == "answered")
+    return {"id": tid, "title": thread["title"], "source": thread["source"], "questions": thread["questions"], "answers": thread["answers"],
+            "state": state, "reply_text": reply, "counts": {"answered": list(state.values()).count("answered"), "hedged": list(state.values()).count("hedged"), "open": list(state.values()).count("open")},
+            "updated_at": thread["updated_at"], "expires_at": thread["expires_at"]}

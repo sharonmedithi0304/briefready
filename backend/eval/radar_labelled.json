@@ -1,0 +1,163 @@
+[
+ {
+  "t": "We want an online shop to sell handmade candles. About 40 products. Customers pay with UPI and cards.",
+  "type": "ecommerce",
+  "high_missing": [
+   "shipping"
+  ]
+ },
+ {
+  "t": "Build an e-commerce site for our clothing brand with 200 products, Razorpay payments and nationwide courier delivery.",
+  "type": "ecommerce",
+  "high_missing": []
+ },
+ {
+  "t": "I need a webshop for my art prints. Make it look premium.",
+  "type": "ecommerce",
+  "high_missing": [
+   "payment",
+   "shipping",
+   "catalog"
+  ]
+ },
+ {
+  "t": "Create an online store with cart and checkout for our grocery items. Delivery only within our city, pin codes will be given.",
+  "type": "ecommerce",
+  "high_missing": [
+   "catalog"
+  ]
+ },
+ {
+  "t": "Shopify store for selling shoes. We have 60 products. Stripe checkout, ships worldwide.",
+  "type": "ecommerce",
+  "high_missing": []
+ },
+ {
+  "t": "Need an online shop for books. Customers should be able to buy and get books home.",
+  "type": "ecommerce",
+  "high_missing": [
+   "payment",
+   "catalog",
+   "shipping"
+  ]
+ },
+ {
+  "t": "Build a SaaS platform for HR teams. Users sign up with Google login, there are admin and employee roles, data stored in our database and exportable.",
+  "type": "saas",
+  "high_missing": []
+ },
+ {
+  "t": "We want a SaaS dashboard for tracking invoices for small shops.",
+  "type": "saas",
+  "high_missing": [
+   "auth",
+   "roles",
+   "data"
+  ]
+ },
+ {
+  "t": "Make a CRM web app for our sales team of 15 users with login and manager and rep roles.",
+  "type": "saas",
+  "high_missing": [
+   "data"
+  ]
+ },
+ {
+  "t": "B2B subscription platform where companies manage their workspaces. Billing via Stripe.",
+  "type": "saas",
+  "high_missing": [
+   "auth",
+   "roles",
+   "data"
+  ]
+ },
+ {
+  "t": "Build a web portal for clinics with login, doctor and receptionist roles, and patient data kept private and deletable on request.",
+  "type": "saas",
+  "high_missing": []
+ },
+ {
+  "t": "We need an analytics platform for our marketing agency.",
+  "type": "saas",
+  "high_missing": [
+   "auth",
+   "roles",
+   "data"
+  ]
+ },
+ {
+  "t": "Create a mobile app for gym members on Android and iOS with phone OTP login and a Firebase backend.",
+  "type": "mobile_app",
+  "high_missing": []
+ },
+ {
+  "t": "I want a mobile app for food delivery.",
+  "type": "mobile_app",
+  "high_missing": [
+   "platform",
+   "auth",
+   "backend"
+  ]
+ },
+ {
+  "t": "Android app for students to track attendance. Teachers log in with email.",
+  "type": "mobile_app",
+  "high_missing": [
+   "backend"
+  ]
+ },
+ {
+  "t": "Flutter app for a fitness tracker with Google login and a Supabase backend, to be published on the Play Store.",
+  "type": "mobile_app",
+  "high_missing": []
+ },
+ {
+  "t": "Website for our bakery with a contact page, map and WhatsApp number. 5 pages. We will send photos and logo.",
+  "type": "local_business",
+  "high_missing": []
+ },
+ {
+  "t": "We need a website for our dental clinic.",
+  "type": "local_business",
+  "high_missing": [
+   "contact",
+   "pages",
+   "content"
+  ]
+ },
+ {
+  "t": "Make a simple website for our salon. Customers should book appointments. Photos will come later.",
+  "type": "local_business",
+  "high_missing": [
+   "contact",
+   "pages"
+  ]
+ },
+ {
+  "t": "A site for our restaurant with menu page, address and map, gallery of photos we have, and table reservations.",
+  "type": "local_business",
+  "high_missing": []
+ },
+ {
+  "t": "I need a portfolio website to show my design projects and case studies, contact by email, with my logo and brand colours.",
+  "type": "portfolio",
+  "high_missing": []
+ },
+ {
+  "t": "Build me a personal portfolio website.",
+  "type": "portfolio",
+  "high_missing": [
+   "projects"
+  ]
+ },
+ {
+  "t": "Portfolio site for my photography. I will send my best work, about 20 photos, and a resume.",
+  "type": "portfolio",
+  "high_missing": []
+ },
+ {
+  "t": "Please fix the login bug on our checkout page.",
+  "type": null,
+  "high_missing": []
+ }
+]
