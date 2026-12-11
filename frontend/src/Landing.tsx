@@ -1,6 +1,7 @@
 import { Component, lazy, Suspense, useEffect, useRef, useState } from "react";
 import Stage, { Block } from "./Stage";
 import Journey from "./Journey";
+import Station from "./Station";
 const Crew3D = lazy(() => import("./Crew3D"));
 
 class Guard extends Component<{ fallback: React.ReactNode; children: React.ReactNode }, { failed: boolean }> {
@@ -85,6 +86,7 @@ export default function Landing({ children }: { children: React.ReactNode }) {
   return (
     <div ref={root}>
       {use3d ? <Guard fallback={legacy}><Suspense fallback={<div className="crew-loading">Loading the crew…</div>}><Crew3D /></Suspense></Guard> : legacy}
+      <Station />
       <Xray />
       <section className="steps">
         {STEPS.map(([n, title, text]) => <article key={n} className="step reveal"><b>{n}</b><h3>{title}</h3><p>{text}</p></article>)}
