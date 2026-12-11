@@ -69,3 +69,15 @@ Gemini API for extraction. Initial code base generated with Claude (AI assistanc
 
 ## Demo samples
 The four demo samples open instantly from saved results (`frontend/src/snapshot.json`), labelled "Saved sample" in the app. They are built by `backend/tools/make_samples_snapshot.py`: the candidate quotes are written by hand, then pass through the same fail-closed pipeline as live requests (every quote verified against the text, status and risk decided by the rules). They are not live AI output. Any text you type or paste is analysed live with Gemini, falling back to keyword rules if the AI is unavailable. In the Client reply view, a category counts as answered when the client's reply contains a verified, specific quote for it.
+
+## Accuracy, limits and data handling
+
+**Measured on a hand-labelled development set** (`backend/eval/labelled.json`, 20 requests incl. Hinglish; run `python -m eval.run_eval`):
+vague-term precision 1.00, recall 1.00, budget/deadline status accuracy 1.00 in keyword-rules mode.
+Honest caveat: the set was written and tuned by the same team, so these numbers show regression safety, not generalisation. An independent set labelled by other people is a Round 3 task. CI fails if any metric drops below 0.90.
+
+**Prompt injection:** client text is treated as data. The `<request>` delimiter is neutralised before the Gemini call, the model only proposes quotes, and `verify.py` rejects any quote not literally present in the client's text, so an injected instruction cannot create a Confirmed item. Covered by `tests/test_hardening.py`.
+
+**Data handling:** our server stores no request text. When AI mode is used, the request text is sent to the Gemini API for extraction; in keyword-rules mode nothing leaves the server. Brief history stays in the browser (localStorage, up to 20 briefs).
+
+**Known limits:** free-tier cold starts and Gemini quota (a keyword fallback with a visible warning runs instead); demo samples are saved results labelled "Saved sample"; Two Worlds covers website, app and dashboard requests only; the Client reply check ignores hedged answers ("maybe", "not sure", "depends") but remains a heuristic.

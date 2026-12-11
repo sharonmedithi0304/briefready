@@ -220,6 +220,11 @@ async def _discover_flash_model(client: httpx.AsyncClient, key: str, exclude: se
     return candidates[0][1]
 
 
+def _fence_safe(text: str) -> str:
+    """Client text is data. Stop it from closing or reopening the <request> block."""
+    return re.sub(r"</?\s*request\s*>", "[tag removed]", text, flags=re.I)
+
+
 def _build_body(text: str, model: str) -> dict:
     gen_config: dict = {
         "responseMimeType": "application/json",
@@ -233,7 +238,7 @@ def _build_body(text: str, model: str) -> dict:
         gen_config["thinkingConfig"] = {"thinkingBudget": 0}
     return {
         "systemInstruction": {"parts": [{"text": PROMPT}]},
-        "contents": [{"role": "user", "parts": [{"text": f"<request>\n{text}\n</request>"}]}],
+        "contents": [{"role": "user", "parts": [{"text": f"<request>\n{_fence_safe(text)}\n</request>"}]}],
         "generationConfig": gen_config,
     }
 
@@ -390,7 +395,8 @@ PATTERNS: list[tuple[str, str, bool, str]] = [
     (
         "budget",
         r"(?:₹|\$|€|£|rs\.?\s?|inr\s?|usd\s?|eur\s?|gbp\s?)\s?\d[\d,]*(?:\.\d+)?(?:\s?[kKmM])?|"
-        r"\b\d[\d,]*(?:\.\d+)?\s?[kK]?\s?(?:inr|usd|eur|gbp|rupees|dollars|euros|pounds|lakhs?|lakh)\b",
+        r"\b\d[\d,]*(?:\.\d+)?\s?[kK]?\s?(?:inr|usd|eur|gbp|rupees|dollars|euros|pounds|lakhs?|lakh)\b|"
+        r"\bbudget\s*(?:is|of|:|around|about|approximately|approx\.?|hai)?\s*\d[\d,]*(?:\.\d+)?\s?(?:[kKmM]|lakhs?)?\b",
         False,
         "",
     ),

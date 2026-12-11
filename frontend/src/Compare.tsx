@@ -34,7 +34,8 @@ export default function Compare({ source, points, result, adopt, saved }: {
       const found = same ? hit.after : await analyze(`${source}${JOIN}${reply.trim()}`);
       // A confirmed point quoted from the client's reply means the client answered that category.
       const start = Array.from(source + JOIN).length;
-      const answered = new Map(found.points.filter((p) => p.status === "confirmed" && p.spans.some(([s]) => s >= start)).map((p) => [p.category, p.quotes.join(" · ")]));
+      const HEDGE = /\b(maybe|not sure|tbd|depends|decide later|will tell|not decided|don't know|dont know|pata nahi)\b/i;
+      const answered = new Map(found.points.filter((p) => p.status === "confirmed" && p.spans.some(([s]) => s >= start) && !p.quotes.some((q) => HEDGE.test(q))).map((p) => [p.category, p.quotes.join(" · ")]));
       const adjusted = found.points.map((p) => (p.status !== "confirmed" && answered.has(p.category) && !p.answer ? { ...p, answer: answered.get(p.category) } : p));
       let ready = readinessOf(adjusted);
       try { ready = (await reviewRisk(adjusted, `${source}${JOIN}${reply.trim()}`)).risk_profile.readiness_score; } catch { /* keep the local estimate */ }

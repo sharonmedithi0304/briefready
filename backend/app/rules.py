@@ -51,8 +51,22 @@ VAGUE_TERMS = {
     "rush": ("deadline", (2, 3, 3)),
     "as soon as possible": ("deadline", (2, 3, 3)),
     "at the earliest": ("deadline", (2, 3, 3)),
+    "quick turnaround": ("deadline", (2, 3, 3)),
+    "what is fair": ("budget", (2, 3, 3)),
     "jaldi": ("deadline", (2, 3, 3)),
     "जल्दी": ("deadline", (2, 3, 3)),
+    # Roman-script Hinglish
+    "jaldi": ("deadline", (2, 3, 3)),
+    "jald se jald": ("deadline", (2, 3, 3)),
+    "baad mein": ("deadline", (2, 3, 3)),
+    "baad me": ("deadline", (2, 3, 3)),
+    "thoda sa": ("scope", (2, 3, 2)),
+    "kuch bhi chalega": ("scope", (3, 3, 3)),
+    "achha sa": ("visual_style", (1, 3, 1)),
+    "badhiya": ("visual_style", (1, 3, 1)),
+    "mast": ("visual_style", (1, 3, 1)),
+    "sasta": ("budget", (1, 3, 3)),
+
     "जल्द": ("deadline", (2, 3, 3)),
     # Scope
     "a few pages": ("scope", (3, 3, 3)),

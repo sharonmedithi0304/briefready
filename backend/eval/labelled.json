@@ -1,0 +1,184 @@
+[
+ {
+  "t": "Build a modern website quickly for our bakery. Budget is 50000 INR, live by 20 January 2027.",
+  "terms": [
+   "modern",
+   "quickly"
+  ],
+  "budget": "confirmed",
+  "deadline": "unclear",
+  "note": "explicit date plus 'quickly' is kept unclear on purpose"
+ },
+ {
+  "t": "We want a simple clean portfolio site. No budget set yet, we will decide later.",
+  "terms": [
+   "simple",
+   "clean",
+   "later"
+  ],
+  "budget": "missing",
+  "deadline": "missing"
+ },
+ {
+  "t": "Need a custom login and an admin panel for our gym app, ASAP.",
+  "terms": [
+   "custom login",
+   "admin panel",
+   "asap"
+  ],
+  "budget": "missing",
+  "deadline": "unclear"
+ },
+ {
+  "t": "Make a dashboard with real-time updates. Budget ₹1,20,000. Deadline 10 March 2027.",
+  "terms": [
+   "dashboard",
+   "real-time"
+  ],
+  "budget": "confirmed",
+  "deadline": "confirmed"
+ },
+ {
+  "t": "Please create a professional landing page. We have a tight budget.",
+  "terms": [
+   "professional",
+   "tight budget"
+  ],
+  "budget": "unclear",
+  "deadline": "missing"
+ },
+ {
+  "t": "Online shop for candles: 12 product pages, checkout, budget ₹80,000, deadline 15 Feb 2027.",
+  "terms": [],
+  "budget": "confirmed",
+  "deadline": "confirmed"
+ },
+ {
+  "t": "We need an AI chatbot on our site. Not sure about timeline or money yet.",
+  "terms": [
+   "ai",
+   "chatbot"
+  ],
+  "budget": "missing",
+  "deadline": "missing"
+ },
+ {
+  "t": "Mast sa website banao jaldi, budget 30000 hai.",
+  "terms": [
+   "mast",
+   "jaldi"
+  ],
+  "budget": "confirmed",
+  "deadline": "unclear"
+ },
+ {
+  "t": "हमें एक वेबसाइट चाहिए जल्दी, बाद में बताएंगे बजट।",
+  "terms": [
+   "जल्दी",
+   "बाद में"
+  ],
+  "budget": "missing",
+  "deadline": "unclear"
+ },
+ {
+  "t": "Mobile app for deliveries with integrations to our existing systems. Launch by 1 April 2027.",
+  "terms": [
+   "integrations"
+  ],
+  "budget": "missing",
+  "deadline": "confirmed"
+ },
+ {
+  "t": "A sleek, minimal brand site, eye-catching, attractive. Budget around 40k.",
+  "terms": [
+   "sleek",
+   "minimal",
+   "eye-catching",
+   "attractive"
+  ],
+  "budget": "confirmed",
+  "deadline": "missing"
+ },
+ {
+  "t": "We need a multi-user platform with roles and permissions, scalable. Budget 3 lakh, due 30 June 2027.",
+  "terms": [
+   "multi-user",
+   "roles",
+   "permissions",
+   "scalable"
+  ],
+  "budget": "confirmed",
+  "deadline": "confirmed"
+ },
+ {
+  "t": "Fix the checkout bug on our site. It breaks when a coupon is applied.",
+  "terms": [],
+  "budget": "missing",
+  "deadline": "missing"
+ },
+ {
+  "t": "User-friendly app for students, nice UI, quick turnaround.",
+  "terms": [
+   "user-friendly",
+   "nice",
+   "quick turnaround"
+  ],
+  "budget": "missing",
+  "deadline": "unclear"
+ },
+ {
+  "t": "Simple blog with 5 posts, hosted on Vercel. Deadline 5 January 2027. Budget 15000 INR.",
+  "terms": [
+   "simple"
+  ],
+  "budget": "confirmed",
+  "deadline": "confirmed"
+ },
+ {
+  "t": "Build a CRM. Photos and content will come later.",
+  "terms": [
+   "later"
+  ],
+  "budget": "missing",
+  "deadline": "missing"
+ },
+ {
+  "t": "Need a modern, professional site for my clinic, urgently. We'll pay what is fair.",
+  "terms": [
+   "modern",
+   "professional",
+   "urgently",
+   "what is fair"
+  ],
+  "budget": "unclear",
+  "deadline": "unclear"
+ },
+ {
+  "t": "Mobile responsive website with 8 pages, contact form, Google Maps. Budget ₹25,000. Live by 12 February 2027.",
+  "terms": [],
+  "budget": "confirmed",
+  "deadline": "confirmed"
+ },
+ {
+  "t": "Create an AI dashboard, make it modern and scalable, real-time.",
+  "terms": [
+   "ai",
+   "dashboard",
+   "modern",
+   "scalable",
+   "real-time"
+  ],
+  "budget": "missing",
+  "deadline": "missing"
+ },
+ {
+  "t": "Hum ek app chahte hain, thoda sa simple, baad mein features batayenge.",
+  "terms": [
+   "thoda sa",
+   "simple",
+   "baad mein"
+  ],
+  "budget": "missing",
+  "deadline": "missing"
+ }
+]
