@@ -8,6 +8,7 @@ For durable storage set SUPABASE_URL and SUPABASE_SERVICE_KEY and create the tab
 """
 import hmac
 import json
+import logging
 import os
 import re
 import secrets
@@ -89,11 +90,16 @@ class SupabaseStore:
 
     def __init__(self, url: str, key: str):
         self.base = url.rstrip("/") + "/rest/v1/threads"
-        self.headers = {"apikey": key, "Authorization": f"Bearer {key}", "Content-Type": "application/json", "Prefer": "return=representation"}
+        # New sb_secret_ keys are not JWTs: they go in the apikey header only. Legacy service_role keys are JWTs and also need Bearer.
+        self.headers = {"apikey": key, "Content-Type": "application/json", "Prefer": "return=representation"}
+        if not key.startswith("sb_"):
+            self.headers["Authorization"] = f"Bearer {key}"
 
     def _call(self, method, params=None, body=None):
         r = httpx.request(method, self.base, params=params, json=body, headers=self.headers, timeout=8)
-        r.raise_for_status()
+        if r.status_code >= 400:
+            logging.getLogger("briefready").error("supabase %s %s -> %s %s", method, self.base, r.status_code, r.text[:300])
+            r.raise_for_status()
         return r.json() if r.content else []
 
     def create(self, tid, owner_key, title, source, questions):
