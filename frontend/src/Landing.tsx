@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import Stage, { Block } from "./Stage";
+import Journey from "./Journey";
 
 const DEMO: Block[] = ([
   ["Deliverable", "confirmed", "Low"], ["Style", "unclear", "Medium"], ["Content", "unclear", "Medium"],
@@ -70,6 +71,7 @@ export default function Landing({ children }: { children: React.ReactNode }) {
           </label>
         </div>
       </section>
+      <Journey />
       <Xray />
       <section className="steps">
         {STEPS.map(([n, title, text]) => <article key={n} className="step reveal"><b>{n}</b><h3>{title}</h3><p>{text}</p></article>)}

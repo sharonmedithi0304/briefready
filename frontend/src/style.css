@@ -360,3 +360,30 @@ nav, main { position:relative; z-index:1; }
 .feat:hover { transform:translateY(-2px); border-color:var(--accent); } .feat b { font-size:1.05rem; } .feat i { color:var(--muted); font-style:normal; font-size:.85rem; }
 details.dash-sys summary { cursor:pointer; list-style:none; } details.dash-sys summary h3 { display:inline; margin:0; } details.dash-sys summary::after { content:"  ▾"; color:var(--muted); }
 @media (prefers-reduced-motion: reduce) { .feat { transition:none; } }
+
+/* Scroll story */
+.tour-cta { display:flex; align-items:center; gap:14px; justify-content:center; margin:10px 0 18px; flex-wrap:wrap; }
+.journey { position:relative; height:520vh; } .journey.static { height:auto; }
+.j-stick { position:sticky; top:60px; height:calc(100vh - 60px); display:grid; grid-template-columns:1.25fr 1fr; gap:22px; align-items:center; max-width:1180px; margin:0 auto; padding:0 24px; }
+.journey.static .j-stick { position:static; height:auto; padding:30px 24px; }
+@media (max-width:860px){ .j-stick { grid-template-columns:1fr; align-content:center; gap:12px; } .journey { height:560vh; } }
+.j-left { display:flex; flex-direction:column; gap:14px; align-items:flex-start; position:relative; }
+.bot { width:86px; height:94px; animation:bob 3.2s ease-in-out infinite; } .bot-eye { transform-origin:center; animation:blink 4s infinite; } .bot-led { animation:pulse 1.6s infinite; }
+.bot.scanning .bot-eye { fill:#ffc24b; } @keyframes bob { 50% { transform:translateY(-6px); } } @keyframes blink { 94%,100% { transform:scaleY(.15); } } @keyframes pulse { 50% { opacity:.35; } }
+.j-card { position:relative; width:100%; padding:20px 22px; border:1px solid var(--line); border-radius:18px; background:var(--panel); backdrop-filter:blur(10px); overflow:hidden; }
+.j-card p { font-size:clamp(1rem,2vw,1.3rem); line-height:1.7; margin:6px 0 0; }
+.j-card mark { background:transparent; color:inherit; border-bottom:2px solid transparent; transition:all .35s; border-radius:4px; }
+.j-card mark.hit.confirmed { background:rgba(67,230,160,.16); border-color:var(--ok); } .j-card mark.hit.unclear { background:rgba(255,107,138,.18); border-color:var(--gap); } .j-card mark.hit.missing { background:rgba(255,194,75,.16); border-color:var(--warn); }
+.j-card sup { margin-left:2px; font-weight:700; }
+.beam { position:absolute; top:0; bottom:0; width:3px; background:linear-gradient(transparent,#9b8cff,transparent); box-shadow:0 0 18px 4px rgba(155,140,255,.55); transition:opacity .3s; }
+.j-caption { min-height:64px; display:flex; flex-direction:column; gap:4px; } .j-caption b { font-size:1.15rem; } .j-caption span { color:var(--muted); }
+.j-right { display:flex; flex-direction:column; gap:12px; }
+.j-panel { border:1px solid var(--line); border-radius:16px; padding:12px 16px; background:var(--panel); transition:opacity .4s; min-height:92px; } .j-panel h4 { margin:0 0 8px; font-size:.9rem; color:var(--muted); font-weight:600; }
+.j-panel ul { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; } .j-panel li { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 10px; border-radius:10px; border:1px solid var(--line); animation:pop .35s both; }
+.j-panel li.High { border-left:3px solid var(--gap); } .j-panel li.Medium { border-left:3px solid var(--warn); } .j-panel li.Low { border-left:3px solid var(--muted); }
+@keyframes pop { from { opacity:0; transform:translateY(8px); } }
+.j-verdict { display:flex; align-items:center; gap:16px; padding:14px 18px; border-radius:18px; border:1px solid var(--line); opacity:.15; transform:scale(.97); transition:all .5s; background:linear-gradient(135deg,rgba(255,107,138,.16),var(--panel)); }
+.j-verdict.on { opacity:1; transform:none; border-color:var(--gap); } .j-verdict h3 { margin:0; color:var(--gap); font-size:1.5rem; }
+.j-bar { position:absolute; left:24px; right:24px; bottom:6px; height:3px; background:var(--line); border-radius:3px; } .j-bar i { display:block; height:100%; background:var(--accent); border-radius:3px; }
+.journey.static .j-bar { display:none; }
+@media (prefers-reduced-motion: reduce) { .bot, .bot-eye, .bot-led { animation:none; } }
