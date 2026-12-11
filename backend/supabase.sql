@@ -12,3 +12,7 @@ create table if not exists threads (
   expires_at double precision not null
 );
 alter table threads enable row level security;
+
+-- The backend role needs explicit rights when "Grant API access to new tables automatically" is off.
+grant usage on schema public to service_role;
+grant select, insert, update, delete on public.threads to service_role;

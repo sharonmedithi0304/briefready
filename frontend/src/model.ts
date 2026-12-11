@@ -295,7 +295,10 @@ export async function getOwnerThread(id: string, key: string): Promise<OwnerThre
 /** Questions to send the client: the blocking ones first, then what the omission radar says is missing. */
 export function clientQuestions(points: Point[], radar?: Radar): ThreadQuestion[] {
   const out: ThreadQuestion[] = []; const seen = new Set<string>();
-  const add = (id: string, category: string, question: string | null) => { if (question && !seen.has(question) && out.length < 12) { seen.add(question); out.push({ id, category, question }); } };
+  const STOP = new Set(["the", "and", "are", "you", "your", "who", "what", "any", "for", "that", "with", "have", "will", "can", "how", "do", "is", "a", "to", "of", "we", "by", "or", "on", "it", "our", "if", "be"]);
+  const words = (q: string) => new Set((q.toLowerCase().match(/[a-z]+/g) ?? []).filter((w) => w.length > 2 && !STOP.has(w)).map((w) => w.replace(/s$/, "")));
+  const similar = (a: string, b: string) => { const x = words(a), y = words(b); const n = [...x].filter((w) => y.has(w)).length; return n / Math.max(1, Math.min(x.size, y.size)) >= 0.6; };
+  const add = (id: string, category: string, question: string | null) => { if (question && !seen.has(question) && !out.some((o) => similar(o.question, question)) && out.length < 12) { seen.add(question); out.push({ id, category, question }); } };
   points.filter((p) => !resolved(p)).sort((a, b) => ({ High: 0, Medium: 1, Low: 2 }[a.risk] - { High: 0, Medium: 1, Low: 2 }[b.risk])).forEach((p, i) => add(`${p.category}-${i}`, p.category, p.question));
   radar?.items.filter((i) => !i.present).forEach((i) => add(`radar-${i.id}`, "radar", i.question));
   return out;
