@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Board from "./Board";
 import Radar from "./Radar";
+import Particles from "./Particles";
 import Compare from "./Compare";
 import Dashboard from "./Dashboard";
 import Landing from "./Landing";
@@ -247,6 +248,7 @@ export default function App() {
 
   return (
     <>
+      <Particles />
       <nav>
         <b className="brand" onClick={() => { setShowDashboard(false); scrollTo(0, 0); }}>Brief<span>Ready</span></b>
         {result

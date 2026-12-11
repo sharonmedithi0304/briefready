@@ -14,6 +14,7 @@ import {
   Rubric,
   rubric,
   SAMPLES,
+  savedFor,
 } from "./model";
 
 type Filter = "all" | "blind" | "clarify" | "safe";
@@ -68,7 +69,7 @@ export default function Dashboard({
   onSelectRecord: (record: BriefRecord, targetView?: "worlds" | "evidence" | "board" | "compare" | "dashboard") => void;
   onDeleteRecord: (id: string) => void;
   onClearHistory: () => void;
-  onNavigate: (view: "worlds" | "evidence" | "board" | "compare") => void;
+  onNavigate: (view: "worlds" | "evidence" | "board" | "compare" | "radar") => void;
   onFocusCard: (id: string) => void;
 }) {
   const [draft, setDraft] = useState("");
@@ -87,6 +88,12 @@ export default function Dashboard({
 
   useEffect(() => {
     refreshSystem();
+  }, []);
+
+  // Never greet a first-time visitor with an empty screen: open on the saved Gym sample.
+  useEffect(() => {
+    if (!result) onLoadSample((SAMPLES.find((x) => x.name.startsWith("Gym")) ?? SAMPLES[0]).text);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const stats = useMemo(() => {
@@ -163,6 +170,50 @@ export default function Dashboard({
           )}
         </div>
       </header>
+
+      {result && (
+        <section className="hero-card">
+          <div className="hero-main">
+            <p className="eyebrow">Verdict for this client request</p>
+            <h2 className={`verdict-big ${activeRisk}`}>{activeConfidence}</h2>
+            <p className="dash-excerpt">“{source.length > 150 ? `${source.slice(0, 150)}…` : source}”</p>
+            <div className="row tight">
+              <button className="primary" onClick={() => onNavigate("evidence")}>See the evidence</button>
+              <button className="ghost" onClick={() => onNavigate("compare")}>Send client questions</button>
+            </div>
+            <small>Every “confirmed” item is backed by an exact quote from the client’s own words.</small>
+          </div>
+          <div className="hero-ring" style={{ "--ready": activeReady } as React.CSSProperties}>
+            <div className="ring big"><b>{activeReady}%</b></div>
+            <small>quote readiness</small>
+          </div>
+        </section>
+      )}
+
+      {result && (
+        <div className="feat-cards">
+          <button className="feat" onClick={() => onNavigate("radar")}>
+            <small>Omission radar</small>
+            <b>{result.radar?.type ? result.radar.label : "Project type unknown"}</b>
+            <span className={`pill ${result.radar?.alert === "High" ? "red" : result.radar?.alert === "Medium" ? "gold" : "green"}`}>
+              {result.radar?.type ? `${result.radar.alert} omission risk · ${result.radar.items.filter((i) => !i.present).length} missing` : "Open radar"}
+            </span>
+            <i>What the client forgot to say</i>
+          </button>
+          <button className="feat" onClick={() => onNavigate("compare")}>
+            <small>Scope-change watch</small>
+            <b>{savedFor(source)?.change_demo?.result.verdict ?? "Compare a later message"}</b>
+            <span className="pill gold">{savedFor(source)?.change_demo ? `${savedFor(source)!.change_demo!.result.counts.total} changes in demo` : "Before / after"}</span>
+            <i>Budget, deadline and feature creep</i>
+          </button>
+          <button className="feat" onClick={() => onNavigate("compare")}>
+            <small>Client confirmation link</small>
+            <b>Private link, client answers</b>
+            <span className="pill blue">7-day link</span>
+            <i>Answers verified, brief updates</i>
+          </button>
+        </div>
+      )}
 
       <div className="kpis">
         <div className="kpi Settled"><b>{stats.total}</b><span>Briefs checked</span><u style={{ width: `${Math.min(100, stats.total * 12)}%` }} /></div>
@@ -274,9 +325,10 @@ export default function Dashboard({
             </>
           )}
 
-          <div className="dash-sys">
+          <details className="dash-sys">
+            <summary><h3>API &amp; rubric monitor</h3></summary>
             <div className="row between">
-              <h3>API &amp; rubric monitor</h3>
+              <small>System status</small>
               <button className="ghost tight-btn" onClick={refreshSystem}>Refresh</button>
             </div>
             <div className="sys-grid">
@@ -303,7 +355,7 @@ export default function Dashboard({
                 <strong>{rub?.compound_risk_rules ? `${rub.compound_risk_rules.length} active rules` : "—"}</strong>
               </div>
             </div>
-          </div>
+          </details>
         </section>
 
         <section className="panel wide">
