@@ -387,3 +387,4 @@ details.dash-sys summary { cursor:pointer; list-style:none; } details.dash-sys s
 .j-bar { position:absolute; left:24px; right:24px; bottom:6px; height:3px; background:var(--line); border-radius:3px; } .j-bar i { display:block; height:100%; background:var(--accent); border-radius:3px; }
 .journey.static .j-bar { display:none; }
 @media (prefers-reduced-motion: reduce) { .bot, .bot-eye, .bot-led { animation:none; } }
+@media (max-width:860px){ .bot { width:52px; height:58px; } .j-card p { font-size:1rem; line-height:1.55; } .j-panel { min-height:0; } }

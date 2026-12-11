@@ -67,10 +67,11 @@ export default function Journey() {
     const el = box.current; if (!el) return;
     cancelAnimationFrame(playing.current);
     const top = el.getBoundingClientRect().top + scrollY, span = el.offsetHeight - innerHeight, t0 = performance.now(), D = 20000;
-    const stop = () => { cancelAnimationFrame(playing.current); removeEventListener("wheel", stop); removeEventListener("touchstart", stop); };
+    const root = document.documentElement; root.style.scrollBehavior = "auto";
+    const stop = () => { root.style.scrollBehavior = ""; cancelAnimationFrame(playing.current); removeEventListener("wheel", stop); removeEventListener("touchstart", stop); };
     addEventListener("wheel", stop, { passive: true }); addEventListener("touchstart", stop, { passive: true });
-    const frame = (now: number) => { const k = clamp((now - t0) / D); scrollTo(0, top + span * k); if (k < 1) playing.current = requestAnimationFrame(frame); else stop(); };
-    scrollTo(0, top); playing.current = requestAnimationFrame(frame);
+    const frame = (now: number) => { const k = clamp((now - t0) / D); scrollTo({ top: top + span * k, behavior: "instant" as ScrollBehavior }); if (k < 1) playing.current = requestAnimationFrame(frame); else stop(); };
+    scrollTo({ top, behavior: "instant" as ScrollBehavior }); playing.current = requestAnimationFrame(frame);
   }
 
   return (
