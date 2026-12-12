@@ -1,12 +1,48 @@
 .robot { position:relative; width:100%; height:100%; filter:drop-shadow(0 8px 14px var(--shadow)) drop-shadow(0 0 10px #35e6ff40); }
 .robot canvas,.robot svg { position:absolute; inset:0; width:100%; height:100%; display:block; }
-/* Persistent corner placement. Clicks pass through, so it never blocks a control. */
-.companion { position:fixed; right:12px; bottom:10px; width:114px; height:116px; z-index:4; pointer-events:none; }
-/* Room to scroll the last content clear of the robot. */
-body:has(.companion) main { padding-bottom:128px; }
+/* The companion: one element that is a panel when open and a floating avatar when minimised. */
+.companion { position:fixed; right:12px; z-index:6; display:flex; flex-direction:column; gap:10px; }
+.companion header { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+.companion header b { display:block; font-family:"Space Grotesk",system-ui,sans-serif; }
+.bot-where { display:inline-block; margin-top:4px; padding:1px 9px; border-radius:99px; border:1px solid var(--line); color:var(--muted); font-size:.72rem; }
+.bot-slot { position:relative; flex:none; }
+.bot-body { display:flex; flex-direction:column; gap:10px; min-height:0; }
+.bot-dialogue { overflow:auto; min-height:56px; padding:10px 12px; border-radius:14px 14px 14px 4px; background:var(--field); border:1px solid var(--line); font-size:.85rem; }
+.bot-dialogue p { margin:0 0 6px; } .bot-dialogue p:last-child { margin:0; } .bot-dialogue p.now { color:var(--accent); }
+.bot-caption { min-height:58px; padding:6px 10px; border-radius:10px; background:#05070dd9; color:#f2f3f8; font-size:.8rem; text-align:center; }
+.bot-caption small { font-size:.6rem; letter-spacing:.14em; text-transform:uppercase; color:#9096a8; }
+.bot-controls { display:flex; gap:6px; } .bot-controls .primary { flex:1; }
+.companion .bot-icon { width:34px; height:34px; padding:0; flex:none; display:grid; place-items:center; }
+
+.companion.open { width:260px; padding:14px; border-radius:22px; border:1px solid var(--glass-line); background:var(--glass); box-shadow:0 18px 50px var(--shadow), inset 0 1px 0 #ffffff14;
+  -webkit-backdrop-filter:blur(18px) saturate(150%); backdrop-filter:blur(18px) saturate(150%); }
+.companion.open .bot-slot { height:148px; } .companion.open .bot-open { display:none; }
+/* Over content rather than beside it, so it needs a solid backing. */
+.companion.floating.open { bottom:12px; background:var(--pop); max-height:calc(100vh - 84px); overflow:auto; }
+
+.companion.min { bottom:10px; width:104px; height:112px; }
+.companion.min header,.companion.min .bot-body { display:none; }
+.companion.min .bot-slot { height:100%; }
+.bot-open { position:absolute; inset:0; width:100%; height:100%; border:0; border-radius:26px; background:transparent; }
+
+/* Docked: the app makes room, so nothing sits underneath. The top bar keeps its full width. */
+@media screen and (min-width:1280px) {
+  .companion.docked.open { top:72px; max-height:calc(100vh - 84px); }
+  .companion.docked.open .bot-dialogue { flex:1 1 auto; }
+  body:has(.companion.docked.open) #root { padding-right:284px; }
+  body:has(.companion.docked.open) #root > nav { margin-right:-284px; }
+}
+/* Room to scroll the last content clear of the avatar. */
+body:has(.companion.min) main { padding-bottom:124px; }
 /* Stay out of the way of the landing page's answer form. */
 body:has(.crew-ask) .companion { display:none; }
-@media (max-width:760px) { .companion { width:70px; height:72px; right:6px; bottom:6px; } body:has(.companion) main { padding-bottom:84px; } }
+@media (max-width:760px) {
+  .companion.min { width:70px; height:76px; right:6px; bottom:6px; }
+  .companion.floating.open { left:8px; right:8px; bottom:8px; width:auto; max-height:62vh; }
+  .companion.floating.open .bot-slot { height:96px; }
+  body:has(.companion.min) main { padding-bottom:88px; }
+  body:has(.companion.open) main { padding-bottom:64vh; }
+}
 /* State buttons, shown only with ?robot in the address. */
 .robot-preview { position:fixed; left:10px; bottom:10px; z-index:6; display:flex; flex-wrap:wrap; gap:4px; max-width:min(430px,calc(100vw - 130px)); padding:8px; border-radius:14px; background:var(--pop); border:1px solid var(--line); }
 .robot-preview button { padding:4px 10px; font-size:.74rem; text-transform:capitalize; }

@@ -252,7 +252,7 @@ export default function App() {
     <>
       <Particles />
       {/* Outside the screen switch, so it stays mounted across every view. */}
-      <Companion />
+      <Companion screen={screen} busy={busy} error={error} warning={result?.warning ?? ""} text={text} source={result ? source : ""} points={points} ready={ready} />
       <nav>
         <b className="brand" onClick={() => { setShowDashboard(false); scrollTo(0, 0); }}>Brief<span>Ready</span></b>
         {result
@@ -386,7 +386,7 @@ export default function App() {
             <Proof key={source} source={source} discarded={result.discarded} />
           </section>
 
-          <section className="column">
+          <section className="column" data-stage="classification">
             {groups.map(([title, items]) => items.length > 0 &&
               <div key={title}><h3 className="group">{title} <span>{items.length}</span></h3>{items.map(card)}</div>)}
           </section>
@@ -397,7 +397,7 @@ export default function App() {
                 blocks={byCategory(points).map((p) => ({ id: p.id, title: p.title, risk: p.risk, status: resolved(p) ? "confirmed" : p.status }))} />
               <small className="hint">Solid = settled · Glass = unclear · Outline = missing. Click a block.</small>
             </div>
-            <div className="panel">
+            <div className="panel" data-stage="results">
               <div className="row tight">
                 {(Object.keys(TABS) as (keyof typeof TABS)[]).map((name) =>
                   <button key={name} className={tab === name ? "primary" : "ghost"} onClick={() => { setTab(name); setCopied(""); }}>{name}</button>)}
