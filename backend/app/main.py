@@ -53,7 +53,7 @@ _DEFAULT_WARNING = "AI is unavailable, so only basic keyword rules ran. Results 
 @asynccontextmanager
 async def lifespan(app_instance: FastAPI):
     app_instance.state.http_client = httpx.AsyncClient(
-        timeout=httpx.Timeout(connect=5.0, read=20.0, write=5.0, pool=5.0),
+        timeout=httpx.Timeout(connect=3.5, read=12.0, write=4.0, pool=3.5),
         limits=httpx.Limits(max_connections=20, max_keepalive_connections=10),
     )
     try:
@@ -179,6 +179,7 @@ async def run(body: Request_, request: Request, response: Response):
         "mode": "ai",
         "model": None,
         "fallback_used": False,
+        "cached": False,
         "attempts": 0,
         "latency_ms": 0,
         "error_code": None,
@@ -195,6 +196,7 @@ async def run(body: Request_, request: Request, response: Response):
                 {
                     "model": extraction["model"],
                     "fallback_used": extraction["fallback_used"],
+                    "cached": extraction.get("cached", False),
                     "attempts": extraction["attempts"],
                     "latency_ms": extraction["latency_ms"],
                 }

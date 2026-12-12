@@ -32,15 +32,24 @@ export default function Compare({ source, points, result, adopt, saved }: {
     try {
       const hit = savedFor(source);
       const same = hit && reply.trim() === replyFor(source);
-      if (same) await new Promise((r) => setTimeout(r, 600));
+      if (same) await new Promise((r) => setTimeout(r, 200));
       const found = same ? hit.after : await analyze(`${source}${JOIN}${reply.trim()}`);
       // A confirmed point quoted from the client's reply means the client answered that category.
       const start = Array.from(source + JOIN).length;
       const HEDGE = /\b(maybe|not sure|tbd|depends|decide later|will tell|not decided|don't know|dont know|pata nahi)\b/i;
       const answered = new Map(found.points.filter((p) => p.status === "confirmed" && p.spans.some(([s]) => s >= start) && !p.quotes.some((q) => HEDGE.test(q))).map((p) => [p.category, p.quotes.join(" · ")]));
-      const adjusted = found.points.map((p) => (p.status !== "confirmed" && answered.has(p.category) && !p.answer ? { ...p, answer: answered.get(p.category) } : p));
-      let ready = readinessOf(adjusted);
-      try { ready = (await reviewRisk(adjusted, `${source}${JOIN}${reply.trim()}`)).risk_profile.readiness_score; } catch { /* keep the local estimate */ }
+      let didAdjust = false;
+      const adjusted = found.points.map((p) => {
+        if (p.status !== "confirmed" && answered.has(p.category) && !p.answer) {
+          didAdjust = true;
+          return { ...p, answer: answered.get(p.category) };
+        }
+        return p;
+      });
+      let ready = readinessOf(adjusted, didAdjust ? undefined : found.risk_profile);
+      if (didAdjust) {
+        try { ready = (await reviewRisk(adjusted, `${source}${JOIN}${reply.trim()}`)).risk_profile.readiness_score; } catch { /* keep the local estimate */ }
+      }
       setAfter({ result: found, reply: reply.trim(), points: adjusted, ready });
     }
         catch (e) { setError((e as Error).message); }

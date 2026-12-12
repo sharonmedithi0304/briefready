@@ -33,6 +33,7 @@ export interface ApiMeta {
   mode: "ai" | "rules";
   model: string | null;
   fallback_used: boolean;
+  cached?: boolean;
   attempts: number;
   latency_ms: number;
   error_code: string | null;
@@ -76,12 +77,22 @@ async function readErrorDetail(reply: Response, fallback: string): Promise<strin
   return fallback;
 }
 
+const ANALYZE_CACHE_TTL_MS = 5 * 60_000;
+const _analyzeCache = new Map<string, { expires: number; data: Result }>();
+
 export async function analyze(text: string): Promise<Result> {
+  const key = text.trim();
+  const hit = _analyzeCache.get(key);
+  if (hit && hit.expires > Date.now()) {
+    return structuredClone(hit.data);
+  }
+  _analyzeCache.delete(key);
+
   let reply: Response;
   try {
     reply = await fetch(`${API}/api/analyze`, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }),
-      signal: AbortSignal.timeout(90000),
+      signal: AbortSignal.timeout(45000),
     });
   } catch {
     throw new Error("Cannot reach the server. It may be waking up; try again in a minute.");
@@ -93,7 +104,15 @@ export async function analyze(text: string): Promise<Result> {
   if (!reply.ok) {
     throw new Error(await readErrorDetail(reply, "The request could not be analysed. Check its length and try again."));
   }
-  return reply.json();
+  const data: Result = await reply.json();
+  if (data.mode === "ai") {
+    if (_analyzeCache.size >= 15) {
+      const oldest = _analyzeCache.keys().next().value;
+      if (oldest !== undefined) _analyzeCache.delete(oldest);
+    }
+    _analyzeCache.set(key, { expires: Date.now() + ANALYZE_CACHE_TTL_MS, data: structuredClone(data) });
+  }
+  return data;
 }
 
 export async function verifyQuote(text: string, quote: string): Promise<{ found: boolean; match: string | null }> {
@@ -130,8 +149,12 @@ export async function fetchHealth(): Promise<HealthStatus> {
   return reply.json();
 }
 
+let _lastWarmupAt = 0;
 export function warmupServer(): void {
-  fetchHealth().catch(() => {});
+  const now = Date.now();
+  if (now - _lastWarmupAt < 180_000) return;
+  _lastWarmupAt = now;
+  fetchHealth().catch(() => { _lastWarmupAt = 0; });
 }
 
 export const resolved = (p: Point) => p.status === "confirmed" || !!p.answer?.trim();

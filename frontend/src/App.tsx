@@ -102,7 +102,7 @@ export default function App() {
     setBusy(true); setError("");
     try {
       const hit = savedFor(inputText);
-      if (hit) await new Promise((r) => setTimeout(r, 700));
+      if (hit) await new Promise((r) => setTimeout(r, 200));
       const found = hit ? hit.analysis : await analyze(inputText);
       setSaved(!!hit);
       dirty.current = false;
@@ -188,7 +188,7 @@ export default function App() {
       <h2>Your turn. <span>Paste the request.</span></h2>
       <div className="panel">
         <label htmlFor="request">Client message</label>
-        <textarea id="request" rows={6} maxLength={5000} value={text} onChange={(e) => setText(e.target.value)} placeholder="Hi! We need a website…" />
+        <textarea id="request" rows={6} maxLength={5000} value={text} onFocus={() => warmupServer()} onChange={(e) => { warmupServer(); setText(e.target.value); }} placeholder="Hi! We need a website…" />
         <small>{text.length}/5000 · Text may be processed by Google Gemini. Do not paste confidential or personal data.</small>
         <div className="row">
           {SAMPLES.map((s) => <button key={s.name} className="ghost" onClick={() => setText(s.text)}>{s.name} sample</button>)}
