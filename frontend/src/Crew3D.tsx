@@ -9,6 +9,9 @@ const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const ease = (x: number) => { x = clamp(x); return x * x * (3 - 2 * x); };
 const back = (x: number) => { x = clamp(x); const c = 1.9; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
 
+/** Frame-rate independent easing toward a goal (same feel at 60, 90 or 144 Hz). */
+const damp = (cur: number, goal: number, rate: number, dt: number) => cur + (goal - cur) * (1 - Math.exp(-rate * dt));
+
 /** Camera path: [progress, position, target]. */
 const PATH: [number, number[], number[]][] = [
   [0.0, [-3.0, 3.4, 14], [-3.0, 1.2, 0]],
@@ -21,6 +24,15 @@ const PATH: [number, number[], number[]][] = [
   [0.90, [2.0, 3.8, 12.4], [2.4, 2.9, 0]],
   [1.0, [1.2, 4.4, 15.5], [1.2, 3.6, 0]],
 ];
+/** Smooth camera: cubic Hermite through the keyframes, so speed never drops to zero between them (no stop-start). */
+function pathAt(p: number, which: 1 | 2, out: THREE.Vector3) {
+  const n = PATH.length; let i = 0; while (i < n - 2 && p > PATH[i + 1][0]) i++;
+  const ta = PATH[i][0], tb = PATH[i + 1][0], h = tb - ta, u = clamp((p - ta) / h);
+  const u2 = u * u, u3 = u2 * u, h00 = 2 * u3 - 3 * u2 + 1, h10 = u3 - 2 * u2 + u, h01 = -2 * u3 + 3 * u2, h11 = u3 - u2;
+  const tan = (j: number, c: number) => (j <= 0 || j >= n - 1 ? 0 : (PATH[j + 1][which][c] - PATH[j - 1][which][c]) / (PATH[j + 1][0] - PATH[j - 1][0]));
+  const v = [0, 1, 2].map((c) => h00 * PATH[i][which][c] + h10 * h * tan(i, c) + h01 * PATH[i + 1][which][c] + h11 * h * tan(i + 1, c));
+  return out.set(v[0], v[1], v[2]);
+}
 const CAPTIONS = [
   { at: 0, who: "THE LENS · READY", title: "", text: "" },
   { at: 0.14, who: "A MESSAGE ARRIVES", title: "A messy client message", text: "Friendly, short, and full of unknowns. This is where quotes go wrong." },
@@ -315,13 +327,11 @@ export default function Crew3D({ onReady }: { onReady?: () => void }) {
     let visible = true; const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; }, { rootMargin: "100px" }); io.observe(section);
     const camPos = new THREE.Vector3(), camTgt = new THREE.Vector3(), look = new THREE.Vector3(), ptmp = new THREE.Vector3(), lensGoal = new THREE.Vector3(3.7, 0.6, 1.6), lensCur = lensGoal.clone();
     const wp = new THREE.Vector3();
-    let capNow = -1, raf = 0, smooth = prog.current; const clock = new THREE.Clock();
+    let capNow = -1, raf = 0, smooth = prog.current, lastT = 0, botInit = false; const clock = new THREE.Clock();
     const frame = () => {
       raf = requestAnimationFrame(frame); if (!visible || document.hidden) return;
-      const t = clock.getElapsedTime(); smooth += (prog.current - smooth) * 0.085; const p = smooth;
-      let i = 0; while (i < PATH.length - 2 && p > PATH[i + 1][0]) i++;
-      const [p0, a0, t0] = PATH[i], [p1, a1, t1] = PATH[i + 1], k = ease((p - p0) / (p1 - p0));
-      camPos.set(a0[0], a0[1], a0[2]).lerp(ptmp.set(a1[0], a1[1], a1[2]), k); camTgt.set(t0[0], t0[1], t0[2]).lerp(ptmp.set(t1[0], t1[1], t1[2]), k);
+      const t = clock.getElapsedTime(), dt = Math.min(0.05, Math.max(0.001, t - lastT)); lastT = t; smooth = damp(smooth, prog.current, 5.2, dt); const p = smooth;
+      pathAt(p, 1, camPos); pathAt(p, 2, camTgt);
       camPos.z += Math.max(0, 1.75 / camera.aspect - 1) * 4;
       camera.position.copy(camPos).add(look.set(Math.sin(t * 0.3) * 0.08, Math.cos(t * 0.25) * 0.05, 0)); camera.lookAt(camTgt);
       const wd = ease((p - 0.02) / 0.13);
@@ -335,12 +345,12 @@ export default function Crew3D({ onReady }: { onReady?: () => void }) {
       const cur = Math.min(tokens.length - 1, Math.floor(scan * tokens.length));
       const scanning = scan > 0 && scan < 1;
       if (p < 0.30) lensGoal.set(3.7, 0.6, 1.6);
-      else if (p < 0.50) lensGoal.copy(tokPos(tokens[cur])).setZ(HOVER);
-      else if (p < 0.60) { const vt = verifyToks[Math.min(verifyToks.length - 1, Math.floor(verify * verifyToks.length))].tk; lensGoal.copy(tokPos(vt)).setZ(HOVER); }
+      else if (p < 0.50) { const f = Math.min(tokens.length - 1, scan * tokens.length), a = Math.floor(f), b = Math.min(tokens.length - 1, a + 1); lensGoal.copy(tokPos(tokens[a])).lerp(tokPos(tokens[b]), f - a).setZ(HOVER); }
+      else if (p < 0.60) { const f = Math.min(verifyToks.length - 1, verify * verifyToks.length), a = Math.floor(f), b = Math.min(verifyToks.length - 1, a + 1); lensGoal.copy(tokPos(verifyToks[a].tk)).lerp(tokPos(verifyToks[b].tk), ease(f - a)).setZ(HOVER); }
       else lensGoal.set(3.7, 2.2, 2.3);
-      lensCur.lerp(lensGoal, 0.12); lens.position.copy(lensCur).add(ptmp.set(0, Math.sin(t * 2) * 0.03, Math.sin(t * 1.7) * 0.04));
+      lensCur.lerp(lensGoal, 1 - Math.exp(-6 * dt)); lens.position.copy(lensCur).add(ptmp.set(0, Math.sin(t * 2) * 0.03, Math.sin(t * 1.7) * 0.04));
       const lensOut = ease((p - 0.6) / 0.06); lens.scale.setScalar(Math.max(0.0001, 1 - lensOut)); lens.visible = lensOut < 0.999;
-      lens.rotation.z = Math.sin(t * 0.9) * 0.05; const onPaper = p >= 0.30 && p < 0.60; beamMat.opacity += ((onPaper ? 0.16 : 0.02) - beamMat.opacity) * 0.15; hit.visible = onPaper;
+      lens.rotation.z = Math.sin(t * 0.9) * 0.05; const onPaper = p >= 0.30 && p < 0.60; beamMat.opacity = damp(beamMat.opacity, onPaper ? 0.16 : 0.02, 9, dt); hit.visible = onPaper;
       beam.position.z = -lens.position.z / 2; beam.scale.set(1, lens.position.z / HOVER, 1); hit.position.z = -lens.position.z + 0.01;
       edgeMat.color.set(p > 0.5 && p < 0.6 ? 0x43e6a0 : 0x9b8cff); edgeMat.emissive.copy(edgeMat.color);
       drawDoc(p >= 0.5 ? tokens.length : cur, scanning, 0);
@@ -368,9 +378,13 @@ export default function Crew3D({ onReady }: { onReady?: () => void }) {
       // verdict stamp above the finished tower
       const vd = back((p - 0.9) / 0.08); stamp.scale.set(vd * 4.6, vd * 4.6 * 210 / 900, 1); stamp.position.y = 7.3 + Math.sin(t * 1.5) * 0.04;
       // robot watches
-      lens.getWorldPosition(wp); const dx = wp.x - bot.g.position.x;
-      bot.g.position.x = camTgt.x + camera.aspect * (1.4 - 2.85 * ease((p - 0.28) / 0.06)); bot.g.position.y = -0.1 + Math.sin(t * 1.8) * 0.02; bot.head.rotation.y = clamp(Math.atan2(dx, 9), -0.6, 0.6); bot.head.rotation.x = -0.1;
-      const raise = onPaper ? 1 : p > 0.9 ? 0.6 : 0; bot.arms[0].rotation.z = -0.22 - Math.sin(t * 1.5) * 0.04; bot.arms[1].rotation.z += ((0.22 + raise * (1.9 + Math.sin(t * 4) * 0.12)) - bot.arms[1].rotation.z) * 0.12;
+      lens.getWorldPosition(wp);
+      // The robot glides to its watching spot over a long, eased window and follows with a soft spring, so it never snaps or lurches.
+      const botGoal = camTgt.x + camera.aspect * (1.4 - 2.85 * ease((p - 0.26) / 0.12)), prevX = botInit ? bot.g.position.x : botGoal; botInit = true;
+      bot.g.position.x = damp(prevX, botGoal, 4, dt); const vx = (bot.g.position.x - prevX) / dt, dx = wp.x - bot.g.position.x;
+      bot.g.position.y = -0.1 + Math.sin(t * 1.8) * 0.02; bot.g.rotation.z = damp(bot.g.rotation.z, clamp(-vx * 0.03, -0.08, 0.08), 6, dt);
+      bot.head.rotation.y = damp(bot.head.rotation.y, clamp(Math.atan2(dx, 9), -0.6, 0.6), 7, dt); bot.head.rotation.x = -0.1;
+      const raise = onPaper ? 1 : p > 0.9 ? 0.6 : 0; bot.arms[0].rotation.z = -0.22 - Math.sin(t * 1.5) * 0.04; bot.arms[1].rotation.z = damp(bot.arms[1].rotation.z, 0.22 + raise * (1.9 + Math.sin(t * 4) * 0.12), 7, dt);
       const clawOpen = 0.18 + (onPaper ? 0.3 + Math.sin(t * 6) * 0.22 : Math.sin(t * 1.3) * 0.05); bot.claws.forEach((cl, n) => { cl[0].rotation.z = clawOpen * (n ? 1 : 1); cl[1].rotation.z = -clawOpen; });
       bot.tip.scale.setScalar(1 + 0.25 * Math.sin(t * 5)); bot.eyes.forEach((e) => { e.scale.setScalar(1 + (onPaper ? 0.1 * Math.sin(t * 8) : 0)); });
       dust.rotation.y = t * 0.01;

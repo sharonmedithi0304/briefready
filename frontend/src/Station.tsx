@@ -2,6 +2,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { SAMPLES, savedFor, replyFor, type Point } from "./model";
 
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const ease = (x: number) => { x = clamp(x); return x * x * (3 - 2 * x); };
+/** Where the rail robot stands, in node units (0 = Scan ... 4 = Watch). It stays on a step's node while that step's work runs,
+ *  then travels to the next node during the last 20% of the step, so it arrives exactly as the next step begins. */
+const TRAVEL = 0.2;
+const botTarget = (p: number) => { const ph = Math.min(4, Math.floor(p * 5)), pp = p * 5 - ph; return ph >= 4 ? 4 : ph + ease((pp - (1 - TRAVEL)) / TRAVEL); };
 const WORDS = ["Scan", "Flag", "Ask", "Confirm", "Watch"];
 const BLURB = ["The lens reads every word of the client message.", "Unclear and never-mentioned items get marked.", "A private link asks the client only what is missing.", "Replies are verified word for word and readiness climbs.", "A later message is checked for deadline, page and scope creep."];
 type Line = { phase: number; text: string; kind: "ok" | "bad" | "info" | "warn" };
@@ -41,6 +46,8 @@ export default function Station() {
   const reply = replyFor(sample);
   const box = useRef<HTMLElement>(null);
   const [p, setP] = useState(0);
+  const botEl = useRef<HTMLDivElement>(null), beamEl = useRef<HTMLElement>(null), botGoal = useRef(0);
+  botGoal.current = botTarget(p);
   const goto = (i: number) => {
     const el = box.current; if (!el) return;
     if (reduced) { setP(i * 0.2 + 0.1); return; }
@@ -53,6 +60,23 @@ export default function Station() {
     const on = () => { const el = box.current; if (!el) return; const r = el.getBoundingClientRect(); setP(clamp(-r.top / Math.max(1, r.height - innerHeight))); };
     on(); addEventListener("scroll", on, { passive: true }); addEventListener("resize", on);
     return () => { removeEventListener("scroll", on); removeEventListener("resize", on); };
+  }, [reduced]);
+
+  // The robot follows its target with a critically damped spring: no snapping, no overshoot, same feel at any refresh rate.
+  useEffect(() => {
+    const place = (pos: number, vel: number) => {
+      if (botEl.current) { botEl.current.style.left = `${10 + 20 * pos}%`; botEl.current.style.transform = `translateX(-50%) rotate(${clamp(vel * 2.2, -6, 6)}deg)`; }
+      if (beamEl.current) beamEl.current.style.width = `${20 * pos}%`;
+    };
+    if (reduced) { place(botGoal.current, 0); return; }
+    let pos = botGoal.current, vel = 0, last = performance.now(), raf = 0; const w = 8; place(pos, 0);
+    const loop = (now: number) => {
+      raf = requestAnimationFrame(loop);
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      const goal = botGoal.current; if (Math.abs(goal - pos) < 0.0004 && Math.abs(vel) < 0.0004) { if (pos !== goal) { pos = goal; vel = 0; place(pos, 0); } return; }
+      vel += (w * w * (goal - pos) - 2 * w * vel) * dt; pos += vel * dt; place(pos, vel);
+    };
+    raf = requestAnimationFrame(loop); return () => cancelAnimationFrame(raf);
   }, [reduced]);
 
   const lines = useMemo<Line[]>(() => {
@@ -97,8 +121,8 @@ export default function Station() {
         <p className="eyebrow">The loop · click a step</p>
         <h2 className="st-sr">Scan. Flag. Ask. Confirm. Watch.</h2>
         <div className="st-rail" role="tablist" aria-label="The five steps">
-          <i className="st-beam" style={{ width: `${clamp((p - 0.1) / 0.8) * 80}%` }} />
-          <div className="st-bot" style={{ left: `${10 + 80 * clamp((p - 0.1) / 0.8)}%` }}><RailBot /></div>
+          <i ref={beamEl} className="st-beam" style={{ width: "0%" }} />
+          <div ref={botEl} className="st-bot" style={{ left: "10%" }}><RailBot /></div>
           {WORDS.map((w, i) => (
             <button key={w} role="tab" aria-selected={i === phase} className={`st-node ${i === phase ? "on" : i < phase ? "past" : ""}`} onClick={() => goto(i)}>
               <span className="st-dot">{i < phase ? "✓" : i + 1}</span><b>{w}</b>

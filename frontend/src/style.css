@@ -438,7 +438,7 @@ details.dash-sys summary { cursor:pointer; list-style:none; } details.dash-sys s
 .st-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 .st-rail { position:relative; display:flex; justify-content:space-between; gap:6px; padding:10px 6px 0; }
 .st-rail::before { content:""; position:absolute; left:6%; right:6%; top:27px; height:3px; border-radius:3px; background:var(--line); }
-.st-beam { position:absolute; left:6%; top:27px; height:3px; max-width:88%; border-radius:3px; background:linear-gradient(90deg,var(--ok),var(--accent)); box-shadow:0 0 14px var(--accent); transition:width .25s; }
+.st-beam { position:absolute; left:6%; top:27px; height:3px; max-width:88%; border-radius:3px; background:linear-gradient(90deg,var(--ok),var(--accent)); box-shadow:0 0 14px var(--accent);  }
 .st-node { position:relative; z-index:1; flex:1; display:flex; flex-direction:column; align-items:center; gap:6px; background:none; border:0; color:#6d7290; cursor:pointer; font:inherit; padding:0; }
 .st-node b { font-size:clamp(.8rem,1.6vw,1.05rem); letter-spacing:.02em; }
 .st-dot { width:34px; height:34px; border-radius:50%; display:grid; place-items:center; background:var(--bg); border:2px solid var(--line); font-weight:700; transition:all .3s; }
@@ -470,7 +470,7 @@ details.dash-sys summary { cursor:pointer; list-style:none; } details.dash-sys s
 .st-rail { padding-top:66px; }
 .st-rail::before { left:10%; right:10%; top:83px; }
 .st-beam { left:10%; top:83px; max-width:80%; }
-.st-bot { position:absolute; top:2px; width:78px; height:60px; transform:translateX(-50%); transition:left .25s linear; pointer-events:none; z-index:2; filter:drop-shadow(0 6px 10px rgba(0,0,0,.5)); }
+.st-bot { position:absolute; top:2px; width:78px; height:60px; transform:translateX(-50%); pointer-events:none; z-index:2; filter:drop-shadow(0 6px 10px rgba(0,0,0,.5)); }
 .st-bot .rb-body { animation:rbbob 1.1s ease-in-out infinite; transform-origin:55px 62px; }
 .st-bot .rb-eye { animation:rbblink 4s infinite; transform-box:fill-box; transform-origin:center; }
 .st-bot .rb-claw { animation:rbclaw 1.2s ease-in-out infinite; transform-origin:99px 47px; } .st-bot .rb-c2 { transform-origin:99px 47px; }
@@ -481,3 +481,6 @@ details.dash-sys summary { cursor:pointer; list-style:none; } details.dash-sys s
 .st-rail { padding-top:84px; } .st-rail::before,.st-beam { top:101px; } .st-bot { top:2px; width:104px; height:80px; }
 @keyframes rbblink { 0%,91%,100% { transform:scaleY(1); } 95% { transform:scaleY(.1); } }
 @media (max-width:900px){ .st-rail { padding-top:68px; } .st-rail::before,.st-beam { top:85px; } .st-bot { width:76px; height:58px; } }
+
+/* Rail robot is positioned by a spring in Station.tsx; keep CSS from fighting it */
+.st-bot { transform-origin:50% 90%; will-change:left,transform; }
