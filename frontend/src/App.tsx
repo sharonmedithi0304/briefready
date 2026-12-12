@@ -4,6 +4,7 @@ import Radar from "./Radar";
 import Particles from "./Particles";
 import Compare from "./Compare";
 import Dashboard from "./Dashboard";
+import Mic from "./Mic";
 import Landing from "./Landing";
 import Proof from "./Proof";
 import Sheet from "./Sheet";
@@ -188,7 +189,7 @@ export default function App() {
       <h2>Your turn. <span>Paste the request.</span></h2>
       <div className="panel">
         <label htmlFor="request">Client message</label>
-        <textarea id="request" rows={6} maxLength={5000} value={text} onFocus={() => warmupServer()} onChange={(e) => { warmupServer(); setText(e.target.value); }} placeholder="Hi! We need a website…" />
+        <div className="ta-wrap"><textarea id="request" rows={6} maxLength={5000} value={text} onFocus={() => warmupServer()} onChange={(e) => { warmupServer(); setText(e.target.value); }} placeholder="Hi! We need a website…" /><Mic value={text} onChange={(t) => { warmupServer(); setText(t); }} /></div>
         <small>{text.length}/5000 · Text may be processed by Google Gemini. Do not paste confidential or personal data.</small>
         <div className="row">
           {SAMPLES.map((s) => <button key={s.name} className="ghost" onClick={() => setText(s.text)}>{s.name} sample</button>)}
