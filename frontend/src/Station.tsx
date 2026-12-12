@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { SAMPLES, savedFor, replyFor, type Point } from "./model";
 
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
-const WORDS = ["Scan.", "Flag.", "Ask.", "Confirm.", "Watch."];
+const WORDS = ["Scan", "Flag", "Ask", "Confirm", "Watch"];
+const BLURB = ["The lens reads every word of the client message.", "Unclear and never-mentioned items get marked.", "A private link asks the client only what is missing.", "Replies are verified word for word and readiness climbs.", "A later message is checked for deadline, page and scope creep."];
 type Line = { phase: number; text: string; kind: "ok" | "bad" | "info" | "warn" };
 
 /** Highlights the quoted spans of a point list inside the text. */
@@ -19,6 +20,12 @@ export default function Station() {
   const reply = replyFor(sample);
   const box = useRef<HTMLElement>(null);
   const [p, setP] = useState(0);
+  const goto = (i: number) => {
+    const el = box.current; if (!el) return;
+    if (reduced) { setP(i * 0.2 + 0.1); return; }
+    const y = el.getBoundingClientRect().top + scrollY + (el.offsetHeight - innerHeight) * (i * 0.2 + 0.1);
+    const root = document.documentElement, prev = root.style.scrollBehavior; root.style.scrollBehavior = "auto"; scrollTo({ top: y, behavior: "auto" }); root.style.scrollBehavior = prev;
+  };
   const [reduced] = useState(() => !!matchMedia?.("(prefers-reduced-motion: reduce)").matches);
   useEffect(() => {
     if (reduced) { setP(0.99); return; }
@@ -66,26 +73,31 @@ export default function Station() {
   return (
     <section ref={box} className={`station ${reduced ? "static" : ""}`} aria-label="Scan, flag, ask, confirm, watch">
       <div className="st-stick">
-        <p className="eyebrow">The loop</p>
-        <h2 className="st-words">{WORDS.map((w, i) => <span key={w} className={i === phase ? "on" : i < phase ? "past" : ""}>{w} </span>)}</h2>
+        <p className="eyebrow">The loop · click a step</p>
+        <h2 className="st-sr">Scan. Flag. Ask. Confirm. Watch.</h2>
+        <div className="st-rail" role="tablist" aria-label="The five steps">
+          <i className="st-beam" style={{ width: `${clamp(p) * 100}%` }} />
+          {WORDS.map((w, i) => (
+            <button key={w} role="tab" aria-selected={i === phase} className={`st-node ${i === phase ? "on" : i < phase ? "past" : ""}`} onClick={() => goto(i)}>
+              <span className="st-dot">{i < phase ? "✓" : i + 1}</span><b>{w}</b>
+            </button>
+          ))}
+        </div>
+        <p className="st-blurb" key={phase}>{BLURB[phase]}</p>
         <div className="st-grid">
           <div className="st-col st-left">
             <small>Open gaps</small>
             <div className="st-count"><b>{open ?? "–"}</b><span>/ {rows.length}</span></div>
-            <ul className="st-rows">{rows.map((x, i) => { const s = rowState(x, i); return <li key={x.id} className={s}><i>{s === "confirmed" ? "✓" : s === "unclear" ? "!" : s === "missing" ? "○" : "·"}</i>{x.title}</li>; })}</ul>
+            <div className="st-tiles">{rows.map((x, i) => { const st = rowState(x, i); const hit = phase >= 4 && demo.result.changes.some((c) => { const t = c.title.toLowerCase(); return t.includes(x.category.toLowerCase().slice(0, 5)) || (x.category === "scope" && t.includes("pages")); }); return <div key={x.id} className={`st-tile ${st} ${hit ? "chg" : ""}`}><i>{hit ? "△" : st === "confirmed" ? "✓" : st === "unclear" ? "!" : st === "missing" ? "○" : "·"}</i><span>{x.title}</span></div>; })}</div>
+          <div className="st-ready"><div className="ring" style={{ "--ready": ready } as React.CSSProperties}><b>{ready}%</b></div><div><small>Quote readiness</small><b>{phase >= 4 ? "Re-quote needed" : ready >= 85 ? "Safe to quote" : ready >= 50 ? "Clarify before quoting" : "Do not quote blind"}</b></div></div>
           </div>
           <div className="st-col st-mid">
-            <div className="st-card"><small>Client message</small><p><Marked text={sample} points={before.points} on={phase >= 1} /></p></div>
-            <div className={`st-card reply ${phase >= 2 ? "in" : ""}`}><small>Client reply · via private link</small><p>{reply}</p></div>
-            <div className={`st-card change ${phase >= 4 ? "in" : ""}`}><small>Later message</small><p>{demo.message}</p>
-              <div className="st-chips">{demo.result.changes.map((c) => <em key={c.title} className="High">{c.title}</em>)}</div>
-              {demo.result.warning && <p className="st-warn">{demo.result.warning}</p>}</div>
-          </div>
-          <div className="st-col st-right">
-            <div className="st-term" aria-label="Crew activity"><small>CREW ACTIVITY</small>
-              {shown.map((l, i) => <div key={i} className={`ln ${l.kind}`}>{l.text}</div>)}
-            </div>
-            <div className="st-ready"><div className="ring" style={{ "--ready": ready } as React.CSSProperties}><b>{ready}%</b></div><div><small>Quote readiness</small><b>{phase >= 4 ? "Re-quote needed" : ready >= 85 ? "Safe to quote" : ready >= 50 ? "Clarify before quoting" : "Do not quote blind"}</b></div></div>
+            <div className="st-card msg"><small>Client message</small>{phase === 0 && <i className="st-laser" style={{ top: `${clamp(pp * 1.1) * 100}%` }} />}<p><Marked text={sample} points={before.points} on={phase >= 1} /></p></div>
+            <div className={`st-card reply ${phase >= 2 ? "in" : ""}`}><small>Client reply · via private link</small><p>{phase >= 2 ? reply : "Waiting for the client's answers…"}</p></div>
+            <div className={`st-card change ${phase >= 4 ? "in" : ""}`}><small>Later message · watched for changes</small><p>{phase >= 4 ? demo.message : "Watching for the next message…"}</p>
+              {phase >= 4 && <div className="st-chips">{demo.result.changes.map((c) => <em key={c.title} className="High">{c.title}</em>)}</div>}
+              {phase >= 4 && demo.result.warning && <p className="st-warn">{demo.result.warning}</p>}</div>
+          <div className="st-term" aria-label="Live verification"><small>LIVE VERIFICATION</small>{shown.slice(-3).map((l) => <div key={l.text} className={`ln ${l.kind}`}>{l.text}</div>)}</div>
           </div>
         </div>
         <i className="st-bar" style={{ width: `${p * 100}%` }} />
