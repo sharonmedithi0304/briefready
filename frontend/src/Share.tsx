@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { AnswerState, clientQuestions, createThread, getOwnerThread, OwnerThread, Point, Radar } from "./model";
+import { useEffect, useState } from "react";
+import { AnswerState, clientQuestions, createThread, getOwnerThread, OwnerThread, Point, Radar, warmupServer } from "./model";
 
 interface Saved { id: string; key: string; durable: boolean }
 const KEY = "br-thread:";
@@ -14,6 +14,7 @@ export default function Share({ source, points, radar, onReply }: { source: stri
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
   const url = saved ? `${location.origin}/?c=${saved.id}` : "";
+  useEffect(() => { warmupServer(); }, []);
 
   async function create() {
     setBusy(true); setError("");

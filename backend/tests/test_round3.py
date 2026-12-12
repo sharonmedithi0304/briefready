@@ -118,3 +118,17 @@ def test_clearing_an_answer_reopens_the_question(client):
     client.post(f"/api/threads/{t['id']}/answers", json={"answers": [{"qid": "budget", "text": "50000"}]})
     r = client.post(f"/api/threads/{t['id']}/answers", json={"answers": [{"qid": "budget", "text": "  "}]})
     assert r.json()["state"]["budget"] == "open"
+
+
+def test_thread_storage_error_returns_503_not_unhandled_500(client, monkeypatch):
+    def boom(*_args, **_kwargs):
+        raise OSError("disk read-only")
+
+    monkeypatch.setattr(th.store(), "create", boom)
+    res = client.post(
+        "/api/threads",
+        json={"title": "Bakery site", "source": BEFORE, "questions": QUESTIONS},
+        headers={"Origin": "http://localhost:5173"},
+    )
+    assert res.status_code == 503
+    assert res.headers.get("access-control-allow-origin") == "http://localhost:5173"

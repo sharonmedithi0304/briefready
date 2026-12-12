@@ -264,7 +264,7 @@ export default function App() {
           : <div className="row tight">
               <a href="#try" onClick={() => setShowDashboard(false)}>Start</a>
               <button className={`ghost ${showDashboard ? "on" : ""}`} aria-pressed={showDashboard} onClick={() => { setShowDashboard(!showDashboard); scrollTo(0, 0); }}>
-                Dashboard{history.length > 0 ? ` (${history.length})` : ""}
+                Dashboard
               </button>
               {toggle}
             </div>}

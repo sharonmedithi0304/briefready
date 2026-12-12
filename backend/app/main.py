@@ -1,4 +1,5 @@
 import os
+import sqlite3
 import time
 import uuid
 from collections import defaultdict, deque
@@ -65,10 +66,10 @@ async def lifespan(app_instance: FastAPI):
 
 app = FastAPI(title="BriefReady API", version="1.1.0", lifespan=lifespan)
 
-_allowed_origins = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173").split(",") if o.strip()]
+_allowed_origins = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=_allowed_origins or ["http://localhost:5173"],
+    allow_origins=_allowed_origins or ["http://localhost:5173", "http://127.0.0.1:5173"],
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type", "X-Owner-Key"],
     expose_headers=["X-Request-Id", "X-Process-Time-Ms", "X-RateLimit-Limit", "X-RateLimit-Remaining", "Retry-After"],
@@ -294,7 +295,7 @@ class AnswersSubmit(BaseModel):
 def _thread_or_404(tid: str) -> dict:
     try:
         thread = th.store().get(tid)
-    except httpx.HTTPError:
+    except (httpx.HTTPError, sqlite3.Error, OSError, ValueError):
         raise HTTPException(503, "Storage is unavailable right now. Try again shortly.")
     if not thread:
         raise HTTPException(404, "This link is not valid or has expired.")
@@ -310,7 +311,7 @@ def create_thread(body: ThreadCreate, request: Request):
     tid, owner_key = th.new_tokens()
     try:
         expires = th.store().create(tid, owner_key, body.title.strip(), body.source, questions)
-    except httpx.HTTPError:
+    except (httpx.HTTPError, sqlite3.Error, OSError, ValueError):
         raise HTTPException(503, "Storage is unavailable right now. Try again shortly.")
     return {"id": tid, "owner_key": owner_key, "expires_at": expires, "durable": th.store().durable, "questions": questions}
 
@@ -339,7 +340,7 @@ def submit_answers(tid: str, body: AnswersSubmit, request: Request):
             answers.pop(a.qid, None)
     try:
         th.store().save_answers(tid, answers)
-    except httpx.HTTPError:
+    except (httpx.HTTPError, sqlite3.Error, OSError, ValueError):
         raise HTTPException(503, "Storage is unavailable right now. Try again shortly.")
     state = th.answer_state([q["id"] for q in thread["questions"]], answers)
     return {"saved": True, "state": state}

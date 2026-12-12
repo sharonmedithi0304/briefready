@@ -13,6 +13,7 @@ import os
 import re
 import secrets
 import sqlite3
+import tempfile
 import time
 from pathlib import Path
 
@@ -53,11 +54,19 @@ def answer_state(question_ids: list[str], answers: dict[str, dict]) -> dict[str,
 class SqliteStore:
     def __init__(self, path: str | None = None):
         default = Path(__file__).resolve().parent.parent / "data" / "threads.db"
-        self.path = Path(path or os.getenv("THREADS_DB") or default)
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        with self._db() as db:
-            db.execute("""CREATE TABLE IF NOT EXISTS threads(id TEXT PRIMARY KEY, owner_key TEXT, title TEXT, source TEXT,
-                          questions TEXT, answers TEXT, created_at REAL, updated_at REAL, expires_at REAL)""")
+        target = Path(path or os.getenv("THREADS_DB") or default)
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            self.path = target
+            with self._db() as db:
+                db.execute("""CREATE TABLE IF NOT EXISTS threads(id TEXT PRIMARY KEY, owner_key TEXT, title TEXT, source TEXT,
+                              questions TEXT, answers TEXT, created_at REAL, updated_at REAL, expires_at REAL)""")
+        except (OSError, sqlite3.Error):
+            self.path = Path(tempfile.gettempdir()) / "briefready_threads.db"
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            with self._db() as db:
+                db.execute("""CREATE TABLE IF NOT EXISTS threads(id TEXT PRIMARY KEY, owner_key TEXT, title TEXT, source TEXT,
+                              questions TEXT, answers TEXT, created_at REAL, updated_at REAL, expires_at REAL)""")
 
     def _db(self):
         return sqlite3.connect(self.path, timeout=5)
