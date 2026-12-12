@@ -500,3 +500,5 @@ details.dash-sys summary { cursor:pointer; list-style:none; } details.dash-sys s
   .st-tiles { gap:4px; margin-top:6px; } .st-tile { padding:4px 8px; font-size:.74rem; } .st-ready { padding:8px 12px; } .st-ready .ring { width:48px; height:48px; }
   .st-card { padding:6px 12px; } .st-card p { font-size:.8rem; line-height:1.35; margin-top:2px; } .st-chips { margin-top:4px; } .st-warn { margin:4px 0 0; font-size:.8rem; }
 }
+
+.st-beam, .st-bot { transition:none !important; }

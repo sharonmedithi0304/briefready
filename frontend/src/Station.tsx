@@ -41,6 +41,20 @@ export default function Station() {
   const reply = replyFor(sample);
   const box = useRef<HTMLElement>(null);
   const [p, setP] = useState(0);
+  const beamEl = useRef<HTMLElement>(null), botEl = useRef<HTMLDivElement>(null), pRef = useRef(0);
+  pRef.current = p;
+  // Rover and beam follow scroll progress directly every frame (own easing), so clicks, tours and trackpad scrolling all move them in lockstep
+  useEffect(() => {
+    let raf = 0, cur = -1, vis = true; const el = box.current; if (!el) return;
+    const io = new IntersectionObserver(([e]) => { vis = e.isIntersecting; }, { rootMargin: "200px" }); io.observe(el);
+    const tick = () => {
+      raf = requestAnimationFrame(tick); if (!vis) return;
+      let pr = pRef.current; if (!reducedRef.current) { const r = el.getBoundingClientRect(); pr = clamp(-r.top / Math.max(1, r.height - innerHeight)); }
+      const target = clamp((pr - 0.1) / 0.8); cur = cur < 0 ? target : cur + (target - cur) * 0.2; if (Math.abs(target - cur) < 0.0005) cur = target;
+      if (botEl.current) botEl.current.style.left = `${10 + 80 * cur}%`; if (beamEl.current) beamEl.current.style.width = `${cur * 80}%`;
+    };
+    raf = requestAnimationFrame(tick); return () => { cancelAnimationFrame(raf); io.disconnect(); };
+  }, []);
   const goto = (i: number) => {
     const el = box.current; if (!el) return;
     if (reduced) { setP(i * 0.2 + 0.1); return; }
@@ -48,6 +62,7 @@ export default function Station() {
     const root = document.documentElement, prev = root.style.scrollBehavior; root.style.scrollBehavior = "auto"; scrollTo({ top: y, behavior: "auto" }); root.style.scrollBehavior = prev;
   };
   const [reduced] = useState(() => !!matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+  const reducedRef = useRef(reduced);
   useEffect(() => {
     if (reduced) { setP(0.99); return; }
     const on = () => { const el = box.current; if (!el) return; const r = el.getBoundingClientRect(); setP(clamp(-r.top / Math.max(1, r.height - innerHeight))); };
@@ -99,8 +114,8 @@ export default function Station() {
         <p className="eyebrow">The loop · click a step</p>
         <h2 className="st-sr">Scan. Flag. Ask. Confirm. Watch.</h2>
         <div className="st-rail" role="tablist" aria-label="The five steps">
-          <i className="st-beam" style={{ width: `${clamp((p - 0.1) / 0.8) * 80}%` }} />
-          <div className="st-bot" style={{ left: `${10 + 80 * clamp((p - 0.1) / 0.8)}%` }}><RailBot /></div>
+          <i ref={beamEl} className="st-beam" style={{ width: `${clamp((p - 0.1) / 0.8) * 80}%` }} />
+          <div ref={botEl} className="st-bot" style={{ left: `${10 + 80 * clamp((p - 0.1) / 0.8)}%` }}><RailBot /></div>
           {WORDS.map((w, i) => (
             <button key={w} role="tab" aria-selected={i === phase} className={`st-node ${i === phase ? "on" : i < phase ? "past" : ""}`} onClick={() => goto(i)}>
               <span className="st-dot">{i < phase ? "✓" : i + 1}</span><b>{w}</b>

@@ -16,7 +16,7 @@ export function runTour(crew: HTMLElement | null, opts: { crewMs?: number; stati
   const segs: [number, number, number, boolean][] = [
     [crewTop, crewTop + crewSpan, opts.crewMs ?? 26000, false],
     [crewTop + crewSpan, stTop, 1200, false],
-    [stTop, stTop + stSpan, opts.stationMs ?? 15000, false],
+    [stTop, stTop + stSpan, opts.stationMs ?? 20000, false],
     [stTop + stSpan, end, 2600, true],
   ];
   const root = document.documentElement; root.style.scrollBehavior = "auto";
