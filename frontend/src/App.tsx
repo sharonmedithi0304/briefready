@@ -7,6 +7,7 @@ import Dashboard from "./Dashboard";
 import Mic from "./Mic";
 import Landing from "./Landing";
 import Proof from "./Proof";
+import Robot from "./robot/Robot";
 import Sheet from "./Sheet";
 import Stage from "./Stage";
 import Worlds from "./Worlds";
@@ -250,6 +251,8 @@ export default function App() {
   return (
     <>
       <Particles />
+      {/* Outside the screen switch, so it stays mounted across every view. */}
+      <div className="companion"><Robot /></div>
       <nav>
         <b className="brand" onClick={() => { setShowDashboard(false); scrollTo(0, 0); }}>Brief<span>Ready</span></b>
         {result
