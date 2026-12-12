@@ -420,7 +420,7 @@ export default function Crew3D({ onReady }: { onReady?: () => void }) {
         <div className="crew-pill" aria-hidden="true"><i className="dot" style={{ background: cap > 3 ? "#9b8cff" : cap > 2 ? "#ffc24b" : "#43e6a0" }} />{c.who}</div>
         {cap >= 6 && <button className="crew-brief cta" onClick={seeBrief}>See the brief and client questions →</button>}
         {tip && <div ref={(el) => { tipEl.current = el; if (el) el.style.transform = tipXY.current; }} className="crew-tip" role="tooltip">{tip.text}</div>}
-        <div className="crew-hint">{cap === 0 ? "Scroll to look closer ↓" : cap >= 6 && !sel ? "Click a hollow block to answer it ↑" : ""}</div>
+        <div className={`crew-hint ${cap >= 6 ? "end" : ""}`}>{cap === 0 ? "Scroll to look closer ↓" : cap >= 6 && !sel ? "Click a hollow block to answer it ↑" : ""}</div>
         {sel && (
           <form className="crew-ask" onSubmit={submit} onClick={(e) => e.stopPropagation()}>
             <small>{sel.status === "missing" ? "NEVER MENTIONED" : "UNCLEAR"} · {sel.title.toUpperCase()}</small>
