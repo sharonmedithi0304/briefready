@@ -7,6 +7,27 @@ const BLURB = ["The lens reads every word of the client message.", "Unclear and 
 type Line = { phase: number; text: string; kind: "ok" | "bad" | "info" | "warn" };
 
 /** Highlights the quoted spans of a point list inside the text. */
+function RailBot() {
+  return (
+    <svg viewBox="0 0 110 84" width="100%" height="100%" aria-hidden="true">
+      <g className="rb-body">
+        <line x1="55" y1="6" x2="55" y2="17" stroke="#9aa4b8" strokeWidth="2.2" /><circle className="rb-tip" cx="55" cy="5" r="3.2" fill="#43e6a0" />
+        <rect x="36" y="16" width="38" height="20" rx="8" fill="#23455a" stroke="#4d7f9c" strokeWidth="1.5" />
+        <circle cx="47" cy="26" r="6.6" fill="#04060a" /><circle cx="63" cy="26" r="6.6" fill="#04060a" />
+        <circle className="rb-eye" cx="47" cy="26" r="4.4" fill="#43e6a0" /><circle className="rb-eye" cx="63" cy="26" r="4.4" fill="#43e6a0" />
+        <rect x="34" y="38" width="42" height="24" rx="8" fill="#2c5570" stroke="#4d7f9c" strokeWidth="1.5" />
+        <rect x="42" y="45" width="26" height="9" rx="2.5" fill="#06090f" /><rect x="45" y="47.5" width="3" height="4" fill="#ffc24b" /><rect x="50" y="47" width="16" height="5" fill="#43e6a0" opacity=".85" />
+        <g className="rb-arm"><path d="M76 46 L90 50 L99 47" stroke="#9aa4b8" strokeWidth="4.5" fill="none" strokeLinecap="round" strokeLinejoin="round" /><circle cx="76" cy="46" r="4" fill="#9aa4b8" />
+          <g className="rb-claw"><path d="M99 47 L108 42" stroke="#cfd5e4" strokeWidth="3" strokeLinecap="round" /><path className="rb-c2" d="M99 47 L108 53" stroke="#cfd5e4" strokeWidth="3" strokeLinecap="round" /></g></g>
+        <path d="M34 50 L24 58" stroke="#9aa4b8" strokeWidth="4.5" strokeLinecap="round" /><circle cx="22" cy="60" r="3.5" fill="#cfd5e4" />
+      </g>
+      <rect x="22" y="62" width="66" height="16" rx="8" fill="#10131b" stroke="#2f3646" strokeWidth="1.5" />
+      <g stroke="#2f3646" strokeWidth="2">{[30, 38, 46, 54, 62, 70, 78].map((x) => <line key={x} x1={x} y1="64" x2={x} y2="76" />)}</g>
+      {[34, 55, 76].map((x) => <circle key={x} cx={x} cy="70" r="3.4" fill="#23455a" stroke="#43e6a0" strokeWidth="1.2" />)}
+    </svg>
+  );
+}
+
 function Marked({ text, points, on, from = 0 }: { text: string; points: Point[]; on: boolean; from?: number }) {
   const spans = points.flatMap((p) => p.spans.filter(([s]) => s >= from).map(([s, e]) => ({ s, e, st: p.status }))).sort((a, b) => a.s - b.s);
   const out: React.ReactNode[] = []; let at = 0;
@@ -76,7 +97,8 @@ export default function Station() {
         <p className="eyebrow">The loop · click a step</p>
         <h2 className="st-sr">Scan. Flag. Ask. Confirm. Watch.</h2>
         <div className="st-rail" role="tablist" aria-label="The five steps">
-          <i className="st-beam" style={{ width: `${clamp(p) * 100}%` }} />
+          <i className="st-beam" style={{ width: `${clamp((p - 0.1) / 0.8) * 80}%` }} />
+          <div className="st-bot" style={{ left: `${10 + 80 * clamp((p - 0.1) / 0.8)}%` }}><RailBot /></div>
           {WORDS.map((w, i) => (
             <button key={w} role="tab" aria-selected={i === phase} className={`st-node ${i === phase ? "on" : i < phase ? "past" : ""}`} onClick={() => goto(i)}>
               <span className="st-dot">{i < phase ? "✓" : i + 1}</span><b>{w}</b>
