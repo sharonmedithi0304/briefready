@@ -116,7 +116,7 @@ export default function Crew3D({ onReady }: { onReady?: () => void }) {
       tokens.forEach((tk, i) => {
         const done = i < cur;
         if (done && tk.status) { cx.fillStyle = tk.status === "confirmed" ? "rgba(67,230,160,.22)" : "rgba(255,107,138,.26)"; cx.beginPath(); cx.roundRect(tk.x - 6, tk.y - 44, tk.w + 12, 62, 12); cx.fill(); cx.fillStyle = tk.status === "confirmed" ? "#43e6a0" : "#ff6b8a"; cx.fillRect(tk.x, tk.y + 12, tk.w, 4); }
-        if (i === cur && scan < 1) { cx.fillStyle = "rgba(155,140,255,.35)"; cx.beginPath(); cx.roundRect(tk.x - 8, tk.y - 48, tk.w + 16, 70, 14); cx.fill(); cx.fillStyle = "#9b8cff"; cx.fillRect(tk.x + tk.w + 6, tk.y - 56, 5, 86); }
+        if (scan > 0 && i === cur && scan < 1) { cx.fillStyle = "rgba(155,140,255,.35)"; cx.beginPath(); cx.roundRect(tk.x - 8, tk.y - 48, tk.w + 16, 70, 14); cx.fill(); cx.fillStyle = "#9b8cff"; cx.fillRect(tk.x + tk.w + 6, tk.y - 56, 5, 86); }
         cx.fillStyle = done || scan === 0 ? "#f2f3f8" : "#c9cbdc"; cx.fillText(tk.t, tk.x, tk.y);
       });
       cardTex.needsUpdate = true;
