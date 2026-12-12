@@ -134,6 +134,10 @@ export default function Crew3D({ onReady }: { onReady?: () => void }) {
   const api = useRef<{ answer: (i: number, t: string) => void } | null>(null);
   const [sel, setSel] = useState<{ i: number; title: string; question: string; status: string } | null>(null);
   const [txt, setTxt] = useState("");
+  const tipEl = useRef<HTMLDivElement | null>(null), tipXY = useRef("");
+  useEffect(() => { if (tipEl.current) tipEl.current.style.transform = tipXY.current; }, []);
+  const [tip, setTip] = useState<{ x: number; y: number; text: string } | null>(null);
+  const seeBrief = () => { const b = [...document.querySelectorAll<HTMLButtonElement>("nav button")].find((x) => x.textContent?.trim().startsWith("Dashboard")); b?.click(); };
   const submit = (e: React.FormEvent) => { e.preventDefault(); if (sel && txt.trim()) { api.current?.answer(sel.i, txt.trim()); setSel(null); setTxt(""); } };
 
   useEffect(() => {
@@ -282,9 +286,18 @@ export default function Crew3D({ onReady }: { onReady?: () => void }) {
       if (smooth < 0.9) return -1; const r = canvas.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera);
       const hits = ray.intersectObjects(blocks.filter((b) => b.st !== "confirmed" && b.g.visible).map((b) => b.hit), false); return hits.length ? blocks.findIndex((b) => b.hit === hits[0].object) : -1;
     };
-    const onMove = (e: PointerEvent) => { hov = pick(e); canvas.style.cursor = hov >= 0 ? "pointer" : ""; };
+    let tipKey = "";
+    const showTip = (e: PointerEvent, text: string | null) => { const k = text ?? ""; if (k !== tipKey) { tipKey = k; setTip(text ? { x: 0, y: 0, text } : null); } if (text) { const r = canvas.getBoundingClientRect(); tipXY.current = `translate(${Math.min(e.clientX - r.left + 14, r.width - 280)}px, ${e.clientY - r.top + 16}px)`; if (tipEl.current) tipEl.current.style.transform = tipXY.current; } };
+    const onMove = (e: PointerEvent) => {
+      hov = pick(e); canvas.style.cursor = hov >= 0 ? "pointer" : "";
+      if (hov >= 0) { showTip(e, `Click to answer: ${blocks[hov].pt.title}`); return; }
+      const r = canvas.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera);
+      if (ray.intersectObject(bot.g, true).length) { showTip(e, "Scout: I only point at what the client actually wrote."); return; }
+      if (smooth >= 0.5) { const h = ray.intersectObject(paper, false)[0]; if (h?.uv) { const u = h.uv.x * W, v = (1 - h.uv.y) * H; const tk = tokens.find((t) => t.span !== undefined && u >= t.x - 8 && u <= t.x + t.w + 8 && v >= t.y - 56 && v <= t.y + 20); if (tk && tk.span !== undefined) { const sp = spans[tk.span]; showTip(e, sp.status === "confirmed" ? `Verified: "${sp.quote}" found in the client's words at characters ${sp.s}\u2013${sp.e}` : `Unclear: "${sp.quote}" is vague (${sp.title}). Needs a question.`); return; } } }
+      showTip(e, null);
+    };
     const onClick = (e: MouseEvent) => { const i = pick(e); if (i >= 0) { const b = blocks[i]; setSel({ i, title: b.pt.title, question: b.pt.question ?? `What is the ${b.pt.title.toLowerCase()}?`, status: b.st }); } };
-    canvas.addEventListener("pointermove", onMove); canvas.addEventListener("click", onClick);
+    canvas.addEventListener("pointermove", onMove); canvas.addEventListener("click", onClick); const onLeave = () => showTip(new PointerEvent("pointerleave"), null); canvas.addEventListener("pointerleave", onLeave);
 
     // Mini robot: watches the lens
     const bot = makeRobot(0x43e6a0); bot.g.scale.setScalar(0.46); bot.g.position.set(3.7, -0.1, 1.2); bot.g.rotation.y = 0.3; scene.add(bot.g);
@@ -366,7 +379,7 @@ export default function Crew3D({ onReady }: { onReady?: () => void }) {
     };
     frame(); onReady?.();
     return () => {
-      canvas.removeEventListener("pointermove", onMove); canvas.removeEventListener("click", onClick); api.current = null;
+      canvas.removeEventListener("pointerleave", onLeave); canvas.removeEventListener("pointermove", onMove); canvas.removeEventListener("click", onClick); api.current = null;
       cancelAnimationFrame(raf); removeEventListener("resize", fit); removeEventListener("scroll", onScroll); io.disconnect();
       scene.traverse((o) => { const m = o as THREE.Mesh; m.geometry?.dispose?.(); const mt = m.material as THREE.Material | THREE.Material[] | undefined; (Array.isArray(mt) ? mt : mt ? [mt] : []).forEach((x) => { (x as THREE.MeshBasicMaterial).map?.dispose?.(); x.dispose(); }); });
       cardTex.dispose(); gridTex.dispose(); retTex.dispose(); pm.dispose(); renderer.dispose();
@@ -391,6 +404,8 @@ export default function Crew3D({ onReady }: { onReady?: () => void }) {
           <div className="crew-cap" role="status" key={cap}><small>{c.who}</small><b>{c.title}</b><span>{c.text}</span></div>
         )}
         <div className="crew-pill" aria-hidden="true"><i className="dot" style={{ background: cap > 3 ? "#9b8cff" : cap > 2 ? "#ffc24b" : "#43e6a0" }} />{c.who}</div>
+        {cap >= 6 && <button className="crew-brief cta" onClick={seeBrief}>See the brief and client questions →</button>}
+        {tip && <div ref={(el) => { tipEl.current = el; if (el) el.style.transform = tipXY.current; }} className="crew-tip" role="tooltip">{tip.text}</div>}
         <div className="crew-hint">{cap === 0 ? "Scroll to look closer ↓" : cap >= 6 && !sel ? "Click a hollow block to answer it ↑" : ""}</div>
         {sel && (
           <form className="crew-ask" onSubmit={submit} onClick={(e) => e.stopPropagation()}>

@@ -461,3 +461,7 @@ details.dash-sys summary { cursor:pointer; list-style:none; } details.dash-sys s
 .st-card.reply, .st-card.change { opacity:.4; transform:none; border-style:dashed; } .st-card.reply.in, .st-card.change.in { opacity:1; border-style:solid; }
 .st-term { flex:none; min-height:0; height:auto; padding:10px 14px; } .st-term small { margin-bottom:4px; }
 @media (max-width:900px){ .st-grid { grid-template-columns:1fr; } .st-tiles { grid-template-columns:1fr 1fr 1fr; } .st-node b { font-size:.7rem; } }
+
+.crew-brief { position:absolute; left:clamp(16px,2.5vw,40px); bottom:70px; z-index:4; animation:capin .5s both; }
+.crew-tip { position:absolute; left:0; top:0; max-width:260px; padding:8px 12px; border-radius:10px; border:1px solid var(--line); background:rgba(10,12,20,.95); color:#f2f3f8; font-size:.8rem; line-height:1.4; pointer-events:none; z-index:6; }
+@media (max-width:1000px){ .crew-brief { left:16px; right:16px; bottom:120px; } }
