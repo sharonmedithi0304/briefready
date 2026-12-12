@@ -44,7 +44,7 @@ export default function Board({ result, points }: { result: Result; points: Poin
   const n = (r: string) => open.filter((p) => p.risk === r).length;
   const states = (["confirmed", "unclear", "missing"] as const).map((s) => ({ s, n: all.filter((p) => (resolved(p) ? "confirmed" : p.status) === s).length }));
   const total = Math.max(1, states.reduce((a, b) => a + b.n, 0));
-  const hue = { confirmed: "var(--ok)", unclear: "var(--warn)", missing: "var(--gap)" };
+  const hue = { confirmed: "var(--ok)", unclear: "var(--gap)", missing: "var(--warn)" };
   let offset = 0;
 
   return (
