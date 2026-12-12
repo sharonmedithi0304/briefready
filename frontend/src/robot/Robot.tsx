@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import type { RobotState } from "./states";
 import "./robot.css";
 
 /** Flat drawing shown while the 3D code loads, and kept if WebGL is unavailable. */
@@ -20,26 +21,28 @@ function FlatRobot() {
   );
 }
 
-/** Reusable companion robot. It fills its parent box. */
-export default function Robot() {
+/** Reusable companion robot. It fills its parent box and cross-fades whenever `state` changes. */
+export default function Robot({ state = "idle" }: { state?: RobotState }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
+  const scene = useRef<{ setState: (s: RobotState) => void; dispose: () => void }>();
 
   useEffect(() => {
     let stopped = false;
-    let dispose: (() => void) | undefined;
     import("./scene")
       .then(({ mountRobot }) => {
         if (stopped || !canvas.current) return;
-        dispose = mountRobot(canvas.current);
+        scene.current = mountRobot(canvas.current);
         setReady(true);
       })
       .catch(() => { /* no WebGL or chunk failed: keep the flat drawing */ });
-    return () => { stopped = true; dispose?.(); };
+    return () => { stopped = true; scene.current?.dispose(); scene.current = undefined; };
   }, []);
 
+  useEffect(() => { scene.current?.setState(state); }, [state, ready]);
+
   return (
-    <div className="robot" role="img" aria-label="BriefReady robot companion">
+    <div className="robot" role="img" aria-label={`BriefReady robot companion, ${state}`}>
       {!ready && <FlatRobot />}
       <canvas ref={canvas} aria-hidden="true" />
     </div>
