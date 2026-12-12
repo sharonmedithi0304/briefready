@@ -15,17 +15,20 @@ const PATH: [number, number[], number[]][] = [
   [0.12, [-1.8, 3.5, 12], [-1.8, 1.2, 0]],
   [0.30, [-0.6, 3.6, 9.6], [-0.6, 1.1, 0]],
   [0.46, [-0.9, 3.9, 8.2], [-0.9, 1.4, 0]],
-  [0.62, [0.0, 3.9, 8.2], [-0.2, 1.5, 0]],
-  [0.78, [0.4, 3.6, 8.4], [0.2, 0.9, 0]],
-  [1.0, [-0.6, 4.4, 12.4], [-0.6, 2.1, 0]],
+  [0.60, [0.0, 3.9, 8.2], [-0.2, 1.5, 0]],
+  [0.68, [-0.8, 3.4, 11.5], [-0.8, 1.8, 0]],
+  [0.80, [0.6, 3.3, 12.0], [0.6, 2.0, 0]],
+  [0.90, [2.0, 3.8, 12.4], [2.4, 2.9, 0]],
+  [1.0, [1.2, 4.4, 15.5], [1.2, 3.6, 0]],
 ];
 const CAPTIONS = [
   { at: 0, who: "THE LENS · READY", title: "", text: "" },
   { at: 0.14, who: "A MESSAGE ARRIVES", title: "A messy client message", text: "Friendly, short, and full of unknowns. This is where quotes go wrong." },
-  { at: 0.32, who: "THE LENS · READING", title: "It reads every word", text: "It proposes the facts. It never decides what is true." },
-  { at: 0.52, who: "THE LENS · VERIFYING", title: "Every quote is checked", text: "A claim only counts if it is found, character for character, in the client's own words." },
-  { at: 0.70, who: "RADAR · SWEEPING", title: "It finds what was never said", text: "Checked against what this type of project always needs: photos, domain, payments." },
-  { at: 0.87, who: "VERDICT READY", title: "A verdict before you quote", text: "Clear, evidence-backed, with nothing invented." },
+  { at: 0.30, who: "THE LENS · READING", title: "It reads every word", text: "It proposes the facts. It never decides what is true." },
+  { at: 0.50, who: "THE LENS · VERIFYING", title: "Every quote is checked", text: "A claim only counts if it is found, character for character, in the client's own words." },
+  { at: 0.64, who: "SORTING CLAIMS", title: "Every claim is sorted", text: "Confirmed, unclear, or never mentioned. Nothing is guessed." },
+  { at: 0.78, who: "BRIEF ASSEMBLING", title: "The brief builds itself", text: "Solid blocks are backed by evidence. Hollow blocks are what the client never said." },
+  { at: 0.90, who: "VERDICT READY", title: "A verdict before you quote", text: "Clear, evidence-backed, with nothing invented." },
 ];
 
 function sprite(draw: (c: CanvasRenderingContext2D, w: number, h: number) => void, w: number, h: number, scale: number) {
@@ -161,7 +164,42 @@ export default function Crew3D({ onReady }: { onReady?: () => void }) {
     });
     const ready = readinessOf(result.points, result.risk_profile), verdictText = (result.risk_profile?.quote_confidence ?? "Do not quote blind").toUpperCase();
     const stamp = sprite((c, w, h) => { c.fillStyle = "rgba(40,10,20,.95)"; c.strokeStyle = "#ff6b8a"; c.lineWidth = 6; c.beginPath(); c.roundRect(4, 4, w - 8, h - 8, 36); c.fill(); c.stroke(); c.fillStyle = "#ff6b8a"; c.textAlign = "center"; c.font = "800 70px Inter, system-ui, sans-serif"; c.fillText(verdictText, w / 2, 100); c.fillStyle = "#f2f3f8"; c.font = "600 42px Inter, system-ui, sans-serif"; c.fillText(`${ready}% ready to quote`, w / 2, 168); }, 900, 210, 4.6);
-    stamp.position.set(0, 5.0, 0.2); stamp.scale.setScalar(0.0001); scene.add(stamp);
+    stamp.position.set(4.7, 7.3, 0.8); stamp.scale.setScalar(0.0001); scene.add(stamp);
+
+    // Finale: claims sort into three gates and assemble into a tower, one block per brief category
+    type St = "confirmed" | "unclear" | "missing";
+    const STC: Record<St, { hex: string; col: number; mark: string; name: string }> = {
+      confirmed: { hex: "#43e6a0", col: 0x43e6a0, mark: "\u2713", name: "CONFIRMED" },
+      unclear: { hex: "#ff6b8a", col: 0xff6b8a, mark: "!", name: "UNCLEAR" },
+      missing: { hex: "#ffc24b", col: 0xffc24b, mark: "\u25CB", name: "MISSING" },
+    };
+    const ORDER: St[] = ["confirmed", "unclear", "missing"], GX = 0.4, TX = 4.7, gateY: Record<St, number> = { confirmed: 3.1, unclear: 1.7, missing: 0.3 };
+    const cats = ORDER.flatMap((st) => result.points.filter((pt) => pt.status === st).map((pt) => ({ pt, st })));
+    const count = (st: St) => cats.filter((c) => c.st === st).length;
+    const gates = ORDER.map((st) => {
+      const n = count(st); const sp = sprite((c, w, h) => { const k = STC[st]; c.fillStyle = "rgba(12,14,24,.95)"; c.strokeStyle = k.hex; c.lineWidth = 4; c.beginPath(); c.roundRect(4, 4, w - 8, h - 8, 28); c.fill(); c.stroke(); c.fillStyle = k.hex; c.beginPath(); c.arc(62, h / 2, 34, 0, 6.283); c.fill(); c.fillStyle = "#0b0d14"; c.font = "800 40px Inter, system-ui, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(k.mark, 62, h / 2 + 2); c.textAlign = "left"; c.fillStyle = "#f2f3f8"; c.font = "800 32px Inter, system-ui, sans-serif"; c.fillText(k.name, 118, h / 2 - 14); c.fillStyle = k.hex; c.font = "700 27px Inter, system-ui, sans-serif"; c.fillText(`${n} ${n === 1 ? "category" : "categories"}`, 118, h / 2 + 22); }, 460, 130, 2.5);
+      sp.position.set(GX, gateY[st], 0.5); sp.scale.setScalar(0.0001); scene.add(sp); return { sp, st };
+    });
+    const towerY = (j: number) => 0.3 + j * 0.62, midY = towerY((cats.length - 1) / 2);
+    const lanes = ORDER.flatMap((st) => [
+      new THREE.QuadraticBezierCurve3(new THREE.Vector3(-2.4, 1.1, 0.2), new THREE.Vector3(-1.5, gateY[st], 0.4), new THREE.Vector3(GX - 1.3, gateY[st], 0.5)),
+      new THREE.QuadraticBezierCurve3(new THREE.Vector3(GX + 1.3, gateY[st], 0.5), new THREE.Vector3(2.6, gateY[st], 0.5), new THREE.Vector3(TX - 1.7, midY, 0.6)),
+    ].map((cu) => { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(cu.getPoints(28)), new THREE.LineBasicMaterial({ color: STC[st].col, transparent: true, opacity: 0 })); scene.add(l); return l; }));
+    const tower = new THREE.Group(); tower.visible = false; scene.add(tower);
+    const baseDisc = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.5, 0.14, 48), mat(0x10121e, { metalness: 0.3, roughness: 0.5, envMapIntensity: 0.3 })); baseDisc.position.set(TX, 0.05, 0); tower.add(baseDisc);
+    const baseRing = new THREE.Mesh(new THREE.TorusGeometry(2.45, 0.025, 8, 64), edgeMat); baseRing.rotation.x = Math.PI / 2; baseRing.position.set(TX, 0.13, 0); tower.add(baseRing);
+    const boxGeo = new RoundedBoxGeometry(3.1, 0.5, 1.9, 3, 0.08), edgeGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(3.1, 0.5, 1.9));
+    const blocks = cats.map(({ pt, st }, j) => {
+      const g = new THREE.Group(); g.position.set(TX, towerY(j), 0); g.visible = false; scene.add(g);
+      const k = STC[st]; let solid: THREE.MeshStandardMaterial | null = null;
+      solid = new THREE.MeshStandardMaterial({ color: k.col, emissive: k.col, emissiveIntensity: st === "missing" ? 0.12 : 0.35, transparent: true, opacity: 0, roughness: 0.2, metalness: 0.1, depthWrite: false }); g.add(new THREE.Mesh(boxGeo, solid));
+      const lm = st === "missing" ? new THREE.LineDashedMaterial({ color: k.col, dashSize: 0.12, gapSize: 0.08, transparent: true, opacity: 0, linewidth: 2 }) : new THREE.LineBasicMaterial({ color: k.col, transparent: true, opacity: 0 });
+      const ln = new THREE.LineSegments(edgeGeo, lm); if (st === "missing") ln.computeLineDistances(); g.add(ln);
+      const ft = tokens.find((t) => t.span !== undefined && spans[t.span].title === pt.title);
+      const label = st === "missing" ? pt.title : `${pt.title}: ${pt.quotes[0] ?? ""}`;
+      const s = pill(label, k.hex, k.mark); s.scale.setScalar(0.0001); scene.add(s);
+      return { g, solid, lm, s, st, y: towerY(j), startLocal: ft ? tokPos(ft) : new THREE.Vector3(0, -1.3, 0), gate: new THREE.Vector3(GX, gateY[st], 0.6), rest: new THREE.Vector3(TX, towerY(j), 1.0) };
+    });
 
     // Mini robot: watches the lens
     const bot = makeRobot(0x43e6a0); bot.g.scale.setScalar(0.42); bot.g.position.set(3.7, -0.25, 2.4); bot.g.rotation.y = -0.55; scene.add(bot.g);
@@ -194,30 +232,43 @@ export default function Crew3D({ onReady }: { onReady?: () => void }) {
       if (bar.current) bar.current.style.width = `${p * 100}%`;
 
       const enter = ease((p - 0.1) / 0.2); doc.position.y = 0.9 + (1 - enter) * -0.9 + Math.sin(t * 1.1) * 0.03; (paper.material as THREE.MeshBasicMaterial).opacity = enter; paper.visible = enter > 0.01;
-      // lens goal per stage
-      const scan = clamp((p - 0.32) / 0.2), verify = clamp((p - 0.52) / 0.17), rad = clamp((p - 0.7) / 0.17);
+      // stage progress
+      const scan = clamp((p - 0.30) / 0.2), verify = clamp((p - 0.50) / 0.1);
       const cur = Math.min(tokens.length - 1, Math.floor(scan * tokens.length));
       const scanning = scan > 0 && scan < 1;
-      if (p < 0.32) lensGoal.set(3.7, 0.6, 1.6);
-      else if (p < 0.52) lensGoal.copy(tokPos(tokens[cur])).setZ(HOVER);
-      else if (p < 0.7) { const vt = verifyToks[Math.min(verifyToks.length - 1, Math.floor(verify * verifyToks.length))].tk; lensGoal.copy(tokPos(vt)).setZ(HOVER); }
-      else if (p < 0.87) lensGoal.set(Math.sin(t * 0.8) * 1.2, -0.95 + Math.sin(rad * 6) * 0.3, HOVER + 0.15);
+      if (p < 0.30) lensGoal.set(3.7, 0.6, 1.6);
+      else if (p < 0.50) lensGoal.copy(tokPos(tokens[cur])).setZ(HOVER);
+      else if (p < 0.60) { const vt = verifyToks[Math.min(verifyToks.length - 1, Math.floor(verify * verifyToks.length))].tk; lensGoal.copy(tokPos(vt)).setZ(HOVER); }
       else lensGoal.set(3.7, 2.2, 2.3);
       lensCur.lerp(lensGoal, 0.12); lens.position.copy(lensCur).add(ptmp.set(0, Math.sin(t * 2) * 0.03, Math.sin(t * 1.7) * 0.04));
-      lens.rotation.z = Math.sin(t * 0.9) * 0.05; const onPaper = p >= 0.32 && p < 0.87; beamMat.opacity += ((onPaper ? 0.16 : 0.02) - beamMat.opacity) * 0.15; hit.visible = onPaper;
-      beam.scale.set(1, Math.max(0.2, 1), 1); beam.position.z = -lens.position.z / 2; beam.scale.y = lens.position.z / HOVER; hit.position.z = -lens.position.z + 0.01;
-      edgeMat.color.set(p > 0.52 && p < 0.7 ? 0x43e6a0 : p >= 0.7 && p < 0.87 ? 0xffc24b : 0x9b8cff); edgeMat.emissive.copy(edgeMat.color);
-      const nMiss = Math.ceil(clamp((rad - 0.05) / 0.8) * miss.length);
-      drawDoc(p >= 0.52 ? tokens.length : cur, scanning, nMiss);
-      // chips + leader lines
-      chips.forEach((c, n) => { const s = p > 0.5 ? back((verify - c.at + 0.12) / 0.22) : 0; c.s.scale.set(s * 1.9, s * 1.9 * 64 / 420, 1); c.s.position.y = chipPos[n][1] + Math.sin(t * 1.4 + n) * 0.05; (c.line.material as THREE.LineBasicMaterial).opacity = clamp(s) * 0.7; });
-      // radar sweep ring on the page
-      const ph = (t * 0.8) % 1; const rOn = p > 0.7 && p < 0.88; sweep.visible = rOn; sweep.position.set(lens.position.x, lens.position.y, 0.02); sweep.scale.setScalar(0.3 + ph * 4.5); sweepMat.opacity = rOn ? (1 - ph) * 0.7 : 0;
-      // stamp
-      const vd = back((p - 0.88) / 0.1); stamp.scale.set(vd * 4.6, vd * 4.6 * 210 / 900, 1); stamp.position.y = 5.0 + Math.sin(t * 1.5) * 0.04;
+      const lensOut = ease((p - 0.6) / 0.06); lens.scale.setScalar(Math.max(0.0001, 1 - lensOut)); lens.visible = lensOut < 0.999;
+      lens.rotation.z = Math.sin(t * 0.9) * 0.05; const onPaper = p >= 0.30 && p < 0.60; beamMat.opacity += ((onPaper ? 0.16 : 0.02) - beamMat.opacity) * 0.15; hit.visible = onPaper;
+      beam.position.z = -lens.position.z / 2; beam.scale.set(1, lens.position.z / HOVER, 1); hit.position.z = -lens.position.z + 0.01;
+      edgeMat.color.set(p > 0.5 && p < 0.6 ? 0x43e6a0 : 0x9b8cff); edgeMat.emissive.copy(edgeMat.color);
+      drawDoc(p >= 0.5 ? tokens.length : cur, scanning, 0);
+      sweep.visible = false;
+      // chips + leader lines (fade out before the sort)
+      const chipFade = 1 - ease((p - 0.6) / 0.05);
+      chips.forEach((c, n) => { const s = (p > 0.48 ? back((verify - c.at + 0.12) / 0.22) : 0) * chipFade; c.s.scale.set(s * 1.9, s * 1.9 * 64 / 420, 1); c.s.position.y = chipPos[n][1] + Math.sin(t * 1.4 + n) * 0.05; (c.line.material as THREE.LineBasicMaterial).opacity = clamp(s) * 0.7; });
+      // finale: the message moves left, claims sort into gates, then assemble into the tower
+      const mv = ease((p - 0.6) / 0.08); doc.position.x = -4.4 * mv; doc.scale.setScalar(1 - 0.4 * mv); doc.updateMatrixWorld(true);
+      const sortT = (p - 0.64) / 0.12, asmT = (p - 0.78) / 0.1;
+      lanes.forEach((l) => { (l.material as THREE.LineBasicMaterial).opacity = clamp(sortT * 2) * 0.5; });
+      gates.forEach((gt) => { const q = back(sortT * 1.6); gt.sp.scale.set(q * 2.5, q * 2.5 * 130 / 460, 1); });
+      tower.visible = p > 0.7; (baseDisc.material as THREE.MeshStandardMaterial).opacity = 1;
+      blocks.forEach((bl, i) => {
+        const a = clamp(sortT * 1.5 - i * 0.07), b = clamp(asmT * 1.5 - i * 0.07), k1 = ease(a), k2 = ease(b);
+        if (a <= 0) { bl.s.scale.setScalar(0.0001); bl.g.visible = false; return; }
+        const start = doc.localToWorld(bl.startLocal.clone()); const pA = start.lerp(bl.gate, k1); pA.y += Math.sin(k1 * Math.PI) * 0.6;
+        const pB = bl.gate.clone().lerp(bl.rest, k2); pB.y += Math.sin(k2 * Math.PI) * 0.5;
+        bl.s.position.copy(b > 0 ? pB : pA); const q = back(a * 2) * (1.45 - 0.3 * k2); bl.s.scale.set(q * 1.9, q * 1.9 * 64 / 420, 1);
+        bl.g.visible = b > 0.02; bl.g.position.y = bl.y + (1 - k2) * 2.4; if (bl.solid) bl.solid.opacity = k2 * (bl.st === "missing" ? 0.09 : 0.55); bl.lm.opacity = k2;
+      });
+      // verdict stamp above the finished tower
+      const vd = back((p - 0.9) / 0.08); stamp.scale.set(vd * 4.6, vd * 4.6 * 210 / 900, 1); stamp.position.y = 7.3 + Math.sin(t * 1.5) * 0.04;
       // robot watches
       lens.getWorldPosition(wp); const dx = wp.x - bot.g.position.x;
-      bot.g.position.x = camTgt.x + 1.55 * camera.aspect; bot.g.position.y = -0.25 + Math.sin(t * 1.8) * 0.02; bot.head.rotation.y = clamp(-dx * 0.08, -0.6, 0.6) * 0 + Math.atan2(dx, 6) * -1.1 + 0.2; bot.head.rotation.x = -0.1;
+      bot.g.position.x = camTgt.x + 1.55 * camera.aspect * (1 - 2 * ease((p - 0.62) / 0.06)); bot.g.position.y = -0.25 + Math.sin(t * 1.8) * 0.02; bot.head.rotation.y = clamp(-dx * 0.08, -0.6, 0.6) * 0 + Math.atan2(dx, 6) * -1.1 + 0.2; bot.head.rotation.x = -0.1;
       bot.arms[0].rotation.z = 0.15 + Math.sin(t * 1.5) * 0.06; bot.arms[1].rotation.z = onPaper ? -0.8 + Math.sin(t * 5) * 0.2 : -0.15;
       bot.glow.color.set(edgeMat.color); bot.glow.emissive.copy(edgeMat.color);
       dust.rotation.y = t * 0.01;
