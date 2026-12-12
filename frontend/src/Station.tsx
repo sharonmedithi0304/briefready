@@ -62,7 +62,7 @@ export default function Station() {
     before.points.filter((x) => x.status === "unclear" && x.quotes.length).forEach((x) => L.push({ phase: 1, kind: "bad", text: `! flagged "${x.quotes[0]}" → ${x.title.toLowerCase()} unclear · ${x.risk.toUpperCase()}` }));
     L.push({ phase: 1, kind: "warn", text: `○ ${before.points.filter((x) => x.status === "missing").length} categories never mentioned` });
     if (before.radar?.type) L.push({ phase: 1, kind: "warn", text: `○ radar: ${before.radar.label} · ${before.radar.items.filter((i) => !i.present).length} checks missing` });
-    L.push({ phase: 2, kind: "info", text: "→ client link created · private · expires in 7 days" }, { phase: 2, kind: "info", text: "← client answered in their own words" });
+    L.push({ phase: 2, kind: "info", text: "→ client link created · private · expires in 7 days" }, { phase: 2, kind: "info", text: "… private link sent · awaiting the client's reply" }, { phase: 3, kind: "info", text: "← client answered in their own words" });
     const start = sample.length + 15;
     after.points.filter((x) => x.status === "confirmed" && x.spans.some(([s]) => s >= start)).slice(0, 4).forEach((x) => L.push({ phase: 3, kind: "ok", text: `✓ verified "${x.quotes[0].slice(0, 34)}" → ${x.title.toLowerCase()}` }));
     L.push({ phase: 3, kind: "info", text: `◆ readiness ${before.risk_profile?.readiness_score ?? 22}% → ${after.risk_profile?.readiness_score ?? 64}%` });
@@ -85,7 +85,9 @@ export default function Station() {
     if (b4(x) || doneSet.has(x.category)) return "confirmed";
     return x.status;
   };
-  const open = phase === 0 ? null : rows.filter((x, i) => rowState(x, i) !== "confirmed").length;
+  const isChg = (x: Point) => phase >= 4 && demo.result.changes.some((c) => { const t = c.title.toLowerCase(); return t.includes(x.category.toLowerCase().slice(0, 5)) || (x.category === "scope" && t.includes("pages")); });
+  const scanned = Math.min(rows.length, Math.ceil(pp * 1.2 * rows.length));
+  const open = phase === 0 ? null : rows.filter((x, i) => rowState(x, i) !== "confirmed" || isChg(x)).length;
   const r0 = before.risk_profile?.readiness_score ?? 22, r1 = after.risk_profile?.readiness_score ?? 64;
   const ready = phase < 3 ? r0 : phase === 3 ? Math.round(r0 + (r1 - r0) * clamp(pp * 1.2)) : r1;
   const perPhase = (ph: number) => lines.filter((l) => l.phase === ph);
@@ -108,14 +110,14 @@ export default function Station() {
         <p className="st-blurb" key={phase}>{BLURB[phase]}</p>
         <div className="st-grid">
           <div className="st-col st-left">
-            <small>Open gaps</small>
-            <div className="st-count"><b>{open ?? "–"}</b><span>/ {rows.length}</span></div>
-            <div className="st-tiles">{rows.map((x, i) => { const st = rowState(x, i); const hit = phase >= 4 && demo.result.changes.some((c) => { const t = c.title.toLowerCase(); return t.includes(x.category.toLowerCase().slice(0, 5)) || (x.category === "scope" && t.includes("pages")); }); return <div key={x.id} className={`st-tile ${st} ${hit ? "chg" : ""}`}><i>{hit ? "△" : st === "confirmed" ? "✓" : st === "unclear" ? "!" : st === "missing" ? "○" : "·"}</i><span>{x.title}</span></div>; })}</div>
+            <small>{open === null ? "Scanning categories" : phase >= 4 ? "Open gaps · scope changed" : "Open gaps"}</small>
+            <div className="st-count"><b>{open ?? scanned}</b><span>/ {rows.length}</span></div>
+            <div className="st-tiles">{rows.map((x, i) => { const st = rowState(x, i); const hit = isChg(x); return <div key={x.id} className={`st-tile ${st} ${hit ? "chg" : ""}`}><i>{hit ? "△" : st === "confirmed" ? "✓" : st === "unclear" ? "!" : st === "missing" ? "○" : "·"}</i><span>{x.title}</span></div>; })}</div>
           <div className="st-ready"><div className="ring" style={{ "--ready": ready } as React.CSSProperties}><b>{ready}%</b></div><div><small>Quote readiness</small><b>{phase >= 4 ? "Re-quote needed" : ready >= 85 ? "Safe to quote" : ready >= 50 ? "Clarify before quoting" : "Do not quote blind"}</b></div></div>
           </div>
           <div className="st-col st-mid">
             <div className="st-card msg"><small>Client message</small>{phase === 0 && <i className="st-laser" style={{ top: `${clamp(pp * 1.1) * 100}%` }} />}<p><Marked text={sample} points={before.points} on={phase >= 1} /></p></div>
-            <div className={`st-card reply ${phase >= 2 ? "in" : ""}`}><small>Client reply · via private link</small><p>{phase >= 2 ? reply : "Waiting for the client's answers…"}</p></div>
+            <div className={`st-card reply ${phase >= 3 ? "in" : ""}`}><small>Client reply · via private link</small><p>{phase >= 3 ? reply : phase === 2 ? "Private link sent · awaiting reply…" : "Waiting for the private link…"}</p></div>
             <div className={`st-card change ${phase >= 4 ? "in" : ""}`}><small>Later message · watched for changes</small><p>{phase >= 4 ? demo.message : "Watching for the next message…"}</p>
               {phase >= 4 && <div className="st-chips">{demo.result.changes.map((c) => <em key={c.title} className="High">{c.title}</em>)}</div>}
               {phase >= 4 && demo.result.warning && <p className="st-warn">{demo.result.warning}</p>}</div>
