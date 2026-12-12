@@ -38,6 +38,18 @@ function sprite(draw: (c: CanvasRenderingContext2D, w: number, h: number) => voi
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false }));
   s.scale.set(scale, scale * h / w, 1); s.renderOrder = 10; return s;
 }
+function repaint(sp: THREE.Sprite, draw: (c: CanvasRenderingContext2D, w: number, h: number) => void, w: number, h: number) {
+  const cv = document.createElement("canvas"); cv.width = w * 2; cv.height = h * 2;
+  const c = cv.getContext("2d")!; c.scale(2, 2); draw(c, w, h);
+  const m = sp.material as THREE.SpriteMaterial; m.map?.dispose(); const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; m.map = tex; m.needsUpdate = true;
+}
+const pillDraw = (text: string, color: string, mark: string) => (c: CanvasRenderingContext2D) => {
+  const W = 420, H = 64;
+  c.fillStyle = "rgba(14,16,26,.94)"; c.strokeStyle = color; c.lineWidth = 3;
+  c.beginPath(); c.roundRect(3, 3, W - 6, H - 6, 28); c.fill(); c.stroke();
+  c.fillStyle = color; c.font = "700 30px Inter, system-ui, sans-serif"; c.textBaseline = "middle"; c.fillText(mark, 22, H / 2 + 1);
+  c.fillStyle = "#f2f3f8"; c.font = "600 25px Inter, system-ui, sans-serif"; c.fillText(text.length > 26 ? text.slice(0, 25) + "…" : text, 58, H / 2 + 1);
+};
 function pill(text: string, color: string, mark: string) {
   const W = 420, H = 64;
   return sprite((c) => {
@@ -80,6 +92,10 @@ export default function Crew3D({ onReady }: { onReady?: () => void }) {
   const box = useRef<HTMLElement>(null), cv = useRef<HTMLCanvasElement>(null), word = useRef<HTMLDivElement>(null), hero = useRef<HTMLDivElement>(null), bar = useRef<HTMLElement>(null);
   const prog = useRef(0);
   const [cap, setCap] = useState(0);
+  const api = useRef<{ answer: (i: number, t: string) => void } | null>(null);
+  const [sel, setSel] = useState<{ i: number; title: string; question: string; status: string } | null>(null);
+  const [txt, setTxt] = useState("");
+  const submit = (e: React.FormEvent) => { e.preventDefault(); if (sel && txt.trim()) { api.current?.answer(sel.i, txt.trim()); setSel(null); setTxt(""); } };
 
   useEffect(() => {
     const canvas = cv.current, section = box.current; if (!canvas || !section || !result) return;
@@ -163,7 +179,8 @@ export default function Crew3D({ onReady }: { onReady?: () => void }) {
       return { s, line, at: (verifyToks.indexOf(v) + 0.6) / verifyToks.length };
     });
     const ready = readinessOf(result.points, result.risk_profile), verdictText = (result.risk_profile?.quote_confidence ?? "Do not quote blind").toUpperCase();
-    const stamp = sprite((c, w, h) => { c.fillStyle = "rgba(40,10,20,.95)"; c.strokeStyle = "#ff6b8a"; c.lineWidth = 6; c.beginPath(); c.roundRect(4, 4, w - 8, h - 8, 36); c.fill(); c.stroke(); c.fillStyle = "#ff6b8a"; c.textAlign = "center"; c.font = "800 70px Inter, system-ui, sans-serif"; c.fillText(verdictText, w / 2, 100); c.fillStyle = "#f2f3f8"; c.font = "600 42px Inter, system-ui, sans-serif"; c.fillText(`${ready}% ready to quote`, w / 2, 168); }, 900, 210, 4.6);
+    const stampDraw = (txt: string, pct: number, hex: string, bg: string) => (c: CanvasRenderingContext2D, w: number, h: number) => { c.fillStyle = bg; c.strokeStyle = hex; c.lineWidth = 6; c.beginPath(); c.roundRect(4, 4, w - 8, h - 8, 36); c.fill(); c.stroke(); c.fillStyle = hex; c.textAlign = "center"; c.font = "800 66px Inter, system-ui, sans-serif"; c.fillText(txt, w / 2, 100); c.fillStyle = "#f2f3f8"; c.font = "600 42px Inter, system-ui, sans-serif"; c.fillText(`${pct}% ready to quote`, w / 2, 168); };
+    const stamp = sprite(stampDraw(verdictText, ready, "#ff6b8a", "rgba(40,10,20,.95)"), 900, 210, 4.6);
     stamp.position.set(4.7, 7.3, 0.8); stamp.scale.setScalar(0.0001); scene.add(stamp);
 
     // Finale: claims sort into three gates and assemble into a tower, one block per brief category
@@ -176,8 +193,9 @@ export default function Crew3D({ onReady }: { onReady?: () => void }) {
     const ORDER: St[] = ["confirmed", "unclear", "missing"], GX = 0.4, TX = 4.7, gateY: Record<St, number> = { confirmed: 3.1, unclear: 1.7, missing: 0.3 };
     const cats = ORDER.flatMap((st) => result.points.filter((pt) => pt.status === st).map((pt) => ({ pt, st })));
     const count = (st: St) => cats.filter((c) => c.st === st).length;
+    const gateDraw = (st: St, n: number) => (c: CanvasRenderingContext2D, w: number, h: number) => { const k = STC[st]; c.fillStyle = "rgba(12,14,24,.95)"; c.strokeStyle = k.hex; c.lineWidth = 4; c.beginPath(); c.roundRect(4, 4, w - 8, h - 8, 28); c.fill(); c.stroke(); c.fillStyle = k.hex; c.beginPath(); c.arc(62, h / 2, 34, 0, 6.283); c.fill(); c.fillStyle = "#0b0d14"; c.font = "800 40px Inter, system-ui, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(k.mark, 62, h / 2 + 2); c.textAlign = "left"; c.fillStyle = "#f2f3f8"; c.font = "800 32px Inter, system-ui, sans-serif"; c.fillText(k.name, 118, h / 2 - 14); c.fillStyle = k.hex; c.font = "700 27px Inter, system-ui, sans-serif"; c.fillText(`${n} ${n === 1 ? "category" : "categories"}`, 118, h / 2 + 22); };
     const gates = ORDER.map((st) => {
-      const n = count(st); const sp = sprite((c, w, h) => { const k = STC[st]; c.fillStyle = "rgba(12,14,24,.95)"; c.strokeStyle = k.hex; c.lineWidth = 4; c.beginPath(); c.roundRect(4, 4, w - 8, h - 8, 28); c.fill(); c.stroke(); c.fillStyle = k.hex; c.beginPath(); c.arc(62, h / 2, 34, 0, 6.283); c.fill(); c.fillStyle = "#0b0d14"; c.font = "800 40px Inter, system-ui, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(k.mark, 62, h / 2 + 2); c.textAlign = "left"; c.fillStyle = "#f2f3f8"; c.font = "800 32px Inter, system-ui, sans-serif"; c.fillText(k.name, 118, h / 2 - 14); c.fillStyle = k.hex; c.font = "700 27px Inter, system-ui, sans-serif"; c.fillText(`${n} ${n === 1 ? "category" : "categories"}`, 118, h / 2 + 22); }, 460, 130, 2.5);
+      const sp = sprite(gateDraw(st, count(st)), 460, 130, 2.5);
       sp.position.set(GX, gateY[st], 0.5); sp.scale.setScalar(0.0001); scene.add(sp); return { sp, st };
     });
     const towerY = (j: number) => 0.3 + j * 0.62, midY = towerY((cats.length - 1) / 2);
@@ -195,11 +213,39 @@ export default function Crew3D({ onReady }: { onReady?: () => void }) {
       solid = new THREE.MeshStandardMaterial({ color: k.col, emissive: k.col, emissiveIntensity: st === "missing" ? 0.12 : 0.35, transparent: true, opacity: 0, roughness: 0.2, metalness: 0.1, depthWrite: false }); g.add(new THREE.Mesh(boxGeo, solid));
       const lm = st === "missing" ? new THREE.LineDashedMaterial({ color: k.col, dashSize: 0.12, gapSize: 0.08, transparent: true, opacity: 0, linewidth: 2 }) : new THREE.LineBasicMaterial({ color: k.col, transparent: true, opacity: 0 });
       const ln = new THREE.LineSegments(edgeGeo, lm); if (st === "missing") ln.computeLineDistances(); g.add(ln);
+      const hit = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.5, 1.9), new THREE.MeshBasicMaterial({ visible: false })); g.add(hit);
       const ft = tokens.find((t) => t.span !== undefined && spans[t.span].title === pt.title);
       const label = st === "missing" ? pt.title : `${pt.title}: ${pt.quotes[0] ?? ""}`;
       const s = pill(label, k.hex, k.mark); s.scale.setScalar(0.0001); scene.add(s);
-      return { g, solid, lm, s, st, y: towerY(j), startLocal: ft ? tokPos(ft) : new THREE.Vector3(0, -1.3, 0), gate: new THREE.Vector3(GX, gateY[st], 0.6), rest: new THREE.Vector3(TX, towerY(j), 1.0) };
+      return { g, solid, lm, ln, hit, pt, s, st, flash: 0, y: towerY(j), startLocal: ft ? tokPos(ft) : new THREE.Vector3(0, -1.3, 0), gate: new THREE.Vector3(GX, gateY[st], 0.6), rest: new THREE.Vector3(TX, towerY(j), 1.0) };
     });
+
+    // Interactive finale: click a hollow/unclear block, answer it, watch it solidify
+    const openCount = () => blocks.filter((b) => b.st !== "confirmed").length;
+    const base = ready, after = savedFor(sample)?.after?.risk_profile?.readiness_score ?? Math.round(base + (100 - base) * 0.6);
+    const startOpen = openCount();
+    const refresh = () => {
+      const answeredN = startOpen - openCount(), pct = Math.min(100, Math.round(base + ((after - base) * answeredN) / Math.max(1, startOpen)));
+      const [txt, hex, bg] = pct >= 80 ? ["SAFE TO QUOTE", "#43e6a0", "rgba(8,40,26,.95)"] : pct >= 40 ? ["CLARIFY BEFORE QUOTING", "#ffc24b", "rgba(40,30,8,.95)"] : [verdictText, "#ff6b8a", "rgba(40,10,20,.95)"];
+      repaint(stamp, stampDraw(txt, pct, hex, bg), 900, 210);
+      gates.forEach((gt) => repaint(gt.sp, gateDraw(gt.st, blocks.filter((b) => b.st === gt.st).length), 460, 130));
+    };
+    api.current = {
+      answer: (i, text) => {
+        const bl = blocks[i]; if (!bl || bl.st === "confirmed") return;
+        bl.st = "confirmed"; const k = STC.confirmed; bl.solid.color.set(k.col); bl.solid.emissive.set(k.col); bl.solid.emissiveIntensity = 0.35;
+        const lm2 = new THREE.LineBasicMaterial({ color: k.col, transparent: true, opacity: 1 }); bl.ln.material = lm2; bl.lm = lm2; bl.flash = 1;
+        repaint(bl.s, pillDraw(`${bl.pt.title}: ${text}`, k.hex, k.mark), 420, 64); refresh();
+      },
+    };
+    const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let hov = -1;
+    const pick = (e: PointerEvent | MouseEvent) => {
+      if (smooth < 0.9) return -1; const r = canvas.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera);
+      const hits = ray.intersectObjects(blocks.filter((b) => b.st !== "confirmed" && b.g.visible).map((b) => b.hit), false); return hits.length ? blocks.findIndex((b) => b.hit === hits[0].object) : -1;
+    };
+    const onMove = (e: PointerEvent) => { hov = pick(e); canvas.style.cursor = hov >= 0 ? "pointer" : ""; };
+    const onClick = (e: MouseEvent) => { const i = pick(e); if (i >= 0) { const b = blocks[i]; setSel({ i, title: b.pt.title, question: b.pt.question ?? `What is the ${b.pt.title.toLowerCase()}?`, status: b.st }); } };
+    canvas.addEventListener("pointermove", onMove); canvas.addEventListener("click", onClick);
 
     // Mini robot: watches the lens
     const bot = makeRobot(0x43e6a0); bot.g.scale.setScalar(0.42); bot.g.position.set(3.7, -0.25, 2.4); bot.g.rotation.y = -0.55; scene.add(bot.g);
@@ -263,6 +309,9 @@ export default function Crew3D({ onReady }: { onReady?: () => void }) {
         const pB = bl.gate.clone().lerp(bl.rest, k2); pB.y += Math.sin(k2 * Math.PI) * 0.5;
         bl.s.position.copy(b > 0 ? pB : pA); const q = back(a * 2) * (1.45 - 0.3 * k2); bl.s.scale.set(q * 1.9, q * 1.9 * 64 / 420, 1);
         bl.g.visible = b > 0.02; bl.g.position.y = bl.y + (1 - k2) * 2.4; if (bl.solid) bl.solid.opacity = k2 * (bl.st === "missing" ? 0.09 : 0.55); bl.lm.opacity = k2;
+        if (bl.flash > 0) { bl.flash = Math.max(0, bl.flash - 0.03); bl.solid.emissiveIntensity = 0.35 + bl.flash * 1.6; }
+        else if (bl.st !== "confirmed") bl.solid.emissiveIntensity = (bl.st === "missing" ? 0.12 : 0.35) + (hov === i ? 0.55 : Math.sin(t * 2.2 + i) * 0.04 + 0.04) * (p > 0.92 ? 1 : 0);
+        if (bl.st !== "confirmed" && hov === i) bl.solid.opacity = k2 * 0.3;
       });
       // verdict stamp above the finished tower
       const vd = back((p - 0.9) / 0.08); stamp.scale.set(vd * 4.6, vd * 4.6 * 210 / 900, 1); stamp.position.y = 7.3 + Math.sin(t * 1.5) * 0.04;
@@ -277,6 +326,7 @@ export default function Crew3D({ onReady }: { onReady?: () => void }) {
     };
     frame(); onReady?.();
     return () => {
+      canvas.removeEventListener("pointermove", onMove); canvas.removeEventListener("click", onClick); api.current = null;
       cancelAnimationFrame(raf); removeEventListener("resize", fit); removeEventListener("scroll", onScroll); io.disconnect();
       scene.traverse((o) => { const m = o as THREE.Mesh; m.geometry?.dispose?.(); const mt = m.material as THREE.Material | THREE.Material[] | undefined; (Array.isArray(mt) ? mt : mt ? [mt] : []).forEach((x) => { (x as THREE.MeshBasicMaterial).map?.dispose?.(); x.dispose(); }); });
       cardTex.dispose(); gridTex.dispose(); retTex.dispose(); pm.dispose(); renderer.dispose();
@@ -301,7 +351,16 @@ export default function Crew3D({ onReady }: { onReady?: () => void }) {
           <div className="crew-cap" role="status" key={cap}><small>{c.who}</small><b>{c.title}</b><span>{c.text}</span></div>
         )}
         <div className="crew-pill" aria-hidden="true"><i className="dot" style={{ background: cap > 3 ? "#9b8cff" : cap > 2 ? "#ffc24b" : "#43e6a0" }} />{c.who}</div>
-        <div className="crew-hint">{cap === 0 ? "Scroll to look closer ↓" : ""}</div>
+        <div className="crew-hint">{cap === 0 ? "Scroll to look closer ↓" : cap >= 6 && !sel ? "Click a hollow block to answer it ↑" : ""}</div>
+        {sel && (
+          <form className="crew-ask" onSubmit={submit} onClick={(e) => e.stopPropagation()}>
+            <small>{sel.status === "missing" ? "NEVER MENTIONED" : "UNCLEAR"} · {sel.title.toUpperCase()}</small>
+            <b>{sel.question}</b>
+            <input autoFocus value={txt} onChange={(e) => setTxt(e.target.value)} placeholder="Type the client's answer" maxLength={60} aria-label="Client's answer" />
+            <div className="row"><button type="submit" className="cta" disabled={!txt.trim()}>Mark answered</button><button type="button" className="ghost" onClick={() => { setSel(null); setTxt(""); }}>Cancel</button></div>
+            <em>Illustrative: the live app does this with the client's real reply.</em>
+          </form>
+        )}
         <i ref={bar} className="crew-bar" />
       </div>
     </section>
