@@ -376,3 +376,83 @@ def test_devanagari_hinglish_is_flagged_and_verified():
     for p in result["points"]:
         for q in p["quotes"]:
             assert find_span(text, q) is not None
+
+
+def test_gemini_fails_over_immediately_on_timeout(monkeypatch):
+    clear_model_cache()
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-slow")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODELS", "gemini-fast")
+
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        url = str(request.url)
+        seen.append(url)
+        if "gemini-slow" in url:
+            raise httpx.ReadTimeout("slow model", request=request)
+        return httpx.Response(
+            200,
+            json={
+                "candidates": [
+                    {"content": {"parts": [{"text": '[{"category": "deliverables", "quote": "website", "vague": false}]'}]}}
+                ]
+            },
+        )
+
+    async def go():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            return await gemini_with_meta(BAKERY, "key", client)
+
+    meta = asyncio.run(go())
+    assert meta["model"] == "gemini-fast"
+    assert meta["fallback_used"] is True
+    assert meta["attempts"] == 2  # failed over immediately without retrying timed-out model
+    assert len([u for u in seen if "gemini-slow" in u]) == 1
+
+
+def test_gemini_tries_thinking_budget_zero_on_400_for_alias(monkeypatch):
+    clear_model_cache()
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-flash-latest")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODELS", "")
+
+    bodies = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = request.read().decode("utf-8")
+        bodies.append(body)
+        if len(bodies) == 1:
+            return httpx.Response(400, json={"error": "thinkingLevel unsupported"})
+        return httpx.Response(
+            200,
+            json={
+                "candidates": [
+                    {"content": {"parts": [{"text": '[{"category": "deliverables", "quote": "website", "vague": false}]'}]}}
+                ]
+            },
+        )
+
+    async def go():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            return await gemini_with_meta(BAKERY, "key", client)
+
+    meta = asyncio.run(go())
+    assert len(bodies) == 2
+    assert '"thinkingLevel"' in bodies[0]
+    assert '"thinkingBudget": 0' in bodies[1] or '"thinkingBudget":0' in bodies[1]
+    assert meta["candidates"][0]["quote"] == "website"
+
+
+def test_gemini_extraction_result_cache(monkeypatch):
+    from app.extract import _get_cached_result, _store_cached_result
+
+    clear_model_cache()
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-3.8-flash")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODELS", "gemini-2.0-flash")
+
+    sample = {"candidates": [{"category": "deliverables", "quote": "website", "vague": False}], "model": "gemini-3.8-flash", "attempts": 1, "latency_ms": 420, "fallback_used": False, "cached": False}
+    assert _get_cached_result("  " + BAKERY + " ", True) is None
+    _store_cached_result(BAKERY, sample, True)
+    hit = _get_cached_result(BAKERY, True)
+    assert hit is not None and hit["cached"] is True and hit["latency_ms"] == 0
+    clear_model_cache()
+    assert _get_cached_result(BAKERY, True) is None

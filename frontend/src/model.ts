@@ -33,6 +33,7 @@ export interface ApiMeta {
   mode: "ai" | "rules";
   model: string | null;
   fallback_used: boolean;
+  cached?: boolean;
   attempts: number;
   latency_ms: number;
   error_code: string | null;
@@ -76,12 +77,22 @@ async function readErrorDetail(reply: Response, fallback: string): Promise<strin
   return fallback;
 }
 
+const ANALYZE_CACHE_TTL_MS = 5 * 60_000;
+const _analyzeCache = new Map<string, { expires: number; data: Result }>();
+
 export async function analyze(text: string): Promise<Result> {
+  const key = text.trim();
+  const hit = _analyzeCache.get(key);
+  if (hit && hit.expires > Date.now()) {
+    return structuredClone(hit.data);
+  }
+  _analyzeCache.delete(key);
+
   let reply: Response;
   try {
     reply = await fetch(`${API}/api/analyze`, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }),
-      signal: AbortSignal.timeout(90000),
+      signal: AbortSignal.timeout(45000),
     });
   } catch {
     throw new Error("Cannot reach the server. It may be waking up; try again in a minute.");
@@ -93,7 +104,15 @@ export async function analyze(text: string): Promise<Result> {
   if (!reply.ok) {
     throw new Error(await readErrorDetail(reply, "The request could not be analysed. Check its length and try again."));
   }
-  return reply.json();
+  const data: Result = await reply.json();
+  if (data.mode === "ai") {
+    if (_analyzeCache.size >= 15) {
+      const oldest = _analyzeCache.keys().next().value;
+      if (oldest !== undefined) _analyzeCache.delete(oldest);
+    }
+    _analyzeCache.set(key, { expires: Date.now() + ANALYZE_CACHE_TTL_MS, data: structuredClone(data) });
+  }
+  return data;
 }
 
 export async function verifyQuote(text: string, quote: string): Promise<{ found: boolean; match: string | null }> {
@@ -130,8 +149,12 @@ export async function fetchHealth(): Promise<HealthStatus> {
   return reply.json();
 }
 
+let _lastWarmupAt = 0;
 export function warmupServer(): void {
-  fetchHealth().catch(() => {});
+  const now = Date.now();
+  if (now - _lastWarmupAt < 180_000) return;
+  _lastWarmupAt = now;
+  fetchHealth().catch(() => { _lastWarmupAt = 0; });
 }
 
 export const resolved = (p: Point) => p.status === "confirmed" || !!p.answer?.trim();
@@ -256,8 +279,27 @@ export function byCategory(points: Point[]): Point[] {
 
 
 // ---- Round 3: omission radar, scope changes, shareable client page
+async function fetchWithRetry(input: string, init: RequestInit, networkMessage: string): Promise<Response> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      return await fetch(input, init);
+    } catch (err) {
+      if (attempt === 0 && !(err instanceof DOMException && err.name === "TimeoutError")) {
+        await new Promise((r) => setTimeout(r, 2000));
+        continue;
+      }
+      throw new Error(networkMessage);
+    }
+  }
+  throw new Error(networkMessage);
+}
+
 async function post<T>(path: string, body: unknown, fail: string): Promise<T> {
-  const reply = await fetch(`${API}${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(30000) });
+  const reply = await fetchWithRetry(
+    `${API}${path}`,
+    { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(45000) },
+    "Cannot reach the server right now. It may be waking up; try again in a moment.",
+  );
   if (!reply.ok) throw new Error(await readErrorDetail(reply, fail));
   return reply.json();
 }
@@ -275,11 +317,25 @@ export async function compareVersions(before: string, after: string): Promise<Ch
 export const demoChangeFor = (source: string): string => savedFor(source)?.change_demo?.message ?? "";
 
 export interface Thread { id: string; owner_key: string; expires_at: number; durable: boolean; questions: ThreadQuestion[] }
-export const createThread = (title: string, source: string, qs: ThreadQuestion[]) => post<Thread>("/api/threads", { title, source, questions: qs }, "Could not create the link");
+export const createThread = (title: string, source: string, qs: ThreadQuestion[]) => {
+  const cleanQs = qs
+    .map((q) => ({ id: q.id.slice(0, 40), category: q.category.slice(0, 40), question: q.question.trim().slice(0, 300) }))
+    .filter((q) => q.question.length >= 3)
+    .slice(0, 12);
+  return post<Thread>(
+    "/api/threads",
+    { title: title.trim().slice(0, 80), source: source.slice(0, 5000), questions: cleanQs },
+    "Could not create the link",
+  );
+};
 
 export interface ClientThread { id: string; title: string; questions: ThreadQuestion[]; answers: Record<string, { text: string }>; expires_at: number }
 export async function getClientThread(id: string): Promise<ClientThread> {
-  const reply = await fetch(`${API}/api/threads/${encodeURIComponent(id)}`, { signal: AbortSignal.timeout(30000) });
+  const reply = await fetchWithRetry(
+    `${API}/api/threads/${encodeURIComponent(id)}`,
+    { signal: AbortSignal.timeout(45000) },
+    "Cannot reach the server right now. It may be waking up; try again in a moment.",
+  );
   if (!reply.ok) throw new Error(await readErrorDetail(reply, "This link is not valid or has expired."));
   return reply.json();
 }
@@ -287,7 +343,11 @@ export const sendAnswers = (id: string, answers: { qid: string; text: string }[]
 
 export interface OwnerThread { id: string; title: string; questions: ThreadQuestion[]; state: Record<string, AnswerState>; reply_text: string; counts: Record<AnswerState, number>; updated_at: number; expires_at: number }
 export async function getOwnerThread(id: string, key: string): Promise<OwnerThread> {
-  const reply = await fetch(`${API}/api/threads/${encodeURIComponent(id)}/owner`, { headers: { "X-Owner-Key": key }, signal: AbortSignal.timeout(30000) });
+  const reply = await fetchWithRetry(
+    `${API}/api/threads/${encodeURIComponent(id)}/owner`,
+    { headers: { "X-Owner-Key": key }, signal: AbortSignal.timeout(45000) },
+    "Cannot reach the server right now. It may be waking up; try again in a moment.",
+  );
   if (!reply.ok) throw new Error(await readErrorDetail(reply, "Could not read replies"));
   return reply.json();
 }

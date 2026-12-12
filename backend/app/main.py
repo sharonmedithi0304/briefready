@@ -1,4 +1,5 @@
 import os
+import sqlite3
 import time
 import uuid
 from collections import defaultdict, deque
@@ -53,7 +54,7 @@ _DEFAULT_WARNING = "AI is unavailable, so only basic keyword rules ran. Results 
 @asynccontextmanager
 async def lifespan(app_instance: FastAPI):
     app_instance.state.http_client = httpx.AsyncClient(
-        timeout=httpx.Timeout(connect=5.0, read=20.0, write=5.0, pool=5.0),
+        timeout=httpx.Timeout(connect=3.5, read=12.0, write=4.0, pool=3.5),
         limits=httpx.Limits(max_connections=20, max_keepalive_connections=10),
     )
     try:
@@ -65,10 +66,10 @@ async def lifespan(app_instance: FastAPI):
 
 app = FastAPI(title="BriefReady API", version="1.1.0", lifespan=lifespan)
 
-_allowed_origins = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173").split(",") if o.strip()]
+_allowed_origins = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=_allowed_origins or ["http://localhost:5173"],
+    allow_origins=_allowed_origins or ["http://localhost:5173", "http://127.0.0.1:5173"],
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type", "X-Owner-Key"],
     expose_headers=["X-Request-Id", "X-Process-Time-Ms", "X-RateLimit-Limit", "X-RateLimit-Remaining", "Retry-After"],
@@ -179,6 +180,7 @@ async def run(body: Request_, request: Request, response: Response):
         "mode": "ai",
         "model": None,
         "fallback_used": False,
+        "cached": False,
         "attempts": 0,
         "latency_ms": 0,
         "error_code": None,
@@ -195,6 +197,7 @@ async def run(body: Request_, request: Request, response: Response):
                 {
                     "model": extraction["model"],
                     "fallback_used": extraction["fallback_used"],
+                    "cached": extraction.get("cached", False),
                     "attempts": extraction["attempts"],
                     "latency_ms": extraction["latency_ms"],
                 }
@@ -292,7 +295,7 @@ class AnswersSubmit(BaseModel):
 def _thread_or_404(tid: str) -> dict:
     try:
         thread = th.store().get(tid)
-    except httpx.HTTPError:
+    except (httpx.HTTPError, sqlite3.Error, OSError, ValueError):
         raise HTTPException(503, "Storage is unavailable right now. Try again shortly.")
     if not thread:
         raise HTTPException(404, "This link is not valid or has expired.")
@@ -308,7 +311,7 @@ def create_thread(body: ThreadCreate, request: Request):
     tid, owner_key = th.new_tokens()
     try:
         expires = th.store().create(tid, owner_key, body.title.strip(), body.source, questions)
-    except httpx.HTTPError:
+    except (httpx.HTTPError, sqlite3.Error, OSError, ValueError):
         raise HTTPException(503, "Storage is unavailable right now. Try again shortly.")
     return {"id": tid, "owner_key": owner_key, "expires_at": expires, "durable": th.store().durable, "questions": questions}
 
@@ -337,7 +340,7 @@ def submit_answers(tid: str, body: AnswersSubmit, request: Request):
             answers.pop(a.qid, None)
     try:
         th.store().save_answers(tid, answers)
-    except httpx.HTTPError:
+    except (httpx.HTTPError, sqlite3.Error, OSError, ValueError):
         raise HTTPException(503, "Storage is unavailable right now. Try again shortly.")
     state = th.answer_state([q["id"] for q in thread["questions"]], answers)
     return {"saved": True, "state": state}
