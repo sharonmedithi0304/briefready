@@ -1,0 +1,7 @@
+/* Companion robot. Self-contained: uses its own colours and leaves the app palette untouched. */
+.br-robot-dock { position:fixed; right:14px; bottom:10px; z-index:3; pointer-events:none; }
+.br-robot { display:block; overflow:visible; filter:drop-shadow(0 8px 14px rgba(10,30,90,.35)); animation:br-robot-float 4.2s ease-in-out infinite; }
+@keyframes br-robot-float { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-5px); } }
+@media (max-width:760px) { .br-robot-dock { right:8px; bottom:8px; } .br-robot-dock .br-robot { width:60px; height:75px; } }
+@media (prefers-reduced-motion:reduce) { .br-robot { animation:none; } }
+@media print { .br-robot-dock { display:none; } }
