@@ -12,6 +12,23 @@ function friendlyVoice(): SpeechSynthesisVoice | undefined {
   return english[0];
 }
 
+/** Some browser voices stop part-way through a long utterance, so long lines are spoken in short pieces. */
+function pieces(line: string, max = 110): string[] {
+  const out: string[] = [];
+  let rest = line;
+  while (rest.length > max) {
+    const head = rest.slice(0, max);
+    const comma = Math.max(...[". ", "? ", "! ", ", ", ": ", "; "].map((m) => head.lastIndexOf(m)));
+    const at = comma > 30 ? comma + 1 : head.lastIndexOf(" ") > 0 ? head.lastIndexOf(" ") : max;
+    out.push(rest.slice(0, at).trim());
+    rest = rest.slice(at).trim();
+  }
+  return rest ? [...out, rest] : out;
+}
+
+/** Utterances in flight. Holding them stops the browser discarding one before it finishes. */
+const speaking: SpeechSynthesisUtterance[] = [];
+
 /** How long a caption stays up when nothing is being spoken. */
 const readingTime = (line: string) => Math.max(1800, line.length * 60);
 
@@ -43,28 +60,36 @@ export function useNarrator(initial: string[], muted: boolean) {
 
     if (!synth || muted || refused.current === id) { silently(); }
     else {
-      let gaveUp = false;
-      const u = new SpeechSynthesisUtterance(line);
+      let gaveUp = false, started = false;
       const voice = friendlyVoice();
-      if (voice) { u.voice = voice; u.lang = voice.lang; }
-      u.rate = 1.03; u.pitch = 1.18;
-      let started = false;
-      u.onstart = () => { started = true; if (live) setStatus("ok"); };
-      u.onend = () => { if (live && !gaveUp) next(); };
-      u.onerror = (e) => {
-        if (!live || gaveUp || e.error === "canceled" || e.error === "interrupted") return;
-        gaveUp = true;
-        if (e.error === "not-allowed") refuse();
-        else { setStatus("unavailable"); silently(); }
-      };
+      const parts = pieces(line);
+      speaking.length = 0;
+      parts.forEach((part, i) => {
+        const u = new SpeechSynthesisUtterance(part);
+        if (voice) { u.voice = voice; u.lang = voice.lang; }
+        // Close to the voice's natural pitch: pushing it up is what made it sound harsh.
+        u.rate = 0.95; u.pitch = 1.02; u.volume = 0.85;
+        u.onstart = () => { started = true; if (live) setStatus("ok"); };
+        u.onend = () => { if (live && !gaveUp && i === parts.length - 1) next(); };
+        u.onerror = (e) => {
+          if (!live || gaveUp || e.error === "canceled" || e.error === "interrupted") return;
+          gaveUp = true;
+          if (e.error === "not-allowed") refuse();
+          else { setStatus("unavailable"); silently(); }
+        };
+        speaking.push(u);
+      });
       // The short delay avoids a browser quirk where speak() straight after cancel() is dropped.
       later(() => {
         synth.cancel();
-        synth.speak(u);
+        speaking.forEach((u) => synth.speak(u));
         // Some browsers stay silent instead of reporting that autoplay was blocked.
         later(() => { if (!started && !gaveUp) { gaveUp = true; refuse(); } }, 3000);
         later(() => { if (!gaveUp) next(); }, readingTime(line) * 2 + 6000); // in case "end" never fires
       }, 80);
+      // A synthesiser that has quietly paused itself is nudged awake.
+      const awake = window.setInterval(() => synth.resume?.(), 4000);
+      timers.push(awake);
     }
     return () => { live = false; timers.forEach(clearTimeout); synth?.cancel(); };
   }, [id, line, muted]);

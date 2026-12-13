@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SAMPLES, savedFor, replyFor, type Point } from "./model";
+import { PHASES } from "./robot/guide";
 
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
-const WORDS = ["Scan", "Flag", "Ask", "Confirm", "Watch"];
-const BLURB = ["The lens reads every word of the client message.", "Unclear and never-mentioned items get marked.", "A private link asks the client only what is missing.", "Replies are verified word for word and readiness climbs.", "A later message is checked for deadline, page and scope creep."];
+const WORDS = PHASES.map(([word]) => word);
+const BLURB = PHASES.map(([, text]) => text);
+const SCANNED = 0.8; // of the first fifth: after this the scan is complete and flagging starts at once
+const phaseAt = (p: number) => (p * 5 >= SCANNED && p * 5 < 1 ? 1 : Math.min(4, Math.floor(p * 5)));
 type Line = { phase: number; text: string; kind: "ok" | "bad" | "info" | "warn" };
 
 /** Highlights the quoted spans of a point list inside the text. */
@@ -51,7 +54,7 @@ export default function Station() {
     const tick = () => {
       raf = requestAnimationFrame(tick); if (!vis) return;
       let pr = pRef.current; if (!reducedRef.current) { const r = el.getBoundingClientRect(); pr = clamp(-r.top / Math.max(1, r.height - innerHeight)); }
-      const target = clamp((pr - 0.1) / 0.8); cur = cur < 0 ? target : cur + (target - cur) * 0.2; if (Math.abs(target - cur) < 0.0005) cur = target;
+      const target = phaseAt(pr) / 4; cur = cur < 0 ? target : cur + (target - cur) * 0.2; if (Math.abs(target - cur) < 0.0005) cur = target;
       if (botEl.current) botEl.current.style.left = `${10 + 80 * cur}%`; if (beamEl.current) beamEl.current.style.width = `${cur * 80}%`;
     };
     raf = requestAnimationFrame(tick); return () => { cancelAnimationFrame(raf); io.disconnect(); };
@@ -88,8 +91,20 @@ export default function Station() {
     return L;
   }, [before, after, demo, sample]);
 
+  // Tell the companion which step is on screen, while the section fills the middle of the window.
+  const [inView, setInView] = useState(false);
+  useEffect(() => {
+    const el = box.current; if (!el) return;
+    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { rootMargin: "-45% 0px -45% 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  const step = phaseAt(p);
+  useEffect(() => { dispatchEvent(new CustomEvent("br-phase", { detail: inView ? step : -1 })); }, [step, inView]);
+
   if (!before || !after || !demo) return null;
-  const phase = Math.min(4, Math.floor(p * 5)), pp = (p * 5) % 1;
+  const phase = step, q = p * 5;
+  const pp = phase === 0 ? q / SCANNED : phase === 1 ? clamp((q - SCANNED) / (2 - SCANNED)) : p >= 1 ? 1 : q % 1;
   const rows = before.points;
   const b4 = (x: Point) => x.status === "confirmed";
   const afterOk = new Set(after.points.filter((x) => x.status === "confirmed").map((x) => x.category));
@@ -97,17 +112,17 @@ export default function Station() {
   const doneCount = phase === 3 ? Math.ceil(pp * 1.25 * confirming.length) : phase > 3 ? confirming.length : 0;
   const doneSet = new Set(confirming.slice(0, doneCount).map((x) => x.category));
   const rowState = (x: Point, i: number) => {
-    if (phase === 0) return i < Math.ceil(pp * 1.2 * rows.length) ? "scan" : "idle";
+    if (phase === 0) return i < Math.ceil(pp * rows.length) ? "scan" : "idle";
     if (b4(x) || doneSet.has(x.category)) return "confirmed";
     return x.status;
   };
   const isChg = (x: Point) => phase >= 4 && demo.result.changes.some((c) => { const t = c.title.toLowerCase(); return t.includes(x.category.toLowerCase().slice(0, 5)) || (x.category === "scope" && t.includes("pages")); });
-  const scanned = Math.min(rows.length, Math.ceil(pp * 1.2 * rows.length));
+  const scanned = Math.min(rows.length, Math.ceil(pp * rows.length));
   const open = phase === 0 ? null : rows.filter((x, i) => rowState(x, i) !== "confirmed" || isChg(x)).length;
   const r0 = before.risk_profile?.readiness_score ?? 22, r1 = after.risk_profile?.readiness_score ?? 64;
   const ready = phase < 3 ? r0 : phase === 3 ? Math.round(r0 + (r1 - r0) * clamp(pp * 1.2)) : r1;
   const perPhase = (ph: number) => lines.filter((l) => l.phase === ph);
-  const shown = lines.filter((l) => { const same = perPhase(l.phase), k = same.indexOf(l); return p >= l.phase * 0.2 + 0.2 * (k + 0.35) / same.length; });
+  const shown = lines.filter((l) => { const same = perPhase(l.phase); return l.phase < phase || (l.phase === phase && pp >= (0.6 * same.indexOf(l)) / same.length); });
 
   return (
     <section ref={box} className={`station ${reduced ? "static" : ""}`} aria-label="Scan, flag, ask, confirm, watch">
@@ -115,8 +130,8 @@ export default function Station() {
         <p className="eyebrow">The loop · click a step</p>
         <h2 className="st-sr">Scan. Flag. Ask. Confirm. Watch.</h2>
         <div className="st-rail" role="tablist" aria-label="The five steps">
-          <i ref={beamEl} className="st-beam" style={{ width: `${clamp((p - 0.1) / 0.8) * 80}%` }} />
-          <div ref={botEl} className="st-bot" style={{ left: `${10 + 80 * clamp((p - 0.1) / 0.8)}%` }}><RailBot /></div>
+          <i ref={beamEl} className="st-beam" style={{ width: `${phase * 20}%` }} />
+          <div ref={botEl} className="st-bot" style={{ left: `${10 + 20 * phase}%` }}><RailBot /></div>
           {WORDS.map((w, i) => (
             <button key={w} role="tab" aria-selected={i === phase} className={`st-node ${i === phase ? "on" : i < phase ? "past" : ""}`} onClick={() => goto(i)}>
               <span className="st-dot">{i < phase ? "✓" : i + 1}</span><b>{w}</b>
@@ -132,7 +147,7 @@ export default function Station() {
           <div className="st-ready"><div className="ring" style={{ "--ready": ready } as React.CSSProperties}><b>{ready}%</b></div><div><small>Quote readiness</small><b>{phase >= 4 ? "Re-quote needed" : ready >= 85 ? "Safe to quote" : ready >= 50 ? "Clarify before quoting" : "Do not quote blind"}</b></div></div>
           </div>
           <div className="st-col st-mid">
-            <div className="st-card msg"><small>Client message</small>{phase === 0 && <i className="st-laser" style={{ top: `${clamp(pp * 1.1) * 100}%` }} />}<p><Marked text={sample} points={before.points} on={phase >= 1} /></p></div>
+            <div className="st-card msg"><small>Client message</small>{phase === 0 && <i className="st-laser" style={{ top: `${clamp(pp) * 100}%` }} />}<p><Marked text={sample} points={before.points} on={phase >= 1} /></p></div>
             <div className={`st-card reply ${phase >= 3 ? "in" : ""}`}><small>Client reply · via private link</small><p>{phase >= 3 ? reply : phase === 2 ? "Private link sent · awaiting reply…" : "Waiting for the private link…"}</p></div>
             <div className={`st-card change ${phase >= 4 ? "in" : ""}`}><small>Later message · watched for changes</small><p>{phase >= 4 ? demo.message : "Watching for the next message…"}</p>
               {phase >= 4 && <div className="st-chips">{demo.result.changes.map((c) => <em key={c.title} className="High">{c.title}</em>)}</div>}

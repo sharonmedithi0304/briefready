@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import Robot from "./Robot";
+import { useFloat } from "./float";
+import { phaseTalk, STEPS_TALK, XRAY_TALK, type Spot } from "./guide";
 import { answer, CHIPS, explainTarget, type Reply } from "./ask";
 import { explain, INTROS, SECTION_NAMES, sectionOf, type Section, type Workflow } from "./context";
 import { useNarrator } from "./narrator";
@@ -17,17 +19,11 @@ const savedMute = () => { try { return localStorage.getItem("br-voice") === "off
 const seenTour = () => { try { return localStorage.getItem("br-tour-seen") === "1"; } catch { return true; } };
 const rememberTour = () => { try { localStorage.setItem("br-tour-seen", "1"); } catch { /* storage unavailable */ } };
 const NAP_AFTER = 45_000;
-
-/** Where the robot and its speech card sit during the tour: beside the target if there is room, else a corner. */
-function placement(box: Box | null): React.CSSProperties | undefined {
-  if (!box || innerWidth < 760) return undefined; // the stylesheet keeps it along the bottom
-  const width = 300, height = 340, gap = 14;
-  const right = box.x + box.w + gap, left = box.x - width - gap;
-  const x = right + width <= innerWidth - 8 ? right : left >= 8 ? left
-    : box.x + box.w / 2 > innerWidth / 2 ? 16 : innerWidth - width - 16;
-  const y = Math.max(68, Math.min(innerHeight - height - 10, box.y + box.h / 2 - height / 2));
-  return { left: x, top: y, right: "auto", bottom: "auto" };
-}
+/** What each screen is about, for narration that has no more precise spot. */
+const SCREEN_SPOT: Record<Workflow["screen"], Spot> = {
+  landing: { sel: ".composer .panel" }, dashboard: { sel: ".hero-card", side: "above" }, evidence: { sel: ".meter", side: "above" },
+  board: { sel: ".kpis", side: "above" }, worlds: { sel: ".stage2" }, compare: { sel: ".cmp-grid .rev", side: "above" }, radar: { sel: ".radar-top", side: "above" },
+};
 
 /** True after a while with no pointer, key or scroll activity. */
 function useIdle(ms: number) {
@@ -214,6 +210,56 @@ export default function Companion({ go, demo, hasWorlds, ...w }: Workflow & Tour
     return () => { clearTimeout(timer); removeEventListener("br-explain", onExplain); };
   }, []);
   const replay = () => narration && say([...narration.lines]);
+
+  // Landing sections are explained as they come into view; the robot flies from item to item.
+  const [phase, setPhase] = useState(-1);
+  const spots = useRef(new Map<string, Spot>());
+  const tell = (talk: { lines: string[]; spots: Spot[] }) => {
+    talk.lines.forEach((line, i) => spots.current.set(line, talk.spots[i]));
+    say(talk.lines);
+  };
+  useEffect(() => {
+    if (w.screen !== "landing") return;
+    const heard = new Set<string>();
+    const busy = () => busyTouring.current || latest.current.w.busy;
+    const watch = ([[".steps", STEPS_TALK], [".xray", XRAY_TALK]] as const).map(([sel, talk]) => {
+      const el = document.querySelector(sel);
+      const io = new IntersectionObserver(([e]) => {
+        if (e.isIntersecting && !heard.has(sel) && !busy()) { heard.add(sel); tell(talk); }
+      }, { threshold: 0.6 });
+      if (el) io.observe(el);
+      return io;
+    });
+    const onPhase = (e: Event) => {
+      const step = (e as CustomEvent<number>).detail;
+      setPhase(step);
+      if (step >= 0 && !busy()) tell(phaseTalk(step));
+    };
+    addEventListener("br-phase", onPhase);
+    return () => { setPhase(-1); watch.forEach((io) => io.disconnect()); removeEventListener("br-phase", onPhase); };
+  }, [w.screen]);
+
+  // The line being spoken decides where the robot is.
+  const at = narration ? Math.min(narration.at, narration.lines.length - 1) : 0;
+  const line = narration?.lines[at];
+  const spot: Spot | null = tour.stopAt
+    ? tour.stopAt.spots?.[at] ?? { sel: tour.stopAt.target }
+    : talking && line && spots.current.has(line) ? spots.current.get(line)!
+    : phase >= 0 ? phaseTalk(phase).spots[0] // the robot rides the Scan to Watch rail, speaking or not
+    : talking && narration!.id > 0 ? SCREEN_SPOT[w.screen] : null;
+  const place = useFloat(spot, touring ? 300 : 250, touring ? 230 : 140);
+
+  // Highlight it, and tap it if the page should react too.
+  useEffect(() => {
+    if (!spot) return;
+    let el: HTMLElement | null = null;
+    const timer = setTimeout(() => {
+      el = document.querySelector<HTMLElement>(spot.sel);
+      el?.classList.add("bot-spot");
+      if (spot.tap) el?.click();
+    }, 60);
+    return () => { clearTimeout(timer); el?.classList.remove("bot-spot"); };
+  }, [spot?.sel, tour.stopAt?.id, line]);
   const muteButton = (
     <button className="bot-icon" onClick={toggleMute} aria-pressed={muted} aria-label={muted ? "Unmute voice" : "Mute voice"} title={muted ? "Unmute voice" : "Mute voice"}>{muted ? "🔇" : "🔊"}</button>
   );
@@ -272,7 +318,8 @@ export default function Companion({ go, demo, hasWorlds, ...w }: Workflow & Tour
           </div>
         </aside>
       )}
-      <div className={`buddy ${touring ? "touring" : ""} ${open ? "chatting" : ""} ${asleep ? "asleep" : ""}`} style={touring ? placement(tour.box) : undefined}>
+      <div className={`buddy ${touring ? "touring" : ""} ${open ? "chatting" : ""} ${asleep ? "asleep" : ""} card-${place.flip} card-${place.drop}`}
+        style={{ width: place.w, height: place.h, transform: `translate3d(${place.x}px,${place.y}px,0)` }}>
         {card && (
           <div className="buddy-card tour-card" role="dialog" aria-label={`Guided tour: ${card.title}`}>
             <div className="tour-head"><b>{card.title}</b><small>{tour.index + 1} of {tour.total}</small></div>
@@ -301,9 +348,9 @@ export default function Companion({ go, demo, hasWorlds, ...w }: Workflow & Tour
         )}
         <button ref={orb} className={`orb ${lit ? "lit" : ""}`} onClick={() => (touring ? tour.next() : toggle(!open))}
           aria-label={touring ? "Next tour stop" : open ? "Close Scout" : "Ask Scout"} aria-expanded={open} title={touring ? "Next" : "Ask Scout"}>
-          <Robot state={state} portrait={!touring} talking={talking && !muted} asleep={asleep} />
+          <Robot state={state} portrait={false} talking={talking && !muted} asleep={asleep} />
           {asleep && <span className="zzz" aria-hidden="true">z z z</span>}
-          {w.points.length > 0 && !touring && <span className={`orb-score ${w.ready >= 85 ? "safe" : ""}`} aria-label={`${w.ready}% ready`}>{w.ready}%</span>}
+          {w.points.length > 0 && !touring && !spot && <span className={`orb-score ${w.ready >= 85 ? "safe" : ""}`} aria-label={`${w.ready}% ready`}>{w.ready}%</span>}
         </button>
       </div>
       {preview && (

@@ -2,6 +2,7 @@ import { Component, lazy, Suspense, useEffect, useRef, useState } from "react";
 import Stage, { Block } from "./Stage";
 import Journey from "./Journey";
 import Station from "./Station";
+import { RISKS, STEPS } from "./robot/guide";
 const Crew3D = lazy(() => import("./Crew3D"));
 
 class Guard extends Component<{ fallback: React.ReactNode; children: React.ReactNode }, { failed: boolean }> {
@@ -17,21 +18,7 @@ const DEMO: Block[] = ([
   ["Features", "missing", "High"], ["Done", "missing", "High"],
 ] as const).map(([title, status, risk]) => ({ id: title, title, status, risk }));
 
-const RISKS: Record<string, string> = {
-  modern: "Whose idea of modern?",
-  quickly: "Next week or next quarter?",
-  nice: "Nice cannot be tested.",
-  simple: "One page or ten?",
-  "some photos and text later": "Who supplies it, and when?",
-};
 const MESSAGE = ["We need a ", "modern", " website built ", "quickly", " for our bakery. It should look ", "nice", " and be ", "simple", ". We'll send ", "some photos and text later", ". Can you give us a price?"];
-
-const STEPS = [
-  ["01", "Paste", "Drop in the client's message exactly as it arrived."],
-  ["02", "Verify", "Every quote is checked in code against the original words."],
-  ["03", "Expose", "Vague wording and missing decisions are ranked by risk."],
-  ["04", "Settle", "Add the client's answers, then copy a brief with nothing invented."],
-];
 
 function Xray() {
   const [note, setNote] = useState("Move over the message to find what could cost you.");
