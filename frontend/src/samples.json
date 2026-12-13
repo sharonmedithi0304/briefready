@@ -1,22 +1,32 @@
 [
-  {
-    "name": "Bakery",
-    "text": "Hi! We need a modern website built quickly for our bakery. It should look nice and be simple. We'll send some photos and text later. Can you give us a price?",
-    "reply": "Thanks! Budget is Rs. 40000 and we need it live by 15 January 2027. Five pages: Home, Menu, Gallery, About, Contact. We will send all photos by Friday. Look: warm, cosy and pastel. We approve it once the homepage and menu page are signed off."
-  },
-  {
-    "name": "Gym",
-    "text": "Hey, we want a 4 pages website for our gym with a contact form and gallery. Budget is Rs. 25000. Need it ASAP.",
-    "reply": "Live by 10 January 2027 for the new batch. We will send photos and trainer bios by Friday. Look: dark with neon green accents. We sign off after one round of changes. We already own the domain, you handle hosting."
-  },
-  {
-    "name": "Hinglish · हिंदी",
-    "text": "भाई website चाहिए जल्दी. photos बाद में भेजूंगा. deadline 20 December 2026. budget is tight.",
-    "reply": "Budget 30000 rupees. 5 pages chahiye: Home, About, Menu, Gallery, Contact. Photos main Friday tak bhej dunga. Design: clean white with blue accents. Domain humare paas hai, hosting aap karna."
-  },
-  {
-    "name": "Startup",
-    "text": "We need a simple dashboard with custom login and an admin panel. It should be real-time. Launch before 15 January.",
-    "reply": "Three screens: Overview, Users, Settings. Login with email and password only. Data refreshes every 5 seconds. Budget is Rs. 150000. We sign off after a demo of the admin panel."
-  }
+ {
+  "name": "Bakery",
+  "text": "Hi! We need a modern website built quickly for our bakery. It should look nice and be simple. We'll send some photos and text later. Can you give us a price?",
+  "reply": "Thanks! Budget is Rs. 40000 and we need it live by 15 January 2027. Five pages: Home, Menu, Gallery, About, Contact. We will send all photos by Friday. Look: warm, cosy and pastel. We approve it once the homepage and menu page are signed off."
+ },
+ {
+  "name": "Gym",
+  "text": "Hey, we want a 4 pages website for our gym with a contact form and gallery. Budget is Rs. 25000. Need it ASAP.",
+  "reply": "Live by 10 January 2027 for the new batch. We will send photos and trainer bios by Friday. Look: dark with neon green accents. We sign off after one round of changes. We already own the domain, you handle hosting."
+ },
+ {
+  "name": "Hinglish · हिंदी",
+  "text": "भाई website चाहिए जल्दी. photos बाद में भेजूंगा. deadline 20 December 2026. budget is tight.",
+  "reply": "Budget 30000 rupees. 5 pages chahiye: Home, About, Menu, Gallery, Contact. Photos main Friday tak bhej dunga. Design: clean white with blue accents. Domain humare paas hai, hosting aap karna."
+ },
+ {
+  "name": "Startup",
+  "text": "We need a simple dashboard with custom login and an admin panel. It should be real-time. Launch before 15 January.",
+  "reply": "Three screens: Overview, Users, Settings. Login with email and password only. Data refreshes every 5 seconds. Budget is Rs. 150000. We sign off after a demo of the admin panel."
+ },
+ {
+  "name": "Bakery · complete",
+  "text": "Hi! We need a 5-page website for our bakery: Home, Menu, Gallery, About and Contact. It needs an online order form and a photo gallery. Our budget is Rs. 40000 and it must be live by 15 January 2027. We will send the logo, photos and menu text by 20 December 2026. Look: warm cream and brown with rounded fonts. Please build it on WordPress. We will own the domain and hosting, and our owner approves each page within 2 days. We sign off after the homepage and menu page are approved and one round of changes is done.",
+  "reply": "Our owner will approve the final invoice."
+ },
+ {
+  "name": "Startup · complete",
+  "text": "We need a web app for our support team. Managers log in with email and password, add or remove users, and export a weekly PDF report. It has 3 screens: Overview, Users and Settings. The Overview chart must refresh every 5 seconds. Budget is Rs. 150000 and launch is 15 January 2027. We will send the logo and brand colours by 18 December 2026. Style: dark theme with blue accents and the Inter font. Build it with React and FastAPI on AWS. Our CTO owns the AWS account and gives final approval. We sign off after a demo of all 3 screens and 2 weeks of testing.",
+  "reply": "Our CTO will approve the final invoice."
+ }
 ]

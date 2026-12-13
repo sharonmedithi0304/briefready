@@ -24,10 +24,26 @@ BASE = {
             C("budget", "Rs. 25000"), C("deadline", "ASAP", True, "No actual date")],
     "Hinglish · हिंदी": [C("deliverables", "website"), C("deadline", "जल्दी", True, "No date"), C("content", "photos बाद में भेजूंगा", True, "No date"),
                          C("deadline", "20 December 2026"), C("budget", "budget is tight", True, "No amount")],
+    "Bakery · complete": [C("deliverables", "website"), C("scope", "5-page"), C("features", "online order form"), C("features", "photo gallery"),
+                          C("budget", "Rs. 40000"), C("deadline", "15 January 2027"),
+                          C("content", "We will send the logo, photos and menu text by 20 December 2026"),
+                          C("visual_style", "warm cream and brown with rounded fonts"), C("constraints", "WordPress"),
+                          C("responsibilities", "We will own the domain and hosting, and our owner approves each page within 2 days"),
+                          C("definition_of_done", "We sign off after the homepage and menu page are approved and one round of changes is done")],
+    "Startup · complete": [C("deliverables", "web app"), C("scope", "3 screens: Overview, Users and Settings"),
+                           C("features", "log in with email and password"), C("features", "add or remove users"),
+                           C("features", "export a weekly PDF report"), C("features", "The Overview chart must refresh every 5 seconds"),
+                           C("budget", "Rs. 150000"), C("deadline", "15 January 2027"),
+                           C("content", "We will send the logo and brand colours by 18 December 2026"),
+                           C("visual_style", "dark theme with blue accents and the Inter font"), C("constraints", "React and FastAPI on AWS"),
+                           C("responsibilities", "Our CTO owns the AWS account and gives final approval"),
+                           C("definition_of_done", "We sign off after a demo of all 3 screens and 2 weeks of testing")],
     "Startup": [C("deliverables", "dashboard"), C("features", "custom login", True, "Custom scope unknown"), C("features", "admin panel"),
                 C("features", "real-time", True, "Real-time needs a definition"), C("visual_style", "simple", True, "Undefined"), C("deadline", "before 15 January")],
 }
 REPLY = {
+    "Bakery · complete": [C("responsibilities", "Our owner will approve the final invoice")],
+    "Startup · complete": [C("responsibilities", "Our CTO will approve the final invoice")],
     "Bakery": [C("budget", "Rs. 40000"), C("deadline", "15 January 2027"), C("scope", "Five pages: Home, Menu, Gallery, About, Contact"),
                C("content", "We will send all photos by Friday"), C("visual_style", "warm, cosy and pastel"),
                C("definition_of_done", "We approve it once the homepage and menu page are signed off")],
@@ -41,6 +57,8 @@ REPLY = {
 }
 
 CHANGE = {
+    "Bakery · complete": "Update: please add a blog and online payments. Budget and date stay the same.",
+    "Startup · complete": "Update: please add analytics and an API integration. Budget and date stay the same.",
     "Bakery": "Update: budget is now Rs. 30000 and we need it live by 5 January 2027. Also add a blog and online payments.",
     "Gym": "Can we move the launch to 2 January 2027 and make it 7 pages? Also add a chatbot. Budget stays Rs. 25000.",
     "Hinglish · हिंदी": "Budget ab 25000 rupees hai, aur 8 pages chahiye. Also add a blog.",

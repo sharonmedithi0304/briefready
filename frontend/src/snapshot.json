@@ -3956,5 +3956,1726 @@
    }
   },
   "saved_at": "curated"
+ },
+ "Hi! We need a 5-page website for our bakery: Home, Menu, Gallery, About and Contact. It needs an online order form and a photo gallery. Our budget is Rs. 40000 and it must be live by 15 January 2027. We will send the logo, photos and menu text by 20 December 2026. Look: warm cream and brown with rounded fonts. Please build it on WordPress. We will own the domain and hosting, and our owner approves each page within 2 days. We sign off after the homepage and menu page are approved and one round of changes is done.": {
+  "analysis": {
+   "points": [
+    {
+     "category": "budget",
+     "title": "Budget",
+     "status": "confirmed",
+     "quotes": [
+      "Rs. 40000"
+     ],
+     "spans": [
+      [
+       150,
+       159
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p1"
+    },
+    {
+     "category": "constraints",
+     "title": "Technical constraints",
+     "status": "confirmed",
+     "quotes": [
+      "WordPress"
+     ],
+     "spans": [
+      [
+       331,
+       340
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p2"
+    },
+    {
+     "category": "content",
+     "title": "Content & assets",
+     "status": "confirmed",
+     "quotes": [
+      "We will send the logo, photos and menu text by 20 December 2026"
+     ],
+     "spans": [
+      [
+       200,
+       263
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p3"
+    },
+    {
+     "category": "deadline",
+     "title": "Deadline",
+     "status": "confirmed",
+     "quotes": [
+      "15 January 2027"
+     ],
+     "spans": [
+      [
+       183,
+       198
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p4"
+    },
+    {
+     "category": "definition_of_done",
+     "title": "Definition of done",
+     "status": "confirmed",
+     "quotes": [
+      "We sign off after the homepage and menu page are approved and one round of changes is done"
+     ],
+     "spans": [
+      [
+       426,
+       516
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p5"
+    },
+    {
+     "category": "deliverables",
+     "title": "Deliverables",
+     "status": "confirmed",
+     "quotes": [
+      "website"
+     ],
+     "spans": [
+      [
+       21,
+       28
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p6"
+    },
+    {
+     "category": "features",
+     "title": "Features",
+     "status": "confirmed",
+     "quotes": [
+      "online order form",
+      "photo gallery"
+     ],
+     "spans": [
+      [
+       97,
+       114
+      ],
+      [
+       121,
+       134
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p7"
+    },
+    {
+     "category": "responsibilities",
+     "title": "Responsibilities",
+     "status": "confirmed",
+     "quotes": [
+      "We will own the domain and hosting, and our owner approves each page within 2 days"
+     ],
+     "spans": [
+      [
+       342,
+       424
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p8"
+    },
+    {
+     "category": "scope",
+     "title": "Pages / screens",
+     "status": "confirmed",
+     "quotes": [
+      "5-page"
+     ],
+     "spans": [
+      [
+       14,
+       20
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p9"
+    },
+    {
+     "category": "visual_style",
+     "title": "Visual style",
+     "status": "confirmed",
+     "quotes": [
+      "warm cream and brown with rounded fonts"
+     ],
+     "spans": [
+      [
+       271,
+       310
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p10"
+    }
+   ],
+   "unclaimed": [],
+   "rejected": 0,
+   "discarded": [],
+   "risk_profile": {
+    "overall_risk": "Low",
+    "readiness_score": 100,
+    "total_risk_score": 0,
+    "quote_confidence": "Safe to quote",
+    "counts": {
+     "confirmed": 10,
+     "unclear": 0,
+     "missing": 0,
+     "resolved": 10,
+     "unresolved": 0,
+     "high": 0,
+     "medium": 0,
+     "low": 0
+    },
+    "compound_risks": [],
+    "top_blockers": []
+   },
+   "radar": {
+    "type": "local_business",
+    "label": "Local business website",
+    "confidence": "low",
+    "scores": {
+     "ecommerce": 0,
+     "saas": 0,
+     "mobile_app": 0,
+     "local_business": 1,
+     "portfolio": 0
+    },
+    "items": [
+     {
+      "id": "contact",
+      "label": "Contact and location",
+      "severity": "High",
+      "present": true,
+      "evidence": "Contact",
+      "question": null
+     },
+     {
+      "id": "pages",
+      "label": "Pages and sections",
+      "severity": "High",
+      "present": true,
+      "evidence": "page",
+      "question": null
+     },
+     {
+      "id": "content",
+      "label": "Photos, logo and text",
+      "severity": "High",
+      "present": true,
+      "evidence": "photo",
+      "question": null
+     },
+     {
+      "id": "booking",
+      "label": "Booking or ordering",
+      "severity": "Medium",
+      "present": true,
+      "evidence": "order",
+      "question": null
+     },
+     {
+      "id": "domain",
+      "label": "Domain and hosting",
+      "severity": "Medium",
+      "present": true,
+      "evidence": "domain",
+      "question": null
+     },
+     {
+      "id": "seo",
+      "label": "Google listing and SEO",
+      "severity": "Low",
+      "present": false,
+      "evidence": null,
+      "question": "Do you want Google Business and basic SEO set up?"
+     }
+    ],
+    "missing": [
+     "seo"
+    ],
+    "alert": "Low",
+    "high_missing": 0
+   },
+   "mode": "ai",
+   "warning": null,
+   "api_meta": {
+    "mode": "ai",
+    "model": "saved-sample",
+    "fallback_used": false,
+    "attempts": 0,
+    "latency_ms": 0,
+    "error_code": null,
+    "candidates_received": 11,
+    "candidates_verified": 11
+   }
+  },
+  "after": {
+   "points": [
+    {
+     "category": "budget",
+     "title": "Budget",
+     "status": "confirmed",
+     "quotes": [
+      "Rs. 40000"
+     ],
+     "spans": [
+      [
+       150,
+       159
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p1"
+    },
+    {
+     "category": "constraints",
+     "title": "Technical constraints",
+     "status": "confirmed",
+     "quotes": [
+      "WordPress"
+     ],
+     "spans": [
+      [
+       331,
+       340
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p2"
+    },
+    {
+     "category": "content",
+     "title": "Content & assets",
+     "status": "confirmed",
+     "quotes": [
+      "We will send the logo, photos and menu text by 20 December 2026"
+     ],
+     "spans": [
+      [
+       200,
+       263
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p3"
+    },
+    {
+     "category": "deadline",
+     "title": "Deadline",
+     "status": "confirmed",
+     "quotes": [
+      "15 January 2027"
+     ],
+     "spans": [
+      [
+       183,
+       198
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p4"
+    },
+    {
+     "category": "definition_of_done",
+     "title": "Definition of done",
+     "status": "confirmed",
+     "quotes": [
+      "We sign off after the homepage and menu page are approved and one round of changes is done"
+     ],
+     "spans": [
+      [
+       426,
+       516
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p5"
+    },
+    {
+     "category": "deliverables",
+     "title": "Deliverables",
+     "status": "confirmed",
+     "quotes": [
+      "website"
+     ],
+     "spans": [
+      [
+       21,
+       28
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p6"
+    },
+    {
+     "category": "features",
+     "title": "Features",
+     "status": "confirmed",
+     "quotes": [
+      "online order form",
+      "photo gallery"
+     ],
+     "spans": [
+      [
+       97,
+       114
+      ],
+      [
+       121,
+       134
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p7"
+    },
+    {
+     "category": "responsibilities",
+     "title": "Responsibilities",
+     "status": "confirmed",
+     "quotes": [
+      "We will own the domain and hosting, and our owner approves each page within 2 days",
+      "Our owner will approve the final invoice"
+     ],
+     "spans": [
+      [
+       342,
+       424
+      ],
+      [
+       533,
+       573
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p8"
+    },
+    {
+     "category": "scope",
+     "title": "Pages / screens",
+     "status": "confirmed",
+     "quotes": [
+      "5-page"
+     ],
+     "spans": [
+      [
+       14,
+       20
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p9"
+    },
+    {
+     "category": "visual_style",
+     "title": "Visual style",
+     "status": "confirmed",
+     "quotes": [
+      "warm cream and brown with rounded fonts"
+     ],
+     "spans": [
+      [
+       271,
+       310
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p10"
+    }
+   ],
+   "unclaimed": [],
+   "rejected": 0,
+   "discarded": [],
+   "risk_profile": {
+    "overall_risk": "Low",
+    "readiness_score": 100,
+    "total_risk_score": 0,
+    "quote_confidence": "Safe to quote",
+    "counts": {
+     "confirmed": 10,
+     "unclear": 0,
+     "missing": 0,
+     "resolved": 10,
+     "unresolved": 0,
+     "high": 0,
+     "medium": 0,
+     "low": 0
+    },
+    "compound_risks": [],
+    "top_blockers": []
+   },
+   "radar": {
+    "type": "local_business",
+    "label": "Local business website",
+    "confidence": "low",
+    "scores": {
+     "ecommerce": 0,
+     "saas": 0,
+     "mobile_app": 0,
+     "local_business": 1,
+     "portfolio": 0
+    },
+    "items": [
+     {
+      "id": "contact",
+      "label": "Contact and location",
+      "severity": "High",
+      "present": true,
+      "evidence": "Contact",
+      "question": null
+     },
+     {
+      "id": "pages",
+      "label": "Pages and sections",
+      "severity": "High",
+      "present": true,
+      "evidence": "page",
+      "question": null
+     },
+     {
+      "id": "content",
+      "label": "Photos, logo and text",
+      "severity": "High",
+      "present": true,
+      "evidence": "photo",
+      "question": null
+     },
+     {
+      "id": "booking",
+      "label": "Booking or ordering",
+      "severity": "Medium",
+      "present": true,
+      "evidence": "order",
+      "question": null
+     },
+     {
+      "id": "domain",
+      "label": "Domain and hosting",
+      "severity": "Medium",
+      "present": true,
+      "evidence": "domain",
+      "question": null
+     },
+     {
+      "id": "seo",
+      "label": "Google listing and SEO",
+      "severity": "Low",
+      "present": false,
+      "evidence": null,
+      "question": "Do you want Google Business and basic SEO set up?"
+     }
+    ],
+    "missing": [
+     "seo"
+    ],
+    "alert": "Low",
+    "high_missing": 0
+   },
+   "mode": "ai",
+   "warning": null,
+   "api_meta": {
+    "mode": "ai",
+    "model": "saved-sample",
+    "fallback_used": false,
+    "attempts": 0,
+    "latency_ms": 0,
+    "error_code": null,
+    "candidates_received": 12,
+    "candidates_verified": 12
+   }
+  },
+  "changes": {
+   "changes": [],
+   "verdict": "No changes",
+   "warning": null,
+   "counts": {
+    "total": 0,
+    "scope_risk": 0
+   }
+  },
+  "change_demo": {
+   "message": "Update: please add a blog and online payments. Budget and date stay the same.",
+   "result": {
+    "changes": [
+     {
+      "kind": "feature_added",
+      "title": "New feature: payments",
+      "before": null,
+      "after": "payments",
+      "severity": "High",
+      "scope_risk": true
+     },
+     {
+      "kind": "feature_added",
+      "title": "New feature: blog",
+      "before": null,
+      "after": "blog",
+      "severity": "High",
+      "scope_risk": true
+     }
+    ],
+    "verdict": "Scope creep warning",
+    "warning": "Scope grew without a matching change in budget or deadline. Agree the extra work in writing before you continue.",
+    "counts": {
+     "total": 2,
+     "scope_risk": 2
+    }
+   }
+  },
+  "saved_at": "curated"
+ },
+ "We need a web app for our support team. Managers log in with email and password, add or remove users, and export a weekly PDF report. It has 3 screens: Overview, Users and Settings. The Overview chart must refresh every 5 seconds. Budget is Rs. 150000 and launch is 15 January 2027. We will send the logo and brand colours by 18 December 2026. Style: dark theme with blue accents and the Inter font. Build it with React and FastAPI on AWS. Our CTO owns the AWS account and gives final approval. We sign off after a demo of all 3 screens and 2 weeks of testing.": {
+  "analysis": {
+   "points": [
+    {
+     "category": "budget",
+     "title": "Budget",
+     "status": "confirmed",
+     "quotes": [
+      "Rs. 150000"
+     ],
+     "spans": [
+      [
+       241,
+       251
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p1"
+    },
+    {
+     "category": "constraints",
+     "title": "Technical constraints",
+     "status": "confirmed",
+     "quotes": [
+      "React and FastAPI on AWS"
+     ],
+     "spans": [
+      [
+       414,
+       438
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p2"
+    },
+    {
+     "category": "content",
+     "title": "Content & assets",
+     "status": "confirmed",
+     "quotes": [
+      "We will send the logo and brand colours by 18 December 2026"
+     ],
+     "spans": [
+      [
+       283,
+       342
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p3"
+    },
+    {
+     "category": "deadline",
+     "title": "Deadline",
+     "status": "confirmed",
+     "quotes": [
+      "15 January 2027"
+     ],
+     "spans": [
+      [
+       266,
+       281
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p4"
+    },
+    {
+     "category": "definition_of_done",
+     "title": "Definition of done",
+     "status": "confirmed",
+     "quotes": [
+      "We sign off after a demo of all 3 screens and 2 weeks of testing"
+     ],
+     "spans": [
+      [
+       495,
+       559
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p5"
+    },
+    {
+     "category": "deliverables",
+     "title": "Deliverables",
+     "status": "confirmed",
+     "quotes": [
+      "web app"
+     ],
+     "spans": [
+      [
+       10,
+       17
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p6"
+    },
+    {
+     "category": "features",
+     "title": "Features",
+     "status": "confirmed",
+     "quotes": [
+      "log in with email and password",
+      "add or remove users",
+      "export a weekly PDF report",
+      "The Overview chart must refresh every 5 seconds"
+     ],
+     "spans": [
+      [
+       49,
+       79
+      ],
+      [
+       81,
+       100
+      ],
+      [
+       106,
+       132
+      ],
+      [
+       182,
+       229
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p7"
+    },
+    {
+     "category": "responsibilities",
+     "title": "Responsibilities",
+     "status": "confirmed",
+     "quotes": [
+      "Our CTO owns the AWS account and gives final approval"
+     ],
+     "spans": [
+      [
+       440,
+       493
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p8"
+    },
+    {
+     "category": "scope",
+     "title": "Pages / screens",
+     "status": "confirmed",
+     "quotes": [
+      "3 screens: Overview, Users and Settings"
+     ],
+     "spans": [
+      [
+       141,
+       180
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p9"
+    },
+    {
+     "category": "visual_style",
+     "title": "Visual style",
+     "status": "confirmed",
+     "quotes": [
+      "dark theme with blue accents and the Inter font"
+     ],
+     "spans": [
+      [
+       351,
+       398
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p10"
+    }
+   ],
+   "unclaimed": [],
+   "rejected": 0,
+   "discarded": [],
+   "risk_profile": {
+    "overall_risk": "Low",
+    "readiness_score": 100,
+    "total_risk_score": 0,
+    "quote_confidence": "Safe to quote",
+    "counts": {
+     "confirmed": 10,
+     "unclear": 0,
+     "missing": 0,
+     "resolved": 10,
+     "unresolved": 0,
+     "high": 0,
+     "medium": 0,
+     "low": 0
+    },
+    "compound_risks": [],
+    "top_blockers": []
+   },
+   "radar": {
+    "type": "saas",
+    "label": "SaaS / web app",
+    "confidence": "low",
+    "scores": {
+     "ecommerce": 0,
+     "saas": 1,
+     "mobile_app": 1,
+     "local_business": 0,
+     "portfolio": 0
+    },
+    "items": [
+     {
+      "id": "auth",
+      "label": "Login and sign-up",
+      "severity": "High",
+      "present": true,
+      "evidence": "log in",
+      "question": null
+     },
+     {
+      "id": "roles",
+      "label": "Roles and permissions",
+      "severity": "High",
+      "present": false,
+      "evidence": null,
+      "question": "What user roles exist and what can each one do?"
+     },
+     {
+      "id": "data",
+      "label": "Data ownership and storage",
+      "severity": "High",
+      "present": true,
+      "evidence": "export",
+      "question": null
+     },
+     {
+      "id": "billing",
+      "label": "Pricing and billing",
+      "severity": "Medium",
+      "present": false,
+      "evidence": null,
+      "question": "Is there paid access, and how is billing handled?"
+     },
+     {
+      "id": "scale",
+      "label": "Users and scale",
+      "severity": "Medium",
+      "present": false,
+      "evidence": null,
+      "question": "How many users or organisations at launch and in a year?"
+     },
+     {
+      "id": "integrations",
+      "label": "Integrations and API",
+      "severity": "Low",
+      "present": false,
+      "evidence": null,
+      "question": "Which outside systems must it connect to?"
+     },
+     {
+      "id": "hosting",
+      "label": "Hosting and deployment",
+      "severity": "Low",
+      "present": true,
+      "evidence": "AWS",
+      "question": null
+     }
+    ],
+    "missing": [
+     "roles",
+     "billing",
+     "scale",
+     "integrations"
+    ],
+    "alert": "Medium",
+    "high_missing": 1
+   },
+   "mode": "ai",
+   "warning": null,
+   "api_meta": {
+    "mode": "ai",
+    "model": "saved-sample",
+    "fallback_used": false,
+    "attempts": 0,
+    "latency_ms": 0,
+    "error_code": null,
+    "candidates_received": 13,
+    "candidates_verified": 13
+   }
+  },
+  "after": {
+   "points": [
+    {
+     "category": "budget",
+     "title": "Budget",
+     "status": "confirmed",
+     "quotes": [
+      "Rs. 150000"
+     ],
+     "spans": [
+      [
+       241,
+       251
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p1"
+    },
+    {
+     "category": "constraints",
+     "title": "Technical constraints",
+     "status": "confirmed",
+     "quotes": [
+      "React and FastAPI on AWS"
+     ],
+     "spans": [
+      [
+       414,
+       438
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p2"
+    },
+    {
+     "category": "content",
+     "title": "Content & assets",
+     "status": "confirmed",
+     "quotes": [
+      "We will send the logo and brand colours by 18 December 2026"
+     ],
+     "spans": [
+      [
+       283,
+       342
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p3"
+    },
+    {
+     "category": "deadline",
+     "title": "Deadline",
+     "status": "confirmed",
+     "quotes": [
+      "15 January 2027"
+     ],
+     "spans": [
+      [
+       266,
+       281
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p4"
+    },
+    {
+     "category": "definition_of_done",
+     "title": "Definition of done",
+     "status": "confirmed",
+     "quotes": [
+      "We sign off after a demo of all 3 screens and 2 weeks of testing"
+     ],
+     "spans": [
+      [
+       495,
+       559
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p5"
+    },
+    {
+     "category": "deliverables",
+     "title": "Deliverables",
+     "status": "confirmed",
+     "quotes": [
+      "web app"
+     ],
+     "spans": [
+      [
+       10,
+       17
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p6"
+    },
+    {
+     "category": "features",
+     "title": "Features",
+     "status": "confirmed",
+     "quotes": [
+      "log in with email and password",
+      "add or remove users",
+      "export a weekly PDF report",
+      "The Overview chart must refresh every 5 seconds"
+     ],
+     "spans": [
+      [
+       49,
+       79
+      ],
+      [
+       81,
+       100
+      ],
+      [
+       106,
+       132
+      ],
+      [
+       182,
+       229
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p7"
+    },
+    {
+     "category": "responsibilities",
+     "title": "Responsibilities",
+     "status": "confirmed",
+     "quotes": [
+      "Our CTO owns the AWS account and gives final approval",
+      "Our CTO will approve the final invoice"
+     ],
+     "spans": [
+      [
+       440,
+       493
+      ],
+      [
+       576,
+       614
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p8"
+    },
+    {
+     "category": "scope",
+     "title": "Pages / screens",
+     "status": "confirmed",
+     "quotes": [
+      "3 screens: Overview, Users and Settings"
+     ],
+     "spans": [
+      [
+       141,
+       180
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p9"
+    },
+    {
+     "category": "visual_style",
+     "title": "Visual style",
+     "status": "confirmed",
+     "quotes": [
+      "dark theme with blue accents and the Inter font"
+     ],
+     "spans": [
+      [
+       351,
+       398
+      ]
+     ],
+     "asked": null,
+     "asked_span": null,
+     "risk": "Low",
+     "risk_score": 3,
+     "scores": {
+      "scope": 1,
+      "unverifiable": 1,
+      "pricing": 1
+     },
+     "risk_factors": [
+      "Explicitly stated in the request"
+     ],
+     "question": null,
+     "note": "",
+     "id": "p10"
+    }
+   ],
+   "unclaimed": [],
+   "rejected": 0,
+   "discarded": [],
+   "risk_profile": {
+    "overall_risk": "Low",
+    "readiness_score": 100,
+    "total_risk_score": 0,
+    "quote_confidence": "Safe to quote",
+    "counts": {
+     "confirmed": 10,
+     "unclear": 0,
+     "missing": 0,
+     "resolved": 10,
+     "unresolved": 0,
+     "high": 0,
+     "medium": 0,
+     "low": 0
+    },
+    "compound_risks": [],
+    "top_blockers": []
+   },
+   "radar": {
+    "type": "saas",
+    "label": "SaaS / web app",
+    "confidence": "low",
+    "scores": {
+     "ecommerce": 0,
+     "saas": 1,
+     "mobile_app": 1,
+     "local_business": 0,
+     "portfolio": 0
+    },
+    "items": [
+     {
+      "id": "auth",
+      "label": "Login and sign-up",
+      "severity": "High",
+      "present": true,
+      "evidence": "log in",
+      "question": null
+     },
+     {
+      "id": "roles",
+      "label": "Roles and permissions",
+      "severity": "High",
+      "present": false,
+      "evidence": null,
+      "question": "What user roles exist and what can each one do?"
+     },
+     {
+      "id": "data",
+      "label": "Data ownership and storage",
+      "severity": "High",
+      "present": true,
+      "evidence": "export",
+      "question": null
+     },
+     {
+      "id": "billing",
+      "label": "Pricing and billing",
+      "severity": "Medium",
+      "present": true,
+      "evidence": "invoice",
+      "question": null
+     },
+     {
+      "id": "scale",
+      "label": "Users and scale",
+      "severity": "Medium",
+      "present": false,
+      "evidence": null,
+      "question": "How many users or organisations at launch and in a year?"
+     },
+     {
+      "id": "integrations",
+      "label": "Integrations and API",
+      "severity": "Low",
+      "present": false,
+      "evidence": null,
+      "question": "Which outside systems must it connect to?"
+     },
+     {
+      "id": "hosting",
+      "label": "Hosting and deployment",
+      "severity": "Low",
+      "present": true,
+      "evidence": "AWS",
+      "question": null
+     }
+    ],
+    "missing": [
+     "roles",
+     "scale",
+     "integrations"
+    ],
+    "alert": "Medium",
+    "high_missing": 1
+   },
+   "mode": "ai",
+   "warning": null,
+   "api_meta": {
+    "mode": "ai",
+    "model": "saved-sample",
+    "fallback_used": false,
+    "attempts": 0,
+    "latency_ms": 0,
+    "error_code": null,
+    "candidates_received": 14,
+    "candidates_verified": 14
+   }
+  },
+  "changes": {
+   "changes": [],
+   "verdict": "No changes",
+   "warning": null,
+   "counts": {
+    "total": 0,
+    "scope_risk": 0
+   }
+  },
+  "change_demo": {
+   "message": "Update: please add analytics and an API integration. Budget and date stay the same.",
+   "result": {
+    "changes": [
+     {
+      "kind": "feature_added",
+      "title": "New feature: api integration",
+      "before": null,
+      "after": "API",
+      "severity": "High",
+      "scope_risk": true
+     }
+    ],
+    "verdict": "Scope creep warning",
+    "warning": "Scope grew without a matching change in budget or deadline. Agree the extra work in writing before you continue.",
+    "counts": {
+     "total": 1,
+     "scope_risk": 1
+    }
+   }
+  },
+  "saved_at": "curated"
  }
 }
