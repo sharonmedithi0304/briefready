@@ -18,8 +18,12 @@ ROOT = Path(__file__).resolve().parents[2] / "frontend" / "src"
 C = lambda category, quote, vague=False, reason="": {"category": category, "quote": quote, "vague": vague, **({"reason": reason} if reason else {})}
 
 BASE = {
-    "Bakery": [C("deliverables", "website"), C("visual_style", "modern", True, "Subjective, no reference"), C("visual_style", "look nice", True, "Subjective"),
-               C("visual_style", "simple", True, "Undefined"), C("deadline", "quickly", True, "No date"), C("content", "photos and text later", True, "No date or owner")],
+    "Bakery": [C("deliverables", "website"), C("scope", "5-page"), C("features", "online order form"), C("features", "photo gallery"),
+               C("budget", "Rs. 40000"), C("deadline", "15 January 2027"),
+               C("content", "We will send the logo, photos and menu text by 20 December 2026"),
+               C("visual_style", "warm cream and brown with rounded fonts"), C("constraints", "WordPress"),
+               C("responsibilities", "We will own the domain and hosting, and our owner approves each page within 2 days"),
+               C("definition_of_done", "We sign off after the homepage and menu page are approved and one round of changes is done")],
     "Gym": [C("deliverables", "website"), C("scope", "4 pages"), C("features", "contact form"), C("features", "gallery"),
             C("budget", "Rs. 25000"), C("deadline", "ASAP", True, "No actual date")],
     "Hinglish · हिंदी": [C("deliverables", "website"), C("deadline", "जल्दी", True, "No date"), C("content", "photos बाद में भेजूंगा", True, "No date"),
@@ -28,9 +32,7 @@ BASE = {
                 C("features", "real-time", True, "Real-time needs a definition"), C("visual_style", "simple", True, "Undefined"), C("deadline", "before 15 January")],
 }
 REPLY = {
-    "Bakery": [C("budget", "Rs. 40000"), C("deadline", "15 January 2027"), C("scope", "Five pages: Home, Menu, Gallery, About, Contact"),
-               C("content", "We will send all photos by Friday"), C("visual_style", "warm, cosy and pastel"),
-               C("definition_of_done", "We approve it once the homepage and menu page are signed off")],
+    "Bakery": [C("responsibilities", "Our owner will approve the final invoice")],
     "Gym": [C("deadline", "10 January 2027"), C("content", "We will send photos and trainer bios by Friday"), C("visual_style", "dark with neon green accents"),
             C("definition_of_done", "We sign off after one round of changes"), C("responsibilities", "We already own the domain, you handle hosting")],
     "Hinglish · हिंदी": [C("budget", "Budget 30000 rupees"), C("scope", "5 pages chahiye: Home, About, Menu, Gallery, Contact"),

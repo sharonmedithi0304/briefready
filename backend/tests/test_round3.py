@@ -132,3 +132,9 @@ def test_thread_storage_error_returns_503_not_unhandled_500(client, monkeypatch)
     )
     assert res.status_code == 503
     assert res.headers.get("access-control-allow-origin") == "http://localhost:5173"
+
+
+def test_launch_date_wins_over_other_dates_in_the_message():
+    before = "It must be live by 15 January 2027. We send photos by 20 December 2026. We approve pages within 2 days."
+    changes = compare(before, "We now need it live by 5 January 2027.")["changes"]
+    assert [(c["kind"], c["before"], c["after"]) for c in changes] == [("deadline", "15 January 2027", "5 January 2027")]

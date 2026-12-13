@@ -1,8 +1,8 @@
 [
   {
     "name": "Bakery",
-    "text": "Hi! We need a modern website built quickly for our bakery. It should look nice and be simple. We'll send some photos and text later. Can you give us a price?",
-    "reply": "Thanks! Budget is Rs. 40000 and we need it live by 15 January 2027. Five pages: Home, Menu, Gallery, About, Contact. We will send all photos by Friday. Look: warm, cosy and pastel. We approve it once the homepage and menu page are signed off."
+    "text": "Hi! We need a 5-page website for our bakery: Home, Menu, Gallery, About and Contact. It needs an online order form and a photo gallery. Our budget is Rs. 40000 and it must be live by 15 January 2027. We will send the logo, photos and menu text by 20 December 2026. Look: warm cream and brown with rounded fonts. Please build it on WordPress. We will own the domain and hosting, and our owner approves each page within 2 days. We sign off after the homepage and menu page are approved and one round of changes is done.",
+    "reply": "Our owner will approve the final invoice."
   },
   {
     "name": "Gym",

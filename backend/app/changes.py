@@ -48,6 +48,7 @@ _DATE_ABS = re.compile(
     r"\b(?P<m2>" + "|".join(sorted(MONTHS, key=len, reverse=True)) + r")\.?\s+(?P<d2>\d{1,2})(?:st|nd|rd|th)?(?:,?\s*(?P<y2>\d{4}))?\b|"
     r"\b(?P<y3>\d{4})-(?P<m3>\d{2})-(?P<d3>\d{2})\b|\b(?P<d4>\d{1,2})/(?P<m4>\d{1,2})/(?P<y4>\d{2,4})\b", re.I)
 _DATE_REL = re.compile(r"\b(?:in|within|by)\s+(?P<n>\d+)\s+(?P<u>days?|weeks?|months?)\b", re.I)
+_LAUNCH = re.compile(r"\b(?:live|launch(?:ed)?|deadline|due)\b[^.!?\n\d]{0,20}$", re.I)
 _SIZE = re.compile(r"\b(?P<n>\d+)\s*(?:\+\s*)?(?P<what>pages?|screens?|sections?|products?|items?|users?)\b", re.I)
 _MULT = {"k": 1e3, "m": 1e6, "lakh": 1e5, "lakhs": 1e5, "lac": 1e5, "lacs": 1e5, "crore": 1e7, "crores": 1e7}
 _CUR = {"₹": "INR", "rs": "INR", "rs.": "INR", "inr": "INR", "rupees": "INR", "$": "USD", "usd": "USD", "dollars": "USD", "€": "EUR", "eur": "EUR", "£": "GBP", "gbp": "GBP"}
@@ -84,14 +85,22 @@ def deadlines(text: str) -> list[dict]:
             else: mo, d, y = int(g["m4"]), int(g["d4"]), g["y4"]
             y = int(y) if y else None
             if y is not None and y < 100: y += 2000
-            out.append({"date": date(y or 2000, mo, d).toordinal() if y else None, "label": (mo, d, y), "quote": text[m.start():m.end()].strip()})
+            out.append({"date": date(y or 2000, mo, d).toordinal() if y else None, "label": (mo, d, y), "quote": text[m.start():m.end()].strip(), "start": m.start()})
         except ValueError:
             continue
     for m in _DATE_REL.finditer(text):
         n, u = int(m.group("n")), m.group("u").lower()
         days = n * (1 if u.startswith("day") else 7 if u.startswith("week") else 30)
-        out.append({"date": None, "rel_days": days, "quote": text[m.start():m.end()].strip()})
+        out.append({"date": None, "rel_days": days, "quote": text[m.start():m.end()].strip(), "start": m.start()})
     return out
+
+
+def launch_date(text: str) -> dict | None:
+    """The date the project must be live. A message can hold other dates (content handover, approval windows),
+    so one introduced by "live", "launch", "deadline" or "due" wins. Otherwise the last date mentioned is used."""
+    found = deadlines(text)
+    launch = [d for d in found if _LAUNCH.search(text[: d["start"]])]
+    return (launch or found or [None])[-1]
 
 
 def sizes(text: str) -> dict[str, dict]:
@@ -133,9 +142,8 @@ def compare(before: str, after: str) -> dict:
             pct = round(abs(a["value"] - b["value"]) / b["value"] * 100)
             changes.append({"kind": "budget", "title": f"Budget {'reduced' if lower else 'increased'} by {pct}%", "before": b["quote"], "after": a["quote"],
                             "severity": "High" if lower else "Medium", "scope_risk": lower})
-    bd, ad = deadlines(before), deadlines(after)
-    if bd and ad:
-        b, a = bd[-1], ad[-1]
+    b, a = launch_date(before), launch_date(after)
+    if b and a:
         if b["date"] and a["date"] and b["date"] != a["date"]:
             days = a["date"] - b["date"]
             earlier = days < 0
