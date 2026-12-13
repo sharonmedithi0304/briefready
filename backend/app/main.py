@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 
 from . import threads as th
 from .changes import compare as compare_versions
+from .companion import ask as companion_ask
 from .engine import analyze, rescore
 from .radar import radar as run_radar
 from .extract import ExtractionError, configured_models, gemini_with_meta, keywords
@@ -249,6 +250,29 @@ def risk_review(body: RiskReviewRequest, request: Request, response: Response):
     response.headers["X-RateLimit-Limit"] = "60"
     response.headers["X-RateLimit-Remaining"] = str(remaining)
     return rescore(body.points, body.text)
+
+
+class CompanionTurn(BaseModel):
+    role: str = Field(default="user", max_length=8)
+    text: str = Field(default="", max_length=400)
+
+
+class CompanionRequest(BaseModel):
+    question: str = Field(min_length=2, max_length=400)
+    context: dict = Field(default_factory=dict)
+    history: list[CompanionTurn] = Field(default_factory=list, max_length=12)
+
+
+@app.post("/api/companion")
+async def companion(body: CompanionRequest, request: Request, response: Response):
+    """Pip's typed Q&A. The key never leaves the server; without one the client shows local explanations."""
+    remaining = throttle(_client_key(request, "companion:"), 30)
+    response.headers["X-RateLimit-Remaining"] = str(remaining)
+    key = (os.getenv("GEMINI_API_KEY") or "").strip()
+    if not key:
+        return {"mode": "offline", "model": None, "answer": None}
+    shared_client = getattr(request.app.state, "http_client", None) or httpx.AsyncClient()
+    return await companion_ask(body.question, body.context, [t.model_dump() for t in body.history], key, shared_client)
 
 
 class VersionsRequest(BaseModel):

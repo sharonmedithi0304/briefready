@@ -81,3 +81,10 @@ Honest caveat: the set was written and tuned by the same team, so these numbers 
 **Data handling:** our server stores no request text. When AI mode is used, the request text is sent to the Gemini API for extraction; in keyword-rules mode nothing leaves the server. Brief history stays in the browser (localStorage, up to 20 briefs).
 
 **Known limits:** free-tier cold starts and Gemini quota (a keyword fallback with a visible warning runs instead); demo samples are saved results labelled "Saved sample"; Two Worlds covers website, app and dashboard requests only; the Client reply check ignores hedged answers ("maybe", "not sure", "depends") but remains a heuristic.
+
+## Pip, the AI companion
+A small animated 3D robot (`frontend/src/companion/`) stays on screen across every section. It reads the live app state, narrates with browser text-to-speech plus subtitles, runs an optional guided tour over the real UI, and answers typed questions.
+- **State and narration** come only from real analysis data (counts, quotes, blockers). Nothing is invented; while a request is processing it never claims to be finished.
+- **Typed questions** go to `POST /api/companion`. The Gemini key stays on the server (`backend/app/companion.py`). With no key, or on failure, the panel shows a clearly labelled offline answer built from what is on screen.
+- **Voice** is output only (no microphone). Mute and replay are in the panel; if autoplay is blocked, subtitles show and a play button appears.
+- **Fallbacks:** no WebGL or a 3D error switches to a flat SVG robot; the app works the same if Pip fails to load.

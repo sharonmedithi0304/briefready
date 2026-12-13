@@ -10,6 +10,7 @@ import Proof from "./Proof";
 import Sheet from "./Sheet";
 import Stage from "./Stage";
 import Worlds from "./Worlds";
+import { useCompanionSync } from "./companion/Companion";
 import { kindOf } from "./forks";
 import { analyze, brief, BriefRecord, byCategory, loadHistory, SAMPLES, saveHistory, savedFor, checklist, Point, questions, resolved, Result, reviewRisk, Status, warmupServer } from "./model";
 
@@ -47,6 +48,11 @@ export default function App() {
   useEffect(() => {
     saveHistory(history);
   }, [history]);
+  // Pip, the companion, mirrors this state read-only. It never changes anything here.
+  useCompanionSync({
+    screen: screen === "worlds" && !kindOf(result?.points ?? []) ? "evidence" : screen, busy, slow: slowNotice, error, source, result, activeId: active,
+    historyCount: history.length,
+  }, () => setText(SAMPLES[0]?.text ?? ""));
   useLayoutEffect(() => {
     if (screen === "landing") return;
     historyReplace();
@@ -185,7 +191,7 @@ export default function App() {
   }
 
   const composer = (
-    <div className="composer">
+    <div className="composer" data-co="composer">
       <h2>Your turn. <span>Paste the request.</span></h2>
       <div className="panel">
         <label htmlFor="request">Client message</label>
@@ -193,7 +199,7 @@ export default function App() {
         <small>{text.length}/5000 · Text may be processed by Google Gemini. Do not paste confidential or personal data.</small>
         <div className="row">
           {SAMPLES.map((s) => <button key={s.name} className="ghost" onClick={() => setText(s.text)}>{s.name} sample</button>)}
-          <button className="primary" onClick={run} disabled={busy || text.trim().length < 10}>{busy ? "Analysing…" : "Analyse request"}</button>
+          <button className="primary" data-co="analyse" onClick={run} disabled={busy || text.trim().length < 10}>{busy ? "Analysing…" : "Analyse request"}</button>
         </div>
         <ol className="guide" aria-label="Try this in 60 seconds">
           <li><b>Pick a sample</b> and press Analyse. Vague words and missing facts are flagged, never guessed.</li>
@@ -254,11 +260,11 @@ export default function App() {
         <b className="brand" onClick={() => { setShowDashboard(false); scrollTo(0, 0); }}>Brief<span>Ready</span></b>
         {result
           ? <div className="row tight">
-              <button className={`ghost ${showDashboard ? "on" : ""}`} aria-pressed={showDashboard}
+              <button className={`ghost ${showDashboard ? "on" : ""}`} aria-pressed={showDashboard} data-co="nav-dashboard"
                 onClick={() => { setShowDashboard(true); scrollTo(0, 0); }}>Dashboard</button>
               {([["worlds", "Two worlds"], ["evidence", "Evidence"], ["board", "Risk board"], ["compare", "Client reply"], ["radar", "Radar"]] as const)
                 .filter(([v]) => v !== "worlds" || kind)
-                .map(([v, label]) => <button key={v} className={`ghost ${!showDashboard && view === v ? "on" : ""}`} aria-pressed={!showDashboard && view === v} onClick={() => { setShowDashboard(false); setView(v); scrollTo(0, 0); }}>{label}</button>)}
+                .map(([v, label]) => <button key={v} data-co={`nav-${v}`} className={`ghost ${!showDashboard && view === v ? "on" : ""}`} aria-pressed={!showDashboard && view === v} onClick={() => { setShowDashboard(false); setView(v); scrollTo(0, 0); }}>{label}</button>)}
               <button className="ghost" onClick={() => { setShowDashboard(false); setResult(null); setText(""); setActiveRecordId(null); scrollTo(0, 0); }}>New request</button>
               {toggle}
             </div>
@@ -383,7 +389,7 @@ export default function App() {
             <Proof key={source} source={source} discarded={result.discarded} />
           </section>
 
-          <section className="column">
+          <section className="column" data-co="cards">
             {groups.map(([title, items]) => items.length > 0 &&
               <div key={title}><h3 className="group">{title} <span>{items.length}</span></h3>{items.map(card)}</div>)}
           </section>
