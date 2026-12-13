@@ -51,9 +51,10 @@ export function explain(section: Section, w: Workflow): string[] {
     `${n(confirmed, "point is", "points are")} confirmed, ${unclear} unclear and ${missing} missing.`,
     "Confirmed means the client's words back it up, or you added the answer.",
     open,
+    "The 3D boxes show the same points: solid is settled, glass is unclear, hollow is missing.",
   ];
   if (section === "results") return w.screen === "compare"
-    ? ["Send the client your questions, or paste their reply here.", "Comparing shows what the reply settles and what it newly raises."]
+    ? ["Send the client your questions, or paste their reply here.", "Create a client link to let them answer in their own words, then press Check replies.", "Comparing shows what the reply settles and what it newly raises."]
     : ["Brief, Checklist and Questions are three views of the same points.", "Copy the text, or use Export PDF to save it.", `It is ${w.ready}% ready to quote.`];
   if (w.screen === "worlds") return ["Two worlds shows how the same words can mean different projects.", "Choose an answer for each fork to close the gap."];
   if (w.screen === "radar") return ["The radar lists what this kind of project usually needs.", "Anything the client never mentioned is worth asking about."];

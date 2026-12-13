@@ -4,13 +4,40 @@ import { useCallback, useEffect, useRef, useState } from "react";
 const synth: SpeechSynthesis | undefined =
   typeof window !== "undefined" && "SpeechSynthesisUtterance" in window ? window.speechSynthesis : undefined;
 
-// Soft, warm voices first. The robot never picks a deep or harsh one.
-const PREFERRED = [/(aria|jenny|sonia|libby|neerja|emma|ava).*(natural|online)/i, /natural.*english|english.*natural/i, /google uk english female/i, /samantha|karen|moira|tessa|serena|allison|ava|susan/i, /google us english/i, /zira|heera|female/i];
+// A sweet, soft girl's voice first. Male-sounding voices are never picked by default.
+const PREFERRED = [
+  /(aria|jenny|sonia|libby|maisie|neerja|ana|emma|ava|michelle|natasha|clara).*(natural|online)/i,
+  /natural.*english|english.*natural/i,
+  /google uk english female/i,
+  /samantha|ava|allison|susan|karen|moira|tessa|serena|fiona|victoria|kathy/i,
+  /google us english/i,
+  /zira|heera|hazel|female/i,
+];
+const MALE = /\b(david|mark|james|george|guy|ryan|ravi|prabhat|thomas|daniel|alex|fred|bruce|tom|rishi|male)\b/i;
+const NAME_KEY = "br-voice-name";
+export const chosenVoice = () => { try { return localStorage.getItem(NAME_KEY) ?? ""; } catch { return ""; } };
+export const chooseVoice = (name: string) => { try { localStorage.setItem(NAME_KEY, name); } catch { /* storage unavailable */ } };
 
-function friendlyVoice(): SpeechSynthesisVoice | undefined {
-  const english = synth?.getVoices().filter((v) => v.lang.toLowerCase().startsWith("en")) ?? [];
-  for (const name of PREFERRED) { const found = english.find((v) => name.test(v.name)); if (found) return found; }
-  return english[0];
+const english = () => synth?.getVoices().filter((v) => v.lang.toLowerCase().startsWith("en")) ?? [];
+function friendlyVoice(name: string): SpeechSynthesisVoice | undefined {
+  const all = english();
+  const picked = name && all.find((v) => v.name === name);
+  if (picked) return picked;
+  for (const re of PREFERRED) { const found = all.find((v) => re.test(v.name) && !MALE.test(v.name)); if (found) return found; }
+  return all.find((v) => !MALE.test(v.name)) ?? all[0];
+}
+
+/** English voices installed on this device, best first. Browsers load them late, so this updates itself. */
+export function useVoices() {
+  const [list, setList] = useState<SpeechSynthesisVoice[]>(english);
+  useEffect(() => {
+    if (!synth) return;
+    const update = () => setList(english());
+    update();
+    synth.addEventListener?.("voiceschanged", update);
+    return () => synth.removeEventListener?.("voiceschanged", update);
+  }, []);
+  return [...list].sort((a, b) => Number(MALE.test(a.name)) - Number(MALE.test(b.name)));
 }
 
 /** How long a caption stays up when nothing is being spoken. */
@@ -19,7 +46,7 @@ const readingTime = (line: string) => Math.max(1800, line.length * 60);
 export type VoiceStatus = "ok" | "blocked" | "unavailable";
 interface Narration { id: number; lines: string[]; at: number }
 
-export function useNarrator(initial: string[] | null, muted: boolean) {
+export function useNarrator(initial: string[] | null, muted: boolean, paused = false, voiceName = "") {
   const [narration, setNarration] = useState<Narration | null>(initial ? { id: 0, lines: initial, at: 0 } : null);
   const [status, setStatus] = useState<VoiceStatus>(synth ? "ok" : "unavailable");
   const ids = useRef(0);
@@ -29,7 +56,7 @@ export function useNarrator(initial: string[] | null, muted: boolean) {
   const line = narration?.lines[narration.at];
 
   useEffect(() => {
-    if (line === undefined) return;
+    if (line === undefined || paused) return; // paused: nothing is spoken and no timer runs
     let live = true;
     const timers: number[] = [];
     const later = (fn: () => void, ms: number) => timers.push(window.setTimeout(() => live && fn(), ms));
@@ -46,9 +73,9 @@ export function useNarrator(initial: string[] | null, muted: boolean) {
     else {
       let gaveUp = false;
       const u = new SpeechSynthesisUtterance(line);
-      const voice = friendlyVoice();
+      const voice = friendlyVoice(voiceName);
       if (voice) { u.voice = voice; u.lang = voice.lang; }
-      u.rate = 0.93; u.pitch = 1.04; u.volume = 0.85; // slower and gentler, no squeaky pitch
+      u.rate = 0.95; u.pitch = 1.12; u.volume = 0.9; // soft and light, never rushed
       let started = false;
       u.onstart = () => { started = true; if (live) setStatus("ok"); };
       u.onend = () => { if (live && !gaveUp) next(); };
@@ -68,7 +95,7 @@ export function useNarrator(initial: string[] | null, muted: boolean) {
       }, 80);
     }
     return () => { live = false; timers.forEach(clearTimeout); synth?.cancel(); };
-  }, [id, line, muted]);
+  }, [id, line, muted, paused, voiceName]);
 
   useEffect(() => {
     const stop = () => synth?.cancel();

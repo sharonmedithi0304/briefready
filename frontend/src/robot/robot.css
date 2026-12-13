@@ -32,7 +32,8 @@
 .companion .bot-icon,.buddy .bot-icon { width:34px; height:34px; padding:0; flex:none; display:grid; place-items:center; }
 .bot-play { flex:none; white-space:nowrap; }
 /* Guided tour: the page dims around one lit element and the robot flies over to it. */
-.tour-light { position:fixed; z-index:7; pointer-events:none; border-radius:16px; border:2px solid #8f9ae3; box-shadow:0 0 0 200vmax #02030a9e,0 0 28px #8f9ae3aa; transition:left .7s cubic-bezier(.45,.05,.2,1),top .7s cubic-bezier(.45,.05,.2,1),width .7s cubic-bezier(.45,.05,.2,1),height .7s cubic-bezier(.45,.05,.2,1); }
+.tour-light { position:fixed; z-index:7; pointer-events:none; border-radius:16px; border:2px solid #8f9ae3; box-shadow:0 0 0 200vmax #02030a9e,0 0 28px #8f9ae3aa; animation:lightin .5s ease-out both; }
+@keyframes lightin { from { opacity:0; transform:scale(1.03); } }
 .buddy.touring .orb { margin-right:75px; width:150px; height:150px; background:none; border-color:transparent; box-shadow:none; }
 .buddy.touring .orb .robot { overflow:visible; filter:drop-shadow(0 8px 14px var(--shadow)) drop-shadow(0 0 12px #8f9ae366); }
 .tour-card { width:100%; border-radius:18px; border-color:#8f9ae366; }
@@ -52,7 +53,7 @@
   .buddy.touring .tour-card { flex:1; min-width:0; }
   .buddy.touring .bot-controls { flex-wrap:wrap; }
 }
-@media (prefers-reduced-motion:reduce) { .tour-light,.buddy,.orb { transition:none; } .companion,.buddy-card,.zzz { animation:none; } }
+@media (prefers-reduced-motion:reduce) { .tour-light,.buddy,.orb { transition:none; animation:none; } .companion,.buddy-card,.zzz { animation:none; } }
 /* State buttons, shown only with ?robot in the address. */
 .robot-preview { position:fixed; left:10px; bottom:10px; z-index:6; display:flex; flex-wrap:wrap; gap:4px; max-width:min(430px,calc(100vw - 130px)); padding:8px; border-radius:14px; background:var(--pop); border:1px solid var(--line); }
 .robot-preview button { padding:4px 10px; font-size:.74rem; text-transform:capitalize; }
@@ -82,3 +83,6 @@
 .buddy-card button { white-space:nowrap; }
 .buddy-card .bot-controls { flex-wrap:wrap; }
 @media (max-width:760px) { .buddy.touring .tour-card .bot-controls { flex-wrap:nowrap; gap:4px; } .buddy.touring .tour-card .bot-icon { width:28px; height:30px; } .buddy.touring .tour-card .primary { padding:6px 8px; min-width:0; } .buddy.touring .orb { width:72px; } }
+
+.bot-voice { display:flex; align-items:center; gap:8px; font-size:.72rem; color:var(--muted); }
+.bot-voice select { flex:1; min-width:0; padding:5px 8px; border-radius:8px; border:1px solid var(--line); background:var(--field); color:var(--text); font:inherit; }

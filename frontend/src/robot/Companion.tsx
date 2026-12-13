@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Robot from "./Robot";
 import { answer, CHIPS, explainTarget, type Reply } from "./ask";
 import { explain, INTROS, SECTION_NAMES, sectionOf, type Section, type Workflow } from "./context";
-import { useNarrator } from "./narrator";
+import { chooseVoice, chosenVoice, useNarrator, useVoices } from "./narrator";
 import { STATES, type RobotState } from "./states";
 import { useTour, type Box, type TourApp } from "./useTour";
 
@@ -79,7 +79,10 @@ export default function Companion({ go, demo, hasWorlds, ...w }: Workflow & Tour
   const section = sectionOf(w, focus);
   const [muted, setMuted] = useState(savedMute);
   const [listening, setListening] = useState(false); // the request box is taking dictation
-  const voice = useNarrator(null, muted || listening);
+  const [paused, setPaused] = useState(false); // the tour is on hold: no speech, no timers, subtitles stay put
+  const voices = useVoices();
+  const [voiceName, setVoiceName] = useState(chosenVoice);
+  const voice = useNarrator(null, muted || listening, paused, voiceName);
   const { narration, talking, say, add, stop } = voice;
 
   function toggleMute() {
@@ -87,7 +90,7 @@ export default function Companion({ go, demo, hasWorlds, ...w }: Workflow & Tour
     try { localStorage.setItem("br-voice", muted ? "on" : "off"); } catch { /* storage unavailable */ }
   }
 
-  const tour = useTour(w, { go, demo, hasWorlds }, narration, say, stop);
+  const tour = useTour(w, { go, demo, hasWorlds }, narration, say, stop, setPaused);
   const touring = !!tour.stopAt;
   const busyTouring = useRef(touring); // while on tour, nothing else may interrupt
   busyTouring.current = touring;
@@ -192,6 +195,7 @@ export default function Companion({ go, demo, hasWorlds, ...w }: Workflow & Tour
   const playButton = blocked && <button className="primary bot-play" onClick={replay}>▶ Play voice</button>;
 
   const card = tour.stopAt;
+  const playing = tour.auto && !paused;
   const buddy = useRef<HTMLDivElement>(null);
   const [fly, setFly] = useState<string | undefined>();
   useLayoutEffect(() => {
@@ -201,7 +205,7 @@ export default function Companion({ go, demo, hasWorlds, ...w }: Workflow & Tour
   const progress = touring ? Math.round(((tour.index + 1) / tour.total) * 100) : 0;
   return (
     <>
-      {touring && tour.box && <div className="tour-light" aria-hidden="true" style={{ left: tour.box.x, top: tour.box.y, width: tour.box.w, height: tour.box.h }} />}
+      {touring && tour.box && !tour.moving && <div key={tour.stopAt?.id} className="tour-light" aria-hidden="true" style={{ left: tour.box.x, top: tour.box.y, width: tour.box.w, height: tour.box.h }} />}
       {open && !touring && (
         <aside id="scout-panel" className={`companion ${lit ? "lit" : ""}`} aria-label="Scout, your companion"
           onKeyDown={(e) => { if (e.key === "Escape") toggle(false); }}>
@@ -242,6 +246,14 @@ export default function Companion({ go, demo, hasWorlds, ...w }: Workflow & Tour
             )}
             <button className="ghost bot-next" onClick={startTour}>🧭 Take the guided tour</button>
             {next && <button className="ghost bot-next" onClick={() => { go(next.screen); say(explain(sectionOf({ ...w, screen: next.screen, busy: false }, "classification"), w)); }}>Next: {next.label} →</button>}
+            {voices.length > 1 && (
+              <label className="bot-voice">Voice
+                <select value={voiceName} onChange={(e) => { setVoiceName(e.target.value); chooseVoice(e.target.value); }}>
+                  <option value="">Sweet default</option>
+                  {voices.map((v) => <option key={v.name} value={v.name}>{v.name.replace(/^(Microsoft|Google) /, "")}</option>)}
+                </select>
+              </label>
+            )}
             <div className="bot-controls">
               <button className="primary" onClick={() => say(explain(section, w))}>Explain this</button>
               <button className="bot-icon" disabled={!narration} onClick={replay} aria-label="Replay narration" title="Replay">↻</button>
@@ -259,7 +271,8 @@ export default function Companion({ go, demo, hasWorlds, ...w }: Workflow & Tour
             <div className="bot-controls">
               <button className="bot-icon" onClick={tour.back} disabled={tour.index === 0} aria-label="Previous stop" title="Back (←)">←</button>
               <button className="primary" onClick={tour.next} disabled={tour.waiting}>{tour.index + 1 === tour.total ? "Finish" : "Next →"}</button>
-              <button className="bot-icon" onClick={() => tour.setAuto(!tour.auto)} aria-pressed={tour.auto} aria-label="Autoplay" title={tour.auto ? "Pause autoplay" : "Autoplay"}>{tour.auto ? "⏸" : "⏵"}</button>
+              <button className="bot-icon" onClick={() => { if (playing) { tour.setAuto(false); setPaused(true); } else { tour.setAuto(true); setPaused(false); } }}
+                aria-pressed={!playing} aria-label={playing ? "Pause the tour" : "Resume the tour"} title={playing ? "Pause" : "Resume"}>{playing ? "❚❚" : "▶"}</button>
               <button className="bot-icon" onClick={tour.replay} aria-label="Replay this stop" title="Replay">↻</button>
               {muteButton}
               <button className="bot-icon" onClick={() => tour.end()} aria-label="Exit tour" title="Exit (Esc)">×</button>

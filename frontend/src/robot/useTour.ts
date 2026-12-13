@@ -10,11 +10,12 @@ const phone = () => innerWidth < 760;
 const TAKEN_OVER = ["You've got the wheel.", "Press the tour button whenever you want me back."];
 
 /** Runs the tour: moves the app between screens, scrolls to each target and tracks where it is. */
-export function useTour(w: Workflow, app: TourApp, narration: Narration, say: (lines: string[]) => void, stop: () => void) {
+export function useTour(w: Workflow, app: TourApp, narration: Narration, say: (lines: string[]) => void, stop: () => void, hold: (paused: boolean) => void) {
   const [tour, setTour] = useState<{ stops: Stop[]; at: number } | null>(null);
   const [auto, setAuto] = useState(true);
   const [box, setBox] = useState<Box | null>(null);
   const [waiting, setWaiting] = useState(false); // the sample is being analysed
+  const [moving, setMoving] = useState(false);   // scrolling to the next stop: the light waits until the page is still
   const spoken = useRef<string[]>([]);
   const at = tour ? tour.stops[tour.at] : undefined;
 
@@ -22,12 +23,12 @@ export function useTour(w: Workflow, app: TourApp, narration: Narration, say: (l
     const s = stops[index];
     if (wf.screen !== s.screen) app.go(s.screen);
     spoken.current = s.lines(wf);
-    setBox(null);
+    setMoving(true); hold(false);
     setTour({ stops, at: index });
     say(spoken.current);
   }
   const start = () => { setAuto(true); visit(stopsFor(!!w.points.length, app.hasWorlds), 0); };
-  const end = (farewell?: string[]) => { setTour(null); setBox(null); setWaiting(false); if (farewell) say(farewell); else stop(); };
+  const end = (farewell?: string[]) => { setTour(null); setBox(null); setWaiting(false); setMoving(false); hold(false); if (farewell) say(farewell); else stop(); };
   const back = () => { if (tour && tour.at > 0) { setAuto(false); visit(tour.stops, tour.at - 1); } };
   const next = () => {
     if (!tour || !at || waiting) return;
@@ -62,11 +63,16 @@ export function useTour(w: Workflow, app: TourApp, narration: Narration, say: (l
     return () => clearTimeout(timer);
   }, [finished, auto, tour?.at]);
 
-  // Bring the target into view, then follow it. No animation loop: scroll, resize and a few settle checks.
+  // Scroll the target into view smoothly, wait until the page has stopped, then land the light and the robot
+  // once. After that the light simply follows the target while the person scrolls.
+  const settling = useRef(false);
   useLayoutEffect(() => {
     if (!at) return;
+    settling.current = true;
+    let live = true, revealed = false, raf = 0;
     const find = () => document.querySelector<HTMLElement>(at.target);
     const measure = () => {
+      if (settling.current) return;
       const r = find()?.getBoundingClientRect();
       if (!r || !r.width) return setBox(null);
       const top = Math.max(r.top - 6, 62), bottom = Math.min(r.bottom + 6, innerHeight - 6);
@@ -74,18 +80,30 @@ export function useTour(w: Workflow, app: TourApp, narration: Narration, say: (l
     };
     const reveal = () => {
       const el = find();
-      if (!el || at.target === "main") return;
-      const r = el.getBoundingClientRect();
-      const space = phone() ? innerHeight * 0.5 : innerHeight;
-      const top = r.height > space - 100 ? 74 : Math.max(74, (space - r.height) / 2);
-      scrollTo({ top: scrollY + r.top - top, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+      if (!el) return false;
+      if (at.target !== "main") {
+        const r = el.getBoundingClientRect();
+        const space = phone() ? innerHeight * 0.5 : innerHeight;
+        const top = r.height > space - 100 ? 74 : Math.max(74, (space - r.height) / 2);
+        scrollTo({ top: scrollY + r.top - top, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+      }
+      return true;
     };
-    const frame = requestAnimationFrame(() => { reveal(); measure(); });
-    const checks = [150, 450, 900, 1400].map((ms) => setTimeout(measure, ms));
+    let last = -1, still = 0, frames = 0;
+    const tick = () => {
+      if (!live) return;
+      frames++;
+      if (!revealed && (revealed = reveal())) { still = 0; last = -1; }
+      still = scrollY === last ? still + 1 : 0; last = scrollY;
+      if ((revealed && still >= 8) || frames > 150) { settling.current = false; measure(); setMoving(false); }
+      else raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    const checks = [400, 900, 1600].map((ms) => setTimeout(measure, ms)); // late layout, e.g. a screen that just opened
     addEventListener("scroll", measure, { passive: true });
     addEventListener("resize", measure);
     return () => {
-      cancelAnimationFrame(frame); checks.forEach(clearTimeout);
+      live = false; settling.current = false; cancelAnimationFrame(raf); checks.forEach(clearTimeout);
       removeEventListener("scroll", measure); removeEventListener("resize", measure);
     };
   }, [at?.id]);
@@ -106,5 +124,5 @@ export function useTour(w: Workflow, app: TourApp, narration: Narration, say: (l
     return () => removeEventListener("keydown", on);
   }, [running]);
 
-  return { stopAt: at, index: tour?.at ?? 0, total: tour?.stops.length ?? 0, box, auto, setAuto, waiting, start, end, back, next, replay };
+  return { stopAt: at, index: tour?.at ?? 0, total: tour?.stops.length ?? 0, box, moving, auto, setAuto, waiting, start, end, back, next, replay };
 }
