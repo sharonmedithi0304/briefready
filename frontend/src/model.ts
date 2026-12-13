@@ -163,9 +163,14 @@ export const resolved = (p: Point) => p.status === "confirmed" || !!p.answer?.tr
 export function brief(points: Point[]): string {
   const titles = [...new Set(points.map((p) => p.title))];
   return titles.map((title) => {
-    const lines = points.filter((p) => p.title === title).map((p) =>
-      p.answer?.trim() ? `${p.answer.trim()} (added by you)`
-        : p.status === "confirmed" ? p.quotes.map((q) => `"${q}"`).join(", ") : "To be confirmed");
+    const lines = points.filter((p) => p.title === title).map((p) => {
+      if (p.answer?.trim()) {
+        return p.status === "confirmed" && p.quotes.length
+          ? `${p.quotes.map((q) => `"${q}"`).join(", ")} — ${p.answer.trim()} (added by you)`
+          : `${p.answer.trim()} (added by you)`;
+      }
+      return p.status === "confirmed" ? p.quotes.map((q) => `"${q}"`).join(", ") : "To be confirmed";
+    });
     return `${title}:\n${[...new Set(lines)].map((l) => `  - ${l}`).join("\n")}`;
   }).join("\n\n");
 }
