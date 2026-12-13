@@ -10,6 +10,7 @@ from .rules import (
     VAGUE_TERMS,
     risk,
 )
+from .safety_net import rescue
 from .verify import find_all_spans, find_span
 
 RANK = {"High": 0, "Medium": 1, "Low": 2}
@@ -94,6 +95,7 @@ def _point(
 def analyze(text: str, candidates: list[dict]) -> dict:
     points, seen, discarded = [], set(), []
     ask = PRICE_ASK.search(text)
+    candidates = [*candidates, *rescue(text, candidates)]
 
     for item in candidates:
         if not isinstance(item, dict):
