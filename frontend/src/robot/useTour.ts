@@ -78,10 +78,10 @@ export function useTour(w: Workflow, app: TourApp, narration: Narration, say: (l
       const r = el.getBoundingClientRect();
       const space = phone() ? innerHeight * 0.5 : innerHeight;
       const top = r.height > space - 100 ? 74 : Math.max(74, (space - r.height) / 2);
-      scrollTo({ top: scrollY + r.top - top, behavior: "instant" });
+      scrollTo({ top: scrollY + r.top - top, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
     };
     const frame = requestAnimationFrame(() => { reveal(); measure(); });
-    const checks = [150, 450, 1000].map((ms) => setTimeout(measure, ms));
+    const checks = [150, 450, 900, 1400].map((ms) => setTimeout(measure, ms));
     addEventListener("scroll", measure, { passive: true });
     addEventListener("resize", measure);
     return () => {

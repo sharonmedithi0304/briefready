@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 const synth: SpeechSynthesis | undefined =
   typeof window !== "undefined" && "SpeechSynthesisUtterance" in window ? window.speechSynthesis : undefined;
 
-const PREFERRED = [/(aria|jenny|neerja).*natural/i, /natural.*english|english.*natural/i, /google uk english female/i, /samantha/i, /google us english/i, /zira|heera|female/i];
+// Soft, warm voices first. The robot never picks a deep or harsh one.
+const PREFERRED = [/(aria|jenny|sonia|libby|neerja|emma|ava).*(natural|online)/i, /natural.*english|english.*natural/i, /google uk english female/i, /samantha|karen|moira|tessa|serena|allison|ava|susan/i, /google us english/i, /zira|heera|female/i];
 
 function friendlyVoice(): SpeechSynthesisVoice | undefined {
   const english = synth?.getVoices().filter((v) => v.lang.toLowerCase().startsWith("en")) ?? [];
@@ -18,8 +19,8 @@ const readingTime = (line: string) => Math.max(1800, line.length * 60);
 export type VoiceStatus = "ok" | "blocked" | "unavailable";
 interface Narration { id: number; lines: string[]; at: number }
 
-export function useNarrator(initial: string[], muted: boolean) {
-  const [narration, setNarration] = useState<Narration | null>({ id: 0, lines: initial, at: 0 });
+export function useNarrator(initial: string[] | null, muted: boolean) {
+  const [narration, setNarration] = useState<Narration | null>(initial ? { id: 0, lines: initial, at: 0 } : null);
   const [status, setStatus] = useState<VoiceStatus>(synth ? "ok" : "unavailable");
   const ids = useRef(0);
   const refused = useRef(-1); // narration the browser would not play
@@ -47,7 +48,7 @@ export function useNarrator(initial: string[], muted: boolean) {
       const u = new SpeechSynthesisUtterance(line);
       const voice = friendlyVoice();
       if (voice) { u.voice = voice; u.lang = voice.lang; }
-      u.rate = 1.03; u.pitch = 1.18;
+      u.rate = 0.93; u.pitch = 1.04; u.volume = 0.85; // slower and gentler, no squeaky pitch
       let started = false;
       u.onstart = () => { started = true; if (live) setStatus("ok"); };
       u.onend = () => { if (live && !gaveUp) next(); };
