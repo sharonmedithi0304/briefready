@@ -33,15 +33,10 @@ export default function App() {
   const [tab, setTab] = useState<keyof typeof TABS>("Brief");
   const [copied, setCopied] = useState("");
   const dirty = useRef(false);
-  const [theme, setTheme] = useState<"dark" | "light">(() => {
-    try { return localStorage.getItem("br-theme") === "light" ? "light" : "dark"; } catch { return "dark"; }
-  });
   useLayoutEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    try { localStorage.setItem("br-theme", theme); } catch { /* storage unavailable */ }
-  }, [theme]);
-  const toggle = <button className="ghost theme-toggle" aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`} title={theme === "dark" ? "Light theme" : "Dark theme"}
-    onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>{theme === "dark" ? "☀" : "☾"}</button>;
+    document.documentElement.dataset.theme = "dark";
+    try { localStorage.removeItem("br-theme"); } catch { /* storage unavailable */ }
+  }, []);
 
   // Each new screen starts at the top, even after jumping to the form with #try.
   const screen = showDashboard ? "dashboard" : result ? view : "landing";
@@ -264,14 +259,12 @@ export default function App() {
                 .filter(([v]) => v !== "worlds" || kind)
                 .map(([v, label]) => <button key={v} className={`ghost ${!showDashboard && view === v ? "on" : ""}`} aria-pressed={!showDashboard && view === v} onClick={() => { setShowDashboard(false); setView(v); scrollTo(0, 0); }}>{label}</button>)}
               <button className="ghost" onClick={() => { setShowDashboard(false); setResult(null); setText(""); setActiveRecordId(null); scrollTo(0, 0); }}>New request</button>
-              {toggle}
             </div>
           : <div className="row tight">
               <a href="#try" onClick={() => setShowDashboard(false)}>Start</a>
               <button className={`ghost ${showDashboard ? "on" : ""}`} aria-pressed={showDashboard} onClick={() => { setShowDashboard(!showDashboard); scrollTo(0, 0); }}>
                 Dashboard
               </button>
-              {toggle}
             </div>}
       </nav>
       {showDashboard ? (

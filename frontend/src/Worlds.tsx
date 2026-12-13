@@ -8,8 +8,10 @@ function Site({ look, stated, lay, scene }: { look: Look; stated: Point[]; lay: 
   return (
     <div className={`site lay-${lay} scene-${scene.id} ${look.theme ?? "neutral"}`}>
       <div className="site-bar"><i /><i /><i /><span>{look.timeline ?? "Timeline: as answered or stated"}</span></div>
-      <div className="site-nav"><b>{scene.brand}</b>
-        <ul>{(look.pages ?? scene.pages).map((p) => <li key={p}>{p}</li>)}</ul></div>
+      <div className="site-nav">
+        <span className="site-brand"><b>{scene.brand}</b>{isBold && <em className="scene-badge">{scene.badge}</em>}</span>
+        <ul>{(look.pages ?? scene.pages).map((p) => <li key={p}>{p}</li>)}</ul>
+      </div>
       <div className="site-hero">
         <div>
           <h4>{isBold ? scene.headline : scene.plainHeadline}</h4>
@@ -113,16 +115,18 @@ export default function Worlds({ kind, source, points, update, evidence }: {
       </div>
       <small className="disclaimer">Illustrative possibilities, not requirements. Nothing enters the brief until you choose it.</small>
 
-      <ol className="trail">{forks.map((f) => <li key={f.fork.category} className={f.done ? "done" : f === next ? "now" : ""}>
+      <ol className="trail">{forks.map((f, i) => <li key={`${f.fork.category}-${i}`} className={f.done ? "done" : f === next ? "now" : ""}>
         {f.done
           ? <button title="Reopen this fork" onClick={() => update(f.point.id, { answer: undefined })}>✓ {f.fork.ask}</button>
           : f.fork.ask}
       </li>)}</ol>
 
       {next ? (
-        <div className="fork" key={next.fork.category}>
-          <small>Fork {done + 1} of {forks.length} · {next.point.quotes.length && next.point.status !== "missing"
-            ? `caused by ${next.point.quotes.map((q) => `“${q}”`).join(", ")}` : "the request never says"}</small>
+        <div className="fork" key={next.fork.ask}>
+          <small>Fork {done + 1} of {forks.length} · {next.fork.requireAnswer
+            ? `${scene.badge.replace(/^[^\w\s]+\s*/, "")} decision`
+            : next.point.quotes.length && next.point.status !== "missing"
+              ? `caused by ${next.point.quotes.map((q) => `“${q}”`).join(", ")}` : "the request never says"}</small>
           <h2>{next.fork.ask}</h2>
           <div className="choices">{next.fork.options.map((o, i) =>
             <button key={o.label} onClick={() => choose(next.point.id, o.answer)}><b>{o.label}</b><span>{o.answer}</span><i>{i ? "Right world" : "Left world"}</i></button>)}</div>
