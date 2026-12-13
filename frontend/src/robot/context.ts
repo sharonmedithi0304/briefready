@@ -1,11 +1,13 @@
-import { resolved, type Point } from "../model";
+import type { Point, Result } from "../model";
 
 export type Screen = "landing" | "dashboard" | "worlds" | "evidence" | "board" | "compare" | "radar";
 export type Section = "dashboard" | "input" | "classification" | "analysis" | "results";
 
 export interface Workflow {
-  screen: Screen; busy: boolean; error: string; warning: string;
-  text: string; source: string; points: Point[]; ready: number;
+  screen: Screen; busy: boolean; slow: boolean; error: string; saved: boolean;
+  /** The prompt sent for analysis, the text in the box, and the analysed request. */
+  submitted: string; text: string; source: string;
+  points: Point[]; ready: number; result: Result | null;
 }
 
 export const SECTION_NAMES: Record<Section, string> = {
@@ -29,33 +31,3 @@ export const INTROS: Record<Section, string> = {
   analysis: "Here we look at what could put your quote at risk.",
   results: "Here is what you can send, save or follow up on.",
 };
-
-const n = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
-
-/** Fixed wording filled with the live numbers. No AI is involved. */
-export function explain(section: Section, w: Workflow): string[] {
-  const confirmed = w.points.filter(resolved).length;
-  const unclear = w.points.filter((p) => !resolved(p) && p.status === "unclear").length;
-  const missing = w.points.filter((p) => !resolved(p) && p.status === "missing").length;
-  const high = w.points.filter((p) => !resolved(p) && p.risk === "High").map((p) => p.title.toLowerCase());
-  const open = high.length ? `The high-risk gaps are ${high.join(", ")}.` : "No high-risk gaps are open.";
-  if (w.busy) return ["I am waiting for the analysis of your request.", "Each quote gets checked against the client's own words."];
-  if (section === "input") return [
-    "Paste the client's message exactly as it arrived, or pick a sample.",
-    "Then press Analyse request.",
-    w.text.trim().length < 10 ? "I need at least 10 characters to work with." : "Your message is long enough to analyse.",
-  ];
-  if (!w.points.length) return ["There is no analysed brief yet.", "Pick a sample or paste a request to start."];
-  if (section === "dashboard") return [`The active brief is ${w.ready}% ready to quote.`, open, "Your checked briefs are listed lower on this page."];
-  if (section === "classification") return [
-    `${n(confirmed, "point is", "points are")} confirmed, ${unclear} unclear and ${missing} missing.`,
-    "Confirmed means the client's words back it up, or you added the answer.",
-    open,
-  ];
-  if (section === "results") return w.screen === "compare"
-    ? ["Send the client your questions, or paste their reply here.", "Comparing shows what the reply settles and what it newly raises."]
-    : ["Brief, Checklist and Questions are three views of the same points.", "Copy the text, or use Export PDF to save it.", `It is ${w.ready}% ready to quote.`];
-  if (w.screen === "worlds") return ["Two worlds shows how the same words can mean different projects.", "Choose an answer for each fork to close the gap."];
-  if (w.screen === "radar") return ["The radar lists what this kind of project usually needs.", "Anything the client never mentioned is worth asking about."];
-  return ["The risk board places open points by scope and pricing impact.", open];
-}

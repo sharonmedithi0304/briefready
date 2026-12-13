@@ -23,6 +23,7 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [slowNotice, setSlowNotice] = useState(false);
   const [error, setError] = useState("");
+  const [submitted, setSubmitted] = useState("");
   const [saved, setSaved] = useState(false);
   const [active, setActive] = useState("");
   const [hover, setHover] = useState("");
@@ -101,7 +102,7 @@ export default function App() {
   }
 
   async function analyzeInput(inputText: string, stayOnDashboard = false) {
-    setBusy(true); setError("");
+    setBusy(true); setError(""); setSubmitted(inputText);
     try {
       const hit = savedFor(inputText);
       if (hit) await new Promise((r) => setTimeout(r, 200));
@@ -209,7 +210,7 @@ export default function App() {
   );
 
   const card = (p: Point) => (
-    <article id={p.id} key={p.id} className={`card ${resolved(p) ? "confirmed" : p.status} ${active === p.id ? "active" : ""}`} onClick={() => setActive(p.id)}
+    <article id={p.id} key={p.id} data-explain={`card:${p.id}`} className={`card ${resolved(p) ? "confirmed" : p.status} ${active === p.id ? "active" : ""}`} onClick={() => setActive(p.id)}
       onMouseEnter={() => setHover(p.id)} onMouseLeave={() => setHover("")}>
       <div className="row between">
         <strong>{p.title}</strong>
@@ -242,17 +243,18 @@ export default function App() {
   );
 
   // Grouping ignores answers so a card never jumps away while it is being typed in.
-  const groups: [string, Point[]][] = [
-    ["Ask before quoting", points.filter((p) => p.status !== "confirmed" && p.risk === "High")],
-    ["Can wait until kickoff", points.filter((p) => p.status !== "confirmed" && p.risk !== "High")],
-    ["Confirmed by the request", points.filter((p) => p.status === "confirmed")],
+  const groups: [string, Point[], string][] = [
+    ["Ask before quoting", points.filter((p) => p.status !== "confirmed" && p.risk === "High"), "high"],
+    ["Can wait until kickoff", points.filter((p) => p.status !== "confirmed" && p.risk !== "High"), "later"],
+    ["Confirmed by the request", points.filter((p) => p.status === "confirmed"), "confirmed"],
   ];
 
   return (
     <>
       <Particles />
       {/* Outside the screen switch, so it stays mounted across every view. */}
-      <Companion screen={screen} busy={busy} error={error} warning={result?.warning ?? ""} text={text} source={result ? source : ""} points={points} ready={ready} />
+      <Companion screen={screen} busy={busy} slow={slowNotice} error={error} saved={saved} submitted={submitted} text={text}
+        source={result ? source : ""} points={points} ready={ready} result={result} />
       <nav>
         <b className="brand" onClick={() => { setShowDashboard(false); scrollTo(0, 0); }}>Brief<span>Ready</span></b>
         {result
@@ -333,7 +335,7 @@ export default function App() {
       ) : (
         <main className="workspace">
           {result.warning && <p className="alert wide">{result.warning}</p>}
-          <div className="meter wide">
+          <div className="meter wide" data-explain="meter">
             <div className="ring" style={{ "--ready": ready } as React.CSSProperties}><b>{ready}%</b></div>
             <div>
               <div className="row tight">
@@ -353,7 +355,7 @@ export default function App() {
           </div>
 
           {compoundRisks.length > 0 && (
-            <section className="panel wide risk-intel" aria-label="Compound risk intelligence">
+            <section className="panel wide risk-intel" data-explain="alerts" aria-label="Compound risk intelligence">
               <div className="row between">
                 <h3>Risk intelligence alerts <span>({compoundRisks.length})</span></h3>
                 <small>Cross-category quoting traps detected from verified quotes and gaps</small>
@@ -378,7 +380,7 @@ export default function App() {
           )}
 
           <section className="column">
-            <div className="panel">
+            <div className="panel" data-explain="source">
               <h2>Original request</h2>
               <p className="source"><Highlighted text={source} points={points} active={hover || active} pick={focus} hover={setHover} /></p>
               {result.unclaimed.length > 0 && <><h3>Not covered by any point</h3><ul>{result.unclaimed.map((s, i) => <li key={i}>{s}</li>)}</ul></>}
@@ -387,20 +389,20 @@ export default function App() {
           </section>
 
           <section className="column" data-stage="classification">
-            {groups.map(([title, items]) => items.length > 0 &&
-              <div key={title}><h3 className="group">{title} <span>{items.length}</span></h3>{items.map(card)}</div>)}
+            {groups.map(([title, items, id]) => items.length > 0 &&
+              <div key={title} data-explain={`group:${id}`}><h3 className="group">{title} <span>{items.length}</span></h3>{items.map(card)}</div>)}
           </section>
 
           <section className="column">
-            <div className="panel flush">
+            <div className="panel flush" data-explain="map">
               <Stage active={byCategory(points).find((r) => r.category === points.find((p) => p.id === (hover || active))?.category)?.id} pick={focus}
                 blocks={byCategory(points).map((p) => ({ id: p.id, title: p.title, risk: p.risk, status: resolved(p) ? "confirmed" : p.status }))} />
               <small className="hint">Solid = settled · Glass = unclear · Outline = missing. Click a block.</small>
             </div>
-            <div className="panel" data-stage="results">
+            <div className="panel" data-stage="results" data-explain="output">
               <div className="row tight">
                 {(Object.keys(TABS) as (keyof typeof TABS)[]).map((name) =>
-                  <button key={name} className={tab === name ? "primary" : "ghost"} onClick={() => { setTab(name); setCopied(""); }}>{name}</button>)}
+                  <button key={name} data-explain={`output:${name}`} className={tab === name ? "primary" : "ghost"} onClick={() => { setTab(name); setCopied(""); }}>{name}</button>)}
                 <button className="ghost" onClick={copy}>Copy</button>
                 <button className="primary" onClick={() => print()}>Export PDF</button>
               </div>

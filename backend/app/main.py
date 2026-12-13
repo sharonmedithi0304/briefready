@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from . import threads as th
+from .ask import ask as ask_brief
 from .changes import compare as compare_versions
 from .engine import analyze, rescore
 from .radar import radar as run_radar
@@ -249,6 +250,25 @@ def risk_review(body: RiskReviewRequest, request: Request, response: Response):
     response.headers["X-RateLimit-Limit"] = "60"
     response.headers["X-RateLimit-Remaining"] = str(remaining)
     return rescore(body.points, body.text)
+
+
+class AskRequest(BaseModel):
+    text: str = Field(min_length=10, max_length=12000)
+    question: str = Field(min_length=2, max_length=300)
+    points: list[dict] = Field(min_length=1, max_length=50)
+
+
+@app.post("/api/ask")
+async def ask_endpoint(body: AskRequest, request: Request, response: Response):
+    """A question about one brief. The Gemini key stays on the server."""
+    remaining = throttle(_client_key(request, "ask:"))
+    response.headers["X-RateLimit-Remaining"] = str(remaining)
+    key = (os.getenv("GEMINI_API_KEY") or "").strip()
+    client = getattr(app.state, "http_client", None)
+    if client is not None:
+        return await ask_brief(body.text, body.question, body.points, key, client)
+    async with httpx.AsyncClient() as own:
+        return await ask_brief(body.text, body.question, body.points, key, own)
 
 
 class VersionsRequest(BaseModel):

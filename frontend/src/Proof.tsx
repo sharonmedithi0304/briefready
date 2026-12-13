@@ -20,7 +20,7 @@ export default function Proof({ source, discarded }: { source: string; discarded
   const real = source.trim().split(/\s+/).slice(0, 5).join(" ");
 
   return (
-    <div className="panel proof">
+    <div className="panel proof" data-explain="proof">
       <h2>Proof, not promises</h2>
       <small>Try to fool the checker: type something the client never said.</small>
       <form className="row" onSubmit={test}>

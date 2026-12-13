@@ -37,7 +37,7 @@ export default function Share({ source, points, radar, onReply }: { source: stri
   const copy = async () => { try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* ignore */ } };
 
   return (
-    <section className="panel share">
+    <section className="panel share" data-explain="share">
       <h3>Client confirmation link</h3>
       <p className="muted">Send the client a private link. They answer the ranked questions in their own words, and you see what is answered and what is still open.</p>
       {!saved ? (

@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { list, report } from "./robot/explain";
 import Versions from "./Versions";
 import Share from "./Share";
 import { analyze, Point, readinessOf, replyFor, resolved, Result, reviewRisk, savedFor, Status } from "./model";
@@ -67,6 +68,20 @@ export default function Compare({ source, points, result, adopt, saved }: {
     });
   }, [after, points]);
 
+  // Tell the companion what is really happening here.
+  useEffect(() => {
+    if (busy) return void report({ key: "cmp-changes", busy: true, lines: ["Re-checking the request with the client's reply."] });
+    if (error) return void report({ key: "cmp-changes", failed: true, lines: ["The comparison didn't work.", error] });
+    if (!after) return void report({ key: "cmp-changes" });
+    const better = changes.filter((c) => c.better), worse = changes.filter((c) => !c.better);
+    report({ key: "cmp-changes", lines: [
+      `Comparison done. Readiness went from ${readinessOf(points, result.risk_profile)}% to ${after.ready}%.`,
+      better.length ? `Resolved: ${list(better.map((c) => c.title))}.` : "The reply didn't resolve anything new.",
+      ...(worse.length ? [`Newly flagged: ${list(worse.map((c) => c.title))}.`] : []),
+    ] });
+  }, [busy, after, error]);
+  useEffect(() => () => void report({ key: "cmp-changes" }), []);
+
   const shown = changes.filter((c) => filter === "all" || (filter === "resolved" ? c.better : !c.better));
   const readyBefore = readinessOf(points, result.risk_profile);
   const readyAfter = after ? after.ready : readyBefore;
@@ -78,14 +93,14 @@ export default function Compare({ source, points, result, adopt, saved }: {
         <p className="quote-line">Paste the client’s answer. BriefReady re-checks the whole request and shows exactly what it settled and what it newly flagged.</p></header>
 
       <div className="cmp-grid">
-        <section className="panel doc orig">
+        <section className="panel doc orig" data-explain="cmp-original">
           <div className="doc-head"><span className="pill blue">Original</span><b>Client request</b></div>
           <p className="source">{source}</p>
           <div className="ready-chip"><span>Readiness</span><b>{readyBefore}%</b></div>
         </section>
 
         <div className="swap" aria-hidden="true">⇄</div>
-        <section className="panel doc rev">
+        <section className="panel doc rev" data-explain="cmp-reply">
           <div className="doc-head"><span className="pill gold">Revised</span><b>{after ? "With client reply" : "Client reply"}</b></div>
           {after ? (
             <>
@@ -110,7 +125,7 @@ export default function Compare({ source, points, result, adopt, saved }: {
           )}
         </section>
 
-        <aside className="panel changes">
+        <aside className="panel changes" data-explain="cmp-changes">
           <h3>Changes overview</h3>
           <div className="chg-tiles">
             <div className="up"><b>{changes.filter((c) => c.better).length}</b>Resolved</div>

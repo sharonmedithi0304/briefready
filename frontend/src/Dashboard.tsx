@@ -172,7 +172,7 @@ export default function Dashboard({
       </header>
 
       {result && (
-        <section className="hero-card">
+        <section className="hero-card" data-explain="dash-verdict">
           <div className="hero-main">
             <p className="eyebrow">Verdict for this client request</p>
             <h2 className={`verdict-big ${activeRisk}`}>{activeConfidence}</h2>
@@ -215,14 +215,14 @@ export default function Dashboard({
         </div>
       )}
 
-      <div className="kpis">
+      <div className="kpis" data-explain="dash-kpis">
         <div className="kpi Settled"><b>{stats.total}</b><span>Briefs checked</span><u style={{ width: `${Math.min(100, stats.total * 12)}%` }} /></div>
         <div className="kpi Low"><b>{stats.avgReady}%</b><span>Avg quote readiness</span><u style={{ width: `${stats.avgReady}%` }} /></div>
         <div className="kpi High"><b>{stats.blocked}</b><span>Do not quote blind</span><u style={{ width: `${stats.total ? (100 * stats.blocked) / stats.total : 0}%` }} /></div>
         <div className="kpi Medium"><b>{stats.openHigh}</b><span>Open high-risk gaps</span><u style={{ width: `${Math.min(100, stats.openHigh * 8)}%` }} /></div>
       </div>
 
-      <section className="panel dash-quick">
+      <section className="panel dash-quick" data-explain="dash-quick">
         <div className="row between">
           <h3>Quick brief checker</h3>
           <small>Paste any client message or load a saved demo brief directly into the workspace</small>
@@ -251,7 +251,7 @@ export default function Dashboard({
       </section>
 
       <div className="dash-grid">
-        <section className="panel">
+        <section className="panel" data-explain="dash-readiness">
           <div className="row between">
             <h3>Active brief readiness</h3>
             {result && <em className={activeRisk}>{activeConfidence}</em>}
@@ -308,7 +308,7 @@ export default function Dashboard({
           )}
         </section>
 
-        <section className="panel">
+        <section className="panel" data-explain="dash-followup">
           <div className="row between">
             <h3>Client follow-up message</h3>
             {result && <button className="ghost tight-btn" onClick={copyFollowUp}>Copy message</button>}
@@ -358,7 +358,7 @@ export default function Dashboard({
           </details>
         </section>
 
-        <section className="panel wide">
+        <section className="panel wide" data-explain="dash-history">
           <div className="row between">
             <div>
               <h3>Checked briefs history <span>({history.length})</span></h3>

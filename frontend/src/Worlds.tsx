@@ -79,7 +79,7 @@ export default function Worlds({ kind, source, points, update, evidence }: {
         <span>Layout</span>
         {LAYOUTS.map((l, i) => <button key={l} className={`ghost ${i === lay ? "on" : ""}`} aria-pressed={i === lay} onClick={() => setLay(i)}>{l}</button>)}
       </div>
-      <div className={`stage2 ${merged ? "merged" : ""}`} style={{ "--split": `${merged ? 100 : split}%`, "--g1": PALETTES[pal].g1, "--g2": PALETTES[pal].g2, "--g3": PALETTES[pal].g3, "--ac": PALETTES[pal].ac, "--ink": PALETTES[pal].ink, "--fg": PALETTES[pal].fg } as React.CSSProperties}>
+      <div data-explain="worlds" className={`stage2 ${merged ? "merged" : ""}`} style={{ "--split": `${merged ? 100 : split}%`, "--g1": PALETTES[pal].g1, "--g2": PALETTES[pal].g2, "--g3": PALETTES[pal].g3, "--ac": PALETTES[pal].ac, "--ink": PALETTES[pal].ink, "--fg": PALETTES[pal].fg } as React.CSSProperties}>
         <div className="world under"><View look={b} stated={stated} lay={lay} />{!merged && <span className="tag right"><em>▣</em> You may build</span>}</div>
         <div className="world over"><View look={a} stated={stated} lay={lay} />{!merged && <span className="tag left"><em>◐</em> The client may picture</span>}</div>
         {!merged && <>

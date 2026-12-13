@@ -6,8 +6,13 @@
 .companion header b { display:block; font-family:"Space Grotesk",system-ui,sans-serif; }
 .bot-where { display:inline-block; margin-top:4px; padding:1px 9px; border-radius:99px; border:1px solid var(--line); color:var(--muted); font-size:.72rem; }
 .bot-slot { position:relative; flex:none; }
-.bot-body { display:flex; flex-direction:column; gap:10px; min-height:0; }
-.bot-dialogue { overflow:auto; min-height:56px; padding:10px 12px; border-radius:14px 14px 14px 4px; background:var(--field); border:1px solid var(--line); font-size:.85rem; }
+.bot-body { display:flex; flex-direction:column; gap:10px; min-height:0; overflow:auto; }
+.bot-body > * { flex:none; }
+.bot-ask { display:flex; flex-direction:column; gap:6px; } .bot-ask small { color:var(--muted); font-size:.66rem; }
+.bot-ask input { flex:1; min-width:0; padding:6px 10px; font-size:.82rem; } .bot-ask .bot-controls button { padding:6px 12px; }
+.bot-chips { display:flex; flex-wrap:wrap; gap:4px; } .bot-chips button { padding:3px 9px; font-size:.72rem; }
+.bot-picked { outline:2px solid var(--accent); outline-offset:3px; border-radius:12px; }
+.bot-dialogue { position:relative; overflow:auto; max-height:150px; min-height:56px; padding:10px 12px; border-radius:14px 14px 14px 4px; background:var(--field); border:1px solid var(--line); font-size:.85rem; }
 .bot-dialogue p { margin:0 0 6px; } .bot-dialogue p:last-child { margin:0; } .bot-dialogue p.now { color:var(--accent); }
 .bot-caption { min-height:58px; padding:6px 10px; border-radius:10px; background:#05070dd9; color:#f2f3f8; font-size:.8rem; text-align:center; }
 .bot-caption small { font-size:.6rem; letter-spacing:.14em; text-transform:uppercase; color:#9096a8; }
@@ -34,7 +39,8 @@ body:has(.crew-ask) .bot-bubble { display:none; }
 /* Docked: the app makes room, so nothing sits underneath. The top bar keeps its full width. */
 @media screen and (min-width:1280px) {
   .companion.docked.open { top:72px; max-height:calc(100vh - 84px); }
-  .companion.docked.open .bot-dialogue { flex:1 1 auto; }
+  .companion.docked.open .bot-body { flex:1 1 auto; }
+  .companion.docked.open .bot-dialogue { flex:1 0 110px; max-height:260px; }
   body:has(.companion.docked.open) #root { padding-right:284px; }
   body:has(.companion.docked.open) #root > nav { margin-right:-284px; }
 }
@@ -53,4 +59,4 @@ body:has(.crew-ask) .companion { display:none; }
 /* State buttons, shown only with ?robot in the address. */
 .robot-preview { position:fixed; left:10px; bottom:10px; z-index:6; display:flex; flex-wrap:wrap; gap:4px; max-width:min(430px,calc(100vw - 130px)); padding:8px; border-radius:14px; background:var(--pop); border:1px solid var(--line); }
 .robot-preview button { padding:4px 10px; font-size:.74rem; text-transform:capitalize; }
-@media print { .companion,.bot-bubble,.robot-preview { display:none; } }
+@media print { .companion,.bot-bubble,.robot-preview { display:none; } .bot-picked { outline:none; } }

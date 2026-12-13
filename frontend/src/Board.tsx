@@ -20,10 +20,10 @@ function useCount(target: number) {
 }
 const Num = ({ n }: { n: number }) => <>{useCount(n)}</>;
 
-function Gauge({ value, label, tone }: { value: number; label: string; tone: string }) {
+function Gauge({ value, label, tone, id }: { value: number; label: string; tone: string; id: string }) {
   const v = Math.max(0, Math.min(100, value));
   return (
-    <div className="gauge">
+    <div className="gauge" data-explain={`gauge:${id}`}>
       <svg viewBox="0 0 120 70" role="img" aria-label={`${label} ${v}%`}>
         <path d="M10 62 A50 50 0 0 1 110 62" pathLength={100} className="g-track" />
         <path d="M10 62 A50 50 0 0 1 110 62" pathLength={100} className="g-fill" style={{ stroke: tone, strokeDasharray: `${v} 100` }} />
@@ -53,12 +53,12 @@ export default function Board({ result, points }: { result: Result; points: Poin
 
       <div className="kpis">
         {[["High", n("High")], ["Medium", n("Medium")], ["Low", n("Low")]].map(([r, v]) =>
-          <div key={r} className={`kpi ${r}`}><b><Num n={v as number} /></b><span>{r} risk open</span><u style={{ width: `${Math.min(100, (v as number) * 14)}%` }} /></div>)}
-        <div className="kpi Settled"><b><Num n={all.length - open.length} /></b><span>Settled</span><u style={{ width: `${(100 * (all.length - open.length)) / Math.max(1, all.length)}%` }} /></div>
+          <div key={r} data-explain={`kpi:${r}`} className={`kpi ${r}`}><b><Num n={v as number} /></b><span>{r} risk open</span><u style={{ width: `${Math.min(100, (v as number) * 14)}%` }} /></div>)}
+        <div className="kpi Settled" data-explain="kpi:Settled"><b><Num n={all.length - open.length} /></b><span>Settled</span><u style={{ width: `${(100 * (all.length - open.length)) / Math.max(1, all.length)}%` }} /></div>
       </div>
 
       <div className="board-grid">
-        <section className="panel">
+        <section className="panel" data-explain="matrix">
           <h3>Risk matrix</h3>
           <div className="matrix-wrap"><div className="y-axis"><small>High scope</small><small>Medium</small><small>Low</small></div>
           <div className="matrix" role="img" aria-label="Open categories by scope impact and pricing dependency">
@@ -74,9 +74,9 @@ export default function Board({ result, points }: { result: Result; points: Poin
 
         <section className="panel">
           <h3>Readiness and risk</h3>
-          <div className="gauges"><Gauge value={ready} label="Quote readiness" tone="var(--ok)" /><Gauge value={risk} label="Risk index" tone="var(--gap)" /></div>
+          <div className="gauges"><Gauge value={ready} id="ready" label="Quote readiness" tone="var(--ok)" /><Gauge value={risk} id="risk" label="Risk index" tone="var(--gap)" /></div>
           <h3 className="sub">Decision status</h3>
-          <div className="donut-row">
+          <div className="donut-row" data-explain="donut">
             <svg viewBox="0 0 42 42" className="donut" role="img" aria-label="Confirmed, unclear and missing split">
               <circle cx="21" cy="21" r="15.9" className="d-track" />
               {states.map(({ s, n }) => { const len = (100 * n) / total; const el = <circle key={s} cx="21" cy="21" r="15.9" pathLength={100} className="d-seg" style={{ stroke: hue[s], strokeDasharray: `${len} ${100 - len}`, strokeDashoffset: -offset }} />; offset += len; return el; })}
@@ -86,19 +86,19 @@ export default function Board({ result, points }: { result: Result; points: Poin
         </section>
 
         {(profile?.top_blockers?.length ?? 0) > 0 && (
-          <section className="panel wide">
+          <section className="panel wide" data-explain="blockers">
             <h3>Top blockers to clear first</h3>
             <ol className="blockers">{profile!.top_blockers.slice(0, 4).map((t, i) => (
               <li key={t.id}><i>{i + 1}</i><div><b>{t.title}</b><span>{t.question ?? "Needs a decision before quoting."}</span></div><em className={t.risk}>{t.risk}</em></li>))}
             </ol>
           </section>)}
 
-        <section className="panel wide">
+        <section className="panel wide" data-explain="bars">
           <h3>Risk by category</h3>
           {all.length === 0 ? <p>Nothing analysed.</p> : [...all].sort((a, b) => Number(resolved(a)) - Number(resolved(b)) || (b.risk_score ?? FALLBACK_SCORE[b.risk]) - (a.risk_score ?? FALLBACK_SCORE[a.risk])).map((p) => {
             const score = resolved(p) ? 0 : p.risk_score ?? FALLBACK_SCORE[p.risk];
             return (
-              <div key={p.id} className="bar-row">
+              <div key={p.id} className="bar-row" data-explain={`bar:${p.id}`}>
                 <span>{p.title}</span>
                 <div className="bar"><i style={{ width: `${resolved(p) ? 6 : (score / 9) * 100}%`, background: resolved(p) ? "var(--ok)" : colour[p.risk] }} /></div>
                 <small>{resolved(p) ? "settled" : `${p.risk} · ${score}/9`}</small>

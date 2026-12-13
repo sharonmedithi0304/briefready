@@ -304,6 +304,10 @@ async function post<T>(path: string, body: unknown, fail: string): Promise<T> {
   return reply.json();
 }
 
+export type AskReply = { mode: "ai"; answer: string; model: string } | { mode: "none"; reason: string };
+/** A question about one brief, answered by the backend. The AI key never reaches the browser. */
+export const askBrief = (text: string, question: string, points: Point[]) => post<AskReply>("/api/ask", { text, question, points }, "Could not get an answer");
+
 export const fetchRadar = (text: string) => post<Radar>("/api/radar", { text }, "Radar unavailable");
 
 export async function compareVersions(before: string, after: string): Promise<Changes> {
