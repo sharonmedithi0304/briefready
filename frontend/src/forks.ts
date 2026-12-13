@@ -524,6 +524,8 @@ export function worlds(points: Point[], kind: Kind, source = "") {
   const settled = SAMPLES.some((s) => s.settled && s.text === source);
   const list = [...base.slice(0, 3), ...(settled ? [] : [scene.domainFork]), ...base.slice(3)];
   const a: Look = {}, b: Look = {};
+  // With nothing left to decide there is one shared picture; show it in full colour, not the plain placeholder.
+  if (settled) { a.theme = "bold"; b.theme = "bold"; }
   const forks = list.flatMap((fork) => {
     const items = points.filter((p) => p.category === fork.category);
     const open = items.find((p) => !resolved(p));
