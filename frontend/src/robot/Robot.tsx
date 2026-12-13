@@ -5,13 +5,17 @@ import "./robot.css";
 /** Flat drawing shown while the 3D code loads, and kept if WebGL is unavailable. */
 function FlatRobot() {
   return (
-    <svg viewBox="0 0 110 100" aria-hidden="true">
-      <line x1="55" y1="6" x2="55" y2="17" stroke="#9aa4b8" strokeWidth="2.2" /><circle cx="55" cy="5" r="3.2" fill="#43e6a0" />
-      <rect x="30" y="16" width="50" height="26" rx="10" fill="#23455a" stroke="#4d7f9c" strokeWidth="1.5" />
-      <circle cx="44" cy="29" r="8" fill="#04060a" /><circle cx="66" cy="29" r="8" fill="#04060a" /><circle cx="44" cy="29" r="5.4" fill="#43e6a0" /><circle cx="66" cy="29" r="5.4" fill="#43e6a0" />
-      <rect x="26" y="44" width="58" height="28" rx="10" fill="#2c5570" stroke="#4d7f9c" strokeWidth="1.5" />
-      <rect x="40" y="52" width="30" height="11" rx="3" fill="#06090f" /><rect x="46" y="55" width="18" height="5" fill="#43e6a0" />
-      <rect x="16" y="74" width="78" height="18" rx="9" fill="#10131b" stroke="#2f3646" strokeWidth="1.5" />
+    <svg viewBox="0 0 100 110" aria-hidden="true">
+      <circle cx="50" cy="7" r="5" fill="#8f9ae3" /><path d="M50 11v8" stroke="#e9ebf4" strokeWidth="3" />
+      <rect x="12" y="29" width="9" height="22" rx="4" fill="#6e78cc" /><rect x="79" y="29" width="9" height="22" rx="4" fill="#6e78cc" />
+      <rect x="18" y="16" width="64" height="48" rx="22" fill="#eceef5" />
+      <rect x="25" y="23" width="50" height="33" rx="14" fill="#050507" />
+      <rect x="33" y="31" width="11" height="16" rx="5.5" fill="#8f9ae3" /><rect x="56" y="31" width="11" height="16" rx="5.5" fill="#8f9ae3" />
+      <ellipse cx="50" cy="82" rx="22" ry="19" fill="#eceef5" />
+      <rect x="35" y="62" width="30" height="7" rx="3.5" fill="#6e78cc" />
+      <circle cx="50" cy="81" r="6" fill="#fff" stroke="#6e78cc" strokeWidth="3" /><circle cx="50" cy="81" r="2.5" fill="#8f9ae3" />
+      <circle cx="22" cy="86" r="7" fill="#eceef5" /><circle cx="78" cy="86" r="7" fill="#eceef5" />
+      <ellipse cx="50" cy="106" rx="16" ry="3" fill="none" stroke="#8f9ae3" strokeWidth="2.5" />
     </svg>
   );
 }

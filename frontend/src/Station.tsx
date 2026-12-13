@@ -11,19 +11,19 @@ function RailBot() {
   return (
     <svg viewBox="0 0 110 84" width="100%" height="100%" aria-hidden="true">
       <g className="rb-body">
-        <line x1="55" y1="6" x2="55" y2="17" stroke="#9aa4b8" strokeWidth="2.2" /><circle className="rb-tip" cx="55" cy="5" r="3.2" fill="#43e6a0" />
-        <rect x="36" y="16" width="38" height="20" rx="8" fill="#23455a" stroke="#4d7f9c" strokeWidth="1.5" />
-        <circle cx="47" cy="26" r="6.6" fill="#04060a" /><circle cx="63" cy="26" r="6.6" fill="#04060a" />
-        <circle className="rb-eye" cx="47" cy="26" r="4.4" fill="#43e6a0" /><circle className="rb-eye" cx="63" cy="26" r="4.4" fill="#43e6a0" />
-        <rect x="34" y="38" width="42" height="24" rx="8" fill="#2c5570" stroke="#4d7f9c" strokeWidth="1.5" />
-        <rect x="42" y="45" width="26" height="9" rx="2.5" fill="#06090f" /><rect x="45" y="47.5" width="3" height="4" fill="#ffc24b" /><rect x="50" y="47" width="16" height="5" fill="#43e6a0" opacity=".85" />
-        <g className="rb-arm"><path d="M76 46 L90 50 L99 47" stroke="#9aa4b8" strokeWidth="4.5" fill="none" strokeLinecap="round" strokeLinejoin="round" /><circle cx="76" cy="46" r="4" fill="#9aa4b8" />
-          <g className="rb-claw"><path d="M99 47 L108 42" stroke="#cfd5e4" strokeWidth="3" strokeLinecap="round" /><path className="rb-c2" d="M99 47 L108 53" stroke="#cfd5e4" strokeWidth="3" strokeLinecap="round" /></g></g>
-        <path d="M34 50 L24 58" stroke="#9aa4b8" strokeWidth="4.5" strokeLinecap="round" /><circle cx="22" cy="60" r="3.5" fill="#cfd5e4" />
+        <line x1="55" y1="6" x2="55" y2="13" stroke="#e9ebf4" strokeWidth="3" /><circle className="rb-tip" cx="55" cy="5" r="4" fill="#8f9ae3" />
+        <rect x="28" y="20" width="7" height="17" rx="3" fill="#6e78cc" /><rect x="75" y="20" width="7" height="17" rx="3" fill="#6e78cc" />
+        <rect x="33" y="11" width="44" height="34" rx="16" fill="#eceef5" />
+        <rect x="37" y="16" width="36" height="24" rx="10" fill="#050507" />
+        <rect className="rb-eye" x="43" y="22" width="8" height="11" rx="4" fill="#8f9ae3" /><rect className="rb-eye" x="59" y="22" width="8" height="11" rx="4" fill="#8f9ae3" />
+        <ellipse cx="55" cy="58" rx="17" ry="14" fill="#eceef5" />
+        <rect x="43" y="43" width="24" height="5" rx="2.5" fill="#6e78cc" />
+        <circle cx="55" cy="58" r="5.5" fill="#fff" stroke="#6e78cc" strokeWidth="2.5" /><circle cx="55" cy="58" r="2.2" fill="#8f9ae3" />
+        <g className="rb-arm"><path d="M71 52 L86 52 L99 47" stroke="#e9ebf4" strokeWidth="5" fill="none" strokeLinecap="round" strokeLinejoin="round" /><circle cx="73" cy="52" r="5" fill="#6e78cc" />
+          <g className="rb-claw"><circle cx="100" cy="47" r="5.5" fill="#eceef5" /><path className="rb-c2" d="M101 49 L107 54" stroke="#cfd3e4" strokeWidth="4" strokeLinecap="round" /></g></g>
+        <path d="M39 52 L30 61" stroke="#e9ebf4" strokeWidth="5" strokeLinecap="round" /><circle cx="39" cy="52" r="5" fill="#6e78cc" /><circle cx="28" cy="63" r="4.5" fill="#eceef5" />
       </g>
-      <rect x="22" y="62" width="66" height="16" rx="8" fill="#10131b" stroke="#2f3646" strokeWidth="1.5" />
-      <g stroke="#2f3646" strokeWidth="2">{[30, 38, 46, 54, 62, 70, 78].map((x) => <line key={x} x1={x} y1="64" x2={x} y2="76" />)}</g>
-      {[34, 55, 76].map((x) => <circle key={x} cx={x} cy="70" r="3.4" fill="#23455a" stroke="#43e6a0" strokeWidth="1.2" />)}
+      <ellipse cx="55" cy="77" rx="17" ry="4" fill="none" stroke="#8f9ae3" strokeWidth="2.5" />
     </svg>
   );
 }

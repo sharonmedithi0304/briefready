@@ -14,12 +14,16 @@ const STEPS = [
 function Bot({ scanning }: { scanning: boolean }) {
   return (
     <svg className={`bot ${scanning ? "scanning" : ""}`} viewBox="0 0 120 130" aria-hidden="true">
-      <line x1="60" y1="8" x2="60" y2="24" stroke="#9b8cff" strokeWidth="3" /><circle cx="60" cy="7" r="5" fill="#43e6a0" className="bot-led" />
-      <rect x="22" y="24" width="76" height="58" rx="20" fill="#171a26" stroke="#9b8cff" strokeWidth="2.5" />
-      <rect x="32" y="38" width="56" height="28" rx="12" fill="#0a0c14" />
-      <circle cx="47" cy="52" r="6" fill="#43e6a0" className="bot-eye" /><circle cx="73" cy="52" r="6" fill="#43e6a0" className="bot-eye" />
-      <rect x="40" y="88" width="40" height="30" rx="10" fill="#171a26" stroke="#9b8cff" strokeWidth="2.5" />
-      <rect x="10" y="92" width="14" height="8" rx="4" fill="#9b8cff" /><rect x="96" y="92" width="14" height="8" rx="4" fill="#9b8cff" />
+      <line x1="60" y1="8" x2="60" y2="22" stroke="#e9ebf4" strokeWidth="4" /><circle cx="60" cy="7" r="6" fill="#8f9ae3" className="bot-led" />
+      <rect x="14" y="36" width="10" height="28" rx="5" fill="#6e78cc" /><rect x="96" y="36" width="10" height="28" rx="5" fill="#6e78cc" />
+      <rect x="21" y="19" width="78" height="62" rx="28" fill="#eceef5" />
+      <rect x="29" y="28" width="62" height="43" rx="18" fill="#050507" />
+      <rect x="39" y="39" width="15" height="21" rx="7" fill="#8f9ae3" className="bot-eye" /><rect x="66" y="39" width="15" height="21" rx="7" fill="#8f9ae3" className="bot-eye" />
+      <ellipse cx="60" cy="101" rx="25" ry="21" fill="#eceef5" />
+      <rect x="41" y="79" width="38" height="8" rx="4" fill="#6e78cc" />
+      <circle cx="60" cy="101" r="8" fill="#fff" stroke="#6e78cc" strokeWidth="3" /><circle cx="60" cy="101" r="3.5" fill="#8f9ae3" />
+      <circle cx="26" cy="104" r="7" fill="#eceef5" /><circle cx="94" cy="104" r="7" fill="#eceef5" />
+      <ellipse cx="60" cy="126" rx="19" ry="3" fill="none" stroke="#8f9ae3" strokeWidth="2.5" />
     </svg>
   );
 }
