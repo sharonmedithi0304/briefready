@@ -7,6 +7,93 @@ export interface Look {
 export interface Option { label: string; answer: string; look: Look }
 export interface Fork { category: string; ask: string; options: [Option, Option] }
 
+export type Kind = "website" | "app";
+
+export interface Scene {
+  id: "bakery" | "gym" | "hinglish" | "startup" | "generic";
+  brand: string;
+  headline: string;
+  subline: string;
+  plainHeadline: string;
+  defaultAction: string;
+  mediaLabel: string;
+  emptyMediaLabel: string;
+  cards: [string, string, string];
+  pages: string[];
+  defaultLay: number;
+}
+
+const SCENES: Record<Scene["id"], Omit<Scene, "id">> = {
+  bakery: {
+    brand: "Sweet Crumb Bakery",
+    headline: "Warm loaves, pastries & custom cakes baked daily",
+    subline: "Fresh morning bakes, celebration cakes & seasonal boxes",
+    plainHeadline: "Bakery — Menu & Contact",
+    defaultAction: "Order a cake",
+    mediaLabel: "Pastries · Custom Cakes",
+    emptyMediaLabel: "Bakery photos coming later",
+    cards: ["Artisan Breads", "Celebration Cakes", "Morning Pastry Box"],
+    pages: ["Home", "Menu", "Gallery", "About", "Contact"],
+    defaultLay: 2,
+  },
+  gym: {
+    brand: "IronPulse Gym",
+    headline: "Strength, HIIT & coaching built for real results",
+    subline: "Group sessions, certified trainers & transformation gallery",
+    plainHeadline: "Gym — Classes & Contact",
+    defaultAction: "Book free trial",
+    mediaLabel: "Training Floor · Coaches",
+    emptyMediaLabel: "Gym photos coming later",
+    cards: ["HIIT & Strength", "1-on-1 Coaching", "Member Gallery"],
+    pages: ["Home", "Classes", "Gallery", "Contact"],
+    defaultLay: 0,
+  },
+  hinglish: {
+    brand: "अपना बिज़नेस · Local Store",
+    headline: "आपका बिज़नेस अब ऑनलाइन — तेज़ और आसान",
+    subline: "Local storefront, direct WhatsApp enquiries & quick offers",
+    plainHeadline: "Business Website — Info",
+    defaultAction: "WhatsApp करें",
+    mediaLabel: "Shop Photos · Deals",
+    emptyMediaLabel: "Photos बाद में (coming later)",
+    cards: ["हमारी सेवाएँ · Services", "ताज़ा ऑफ़र · Offers", "संपर्क · Location"],
+    pages: ["Home", "Services", "Gallery", "Contact"],
+    defaultLay: 1,
+  },
+  startup: {
+    brand: "PulseOps Console",
+    headline: "Live operations & admin control",
+    subline: "Real-time stream, custom login & role permissions",
+    plainHeadline: "Overview — Standard Console",
+    defaultAction: "Manage users",
+    mediaLabel: "Live stream active",
+    emptyMediaLabel: "No live data connected yet",
+    cards: ["Active Users · 1,420", "Live Events · 84/s", "Admin Queue · 12"],
+    pages: ["Overview", "Live Feed", "Admin Panel", "Users", "Settings"],
+    defaultLay: 0,
+  },
+  generic: {
+    brand: "Client’s business",
+    headline: "Welcome to your new website",
+    subline: "Clear structure, key actions & stated pages",
+    plainHeadline: "Standard website layout",
+    defaultAction: "Main action",
+    mediaLabel: "",
+    emptyMediaLabel: "Photos coming later",
+    cards: ["Featured offering", "Core details", "Contact & hours"],
+    pages: ["Home", "Services", "Gallery", "About", "Contact"],
+    defaultLay: 0,
+  },
+};
+
+export function sceneFor(source: string, kind: Kind): Scene {
+  if (/bakery|bread|pastry|cake/i.test(source)) return { id: "bakery", ...SCENES.bakery };
+  if (/\bgym\b|fitness|workout|trainer/i.test(source)) return { id: "gym", ...SCENES.gym };
+  if (/bhai|jaldi|baad mein|[\u0900-\u097F]/i.test(source)) return { id: "hinglish", ...SCENES.hinglish };
+  if (kind === "app" || /dashboard|admin panel|custom login/i.test(source)) return { id: "startup", ...SCENES.startup };
+  return { id: "generic", ...SCENES.generic };
+}
+
 /** Hand-written possibilities, not predictions: each pair fits the same unsettled wording. First = what a client may picture. */
 const WEBSITE: Fork[] = [
   { category: "visual_style", ask: "What does it look like?", options: [
@@ -42,14 +129,14 @@ const APP: Fork[] = [
   { category: "deadline", ask: "When is it live?", options: WEBSITE[4].options },
 ];
 
-export type Kind = "website" | "app";
 export function kindOf(points: Point[]): Kind | null {
   const quoted = points.filter((p) => p.category === "deliverables").flatMap((p) => p.quotes).join(" ");
   if (/web ?site|landing page|online store|portfolio|web ?page/i.test(quoted)) return "website";
   return /dashboard|\bapp\b|application|portal|system|platform|admin panel/i.test(quoted) ? "app" : null;
 }
 
-export function worlds(points: Point[], kind: Kind) {
+export function worlds(points: Point[], kind: Kind, source = "") {
+  const scene = sceneFor(source, kind);
   const a: Look = {}, b: Look = {};
   const forks = (kind === "app" ? APP : WEBSITE).flatMap((fork) => {
     const items = points.filter((p) => p.category === fork.category);
@@ -67,10 +154,14 @@ export function worlds(points: Point[], kind: Kind) {
   const count = Math.min(8, Number(said("scope")?.quotes.join(" ").match(/\d+/)?.[0] ?? 0));
   const date = said("deadline")?.quotes[0];
   for (const look of [a, b]) {
-    if (count) look.pages = Array.from({ length: count }, (_, i) => `${kind === "app" ? "Screen" : "Page"} ${i + 1}`);
+    if (count) {
+      look.pages = Array.from({ length: count }, (_, i) => scene.pages[i] ?? `${kind === "app" ? "Screen" : "Page"} ${i + 1}`);
+    } else if (look.pages && look.pages.length > 1) {
+      look.pages = scene.pages;
+    }
     if (date) look.timeline = `Stated: ${date}`;
   }
-  return { a, b, forks };
+  return { a, b, forks, scene };
 }
 
 export interface Palette { name: string; g1: string; g2: string; g3: string; ac: string; ink: string; fg: string }
@@ -84,7 +175,7 @@ export const PALETTES: Palette[] = [
 ];
 export const LAYOUTS = ["Classic", "Centred", "Editorial"];
 export function paletteFor(source: string): number {
-  if (/bakery/i.test(source)) return 0;
+  if (/bakery/i.test(source)) return 1;
   if (/\bgym\b/i.test(source)) return 2;
   if (/dashboard/i.test(source)) return 3;
   if (/bhai|jaldi|[\u0900-\u097F]/i.test(source)) return 4;

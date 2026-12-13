@@ -328,7 +328,7 @@ export default function App() {
       ) : view === "worlds" && kind ? (
         <main className="workspace solo">
           {result.warning && <p className="alert wide">{result.warning}</p>}
-          <Worlds kind={kind} source={source} points={points} update={update} evidence={() => { setView("evidence"); scrollTo(0, 0); }} />
+          <Worlds key={source} kind={kind} source={source} points={points} update={update} evidence={() => { setView("evidence"); scrollTo(0, 0); }} />
           <Sheet points={points} />
         </main>
       ) : (
