@@ -260,7 +260,9 @@ export default function Companion({ go, demo, ...w }: Workflow & TourApp) {
     : phase >= 0 ? phaseTalk(phase).spots[0] // the robot rides the Scan to Watch rail, speaking or not
     : talking && narration!.id > 0 ? SCREEN_SPOT[w.screen] : null;
   const cardBox = useRef<HTMLDivElement>(null);
-  const place = useFloat(spot, cardBox, touring ? 300 : 250, hero);
+  // Once the tour has run or the robot was minimised it parks in the corner as a small round badge.
+  const docked = !invite && !touring && !hero;
+  const place = useFloat(docked ? null : spot, cardBox, touring ? 300 : 250, hero, docked);
 
   // Highlight it, and tap it if the page should react too.
   useEffect(() => {
@@ -284,7 +286,7 @@ export default function Companion({ go, demo, ...w }: Workflow & TourApp) {
     <>
       {touring && tour.box && <div className="tour-light" aria-hidden="true" style={{ left: tour.box.x, top: tour.box.y, width: tour.box.w, height: tour.box.h }} />}
       {open && !touring && (
-        <aside id="scout-panel" className={`companion ${lit ? "lit" : ""}`} aria-label="Scout, your companion"
+        <aside id="scout-panel" className={`companion ${lit ? "lit" : ""} ${docked ? "docked" : ""}`} aria-label="Scout, your companion"
           onKeyDown={(e) => { if (e.key === "Escape") toggle(false); }}>
           <header>
             <div><b>Scout</b><span className="bot-where">{SECTION_NAMES[section]}</span></div>
@@ -335,7 +337,7 @@ export default function Companion({ go, demo, ...w }: Workflow & TourApp) {
           </div>
         </aside>
       )}
-      <div className={`buddy ${touring ? "touring" : ""} ${open ? "chatting" : ""} ${asleep ? "asleep" : ""} ${hero ? "corner" : ""}`}
+      <div className={`buddy ${touring ? "touring" : ""} ${open ? "chatting" : ""} ${asleep ? "asleep" : ""} ${hero ? "corner" : ""} ${docked ? "docked" : ""}`}
         style={{ width: place.w, height: place.h, transform: `translate3d(${place.x}px,${place.y}px,0)`, "--cx": `${place.cx}px`, "--cy": `${place.cy}px` } as React.CSSProperties}>
         {card && (
           <div ref={cardBox} className="buddy-card tour-card" role="dialog" aria-label={`Guided tour: ${card.title}`}>
@@ -366,7 +368,7 @@ export default function Companion({ go, demo, ...w }: Workflow & TourApp) {
         )}
         <button ref={orb} className={`orb ${lit ? "lit" : ""}`} onClick={() => (touring ? tour.next() : toggle(!open))}
           aria-label={touring ? "Next tour stop" : open ? "Close Scout" : "Ask Scout"} aria-expanded={open} title={touring ? "Next" : "Ask Scout"}>
-          <Robot state={state} portrait={false} talking={talking && !muted} asleep={asleep} />
+          <Robot state={state} portrait={docked} talking={talking && !muted} asleep={asleep} />
           {asleep && <span className="zzz" aria-hidden="true">z z z</span>}
           {w.points.length > 0 && !touring && !spot && <span className={`orb-score ${w.ready >= 85 ? "safe" : ""}`} aria-label={`${w.ready}% ready`}>{w.ready}%</span>}
         </button>
