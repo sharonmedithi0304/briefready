@@ -49,6 +49,11 @@ export function buildCharacter() {
     mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.16, 32), trim, head, s * 0.93, 0, 0).rotation.z = Math.PI / 2;
     mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.08, 32), accent, head, s * 1.04, 0, 0).rotation.z = Math.PI / 2;
   }
+  // A small smile below the eyes. It flips into a frown when the robot is puzzled, and opens while it talks.
+  const smile = mesh(new THREE.TorusGeometry(0.13, 0.034, 10, 28, Math.PI * 0.8), accent, head, 0, -0.25, 0.72);
+  smile.rotation.z = Math.PI * 1.1;
+  const talk = mesh(new THREE.CircleGeometry(0.09, 24), accent, head, 0, -0.32, 0.72);
+  talk.visible = false;
   mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.22, 12), pearl, head, 0, 0.74, 0);
   const tip = mesh(new THREE.SphereGeometry(0.13, 24, 16), accent, head, 0, 0.93, 0);
 
@@ -78,5 +83,5 @@ export function buildCharacter() {
   const hover = mesh(new THREE.TorusGeometry(0.4, 0.05, 12, 48), accent, robot, 0, -1.34, 0);
   hover.rotation.x = Math.PI / 2;
 
-  return { robot, head, eyes, faces, arms, thumbs, finger, tip, hover };
+  return { robot, head, eyes, faces, arms, thumbs, finger, tip, hover, smile, talk };
 }

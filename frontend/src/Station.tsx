@@ -16,6 +16,7 @@ function RailBot() {
         <rect x="33" y="11" width="44" height="34" rx="16" fill="#eceef5" />
         <rect x="37" y="16" width="36" height="24" rx="10" fill="#050507" />
         <rect className="rb-eye" x="43" y="22" width="8" height="11" rx="4" fill="#8f9ae3" /><rect className="rb-eye" x="59" y="22" width="8" height="11" rx="4" fill="#8f9ae3" />
+        <path d="M51 35.5q4 3.2 8 0" stroke="#8f9ae3" strokeWidth="1.8" fill="none" strokeLinecap="round" />
         <ellipse cx="55" cy="58" rx="17" ry="14" fill="#eceef5" />
         <rect x="43" y="43" width="24" height="5" rx="2.5" fill="#6e78cc" />
         <circle cx="55" cy="58" r="5.5" fill="#fff" stroke="#6e78cc" strokeWidth="2.5" /><circle cx="55" cy="58" r="2.2" fill="#8f9ae3" />

@@ -19,6 +19,7 @@ function Bot({ scanning }: { scanning: boolean }) {
       <rect x="21" y="19" width="78" height="62" rx="28" fill="#eceef5" />
       <rect x="29" y="28" width="62" height="43" rx="18" fill="#050507" />
       <rect x="39" y="39" width="15" height="21" rx="7" fill="#8f9ae3" className="bot-eye" /><rect x="66" y="39" width="15" height="21" rx="7" fill="#8f9ae3" className="bot-eye" />
+      <path d="M53 63q7 5.5 14 0" stroke="#8f9ae3" strokeWidth="3" fill="none" strokeLinecap="round" />
       <ellipse cx="60" cy="101" rx="25" ry="21" fill="#eceef5" />
       <rect x="41" y="79" width="38" height="8" rx="4" fill="#6e78cc" />
       <circle cx="60" cy="101" r="8" fill="#fff" stroke="#6e78cc" strokeWidth="3" /><circle cx="60" cy="101" r="3.5" fill="#8f9ae3" />

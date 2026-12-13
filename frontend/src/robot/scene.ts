@@ -6,10 +6,16 @@ import { mixPoses, STATES, type Pose, type RobotState } from "./states";
 
 /** Returns the companion and the function that applies a pose to it. */
 function buildRobot() {
-  const { robot, head, eyes, faces, arms, finger, tip, hover } = buildCharacter();
+  const { robot, head, eyes, faces, arms, finger, tip, hover, smile, talk } = buildCharacter();
   const props = buildProps(robot, ACCENT, TRIM);
 
-  const apply = (p: Pose, t: number, blink: number) => {
+  const apply = (p: Pose, t: number, blink: number, talking: boolean, doze: number) => {
+    const frown = p.brows > 0.5;
+    talk.visible = talking;
+    talk.scale.set(1, 0.45 + 0.55 * Math.abs(Math.sin(t * 9) * Math.sin(t * 5.3)), 1);
+    smile.visible = !talking;
+    smile.rotation.z = frown ? Math.PI * 0.1 : Math.PI * 1.1;
+    smile.position.y = frown ? -0.37 : -0.25;
     robot.position.set(p.sway, p.lift, 0);
     robot.rotation.y = -0.22 + p.turn;
     head.rotation.set(p.pitch, p.yaw, p.roll);
@@ -22,7 +28,7 @@ function buildRobot() {
     eyes.position.set(p.gazeX, p.gazeY, 0.72);
     faces.forEach(({ open, arc, brow }, i) => {
       const height = i === 0 ? p.openL : p.openR;
-      open.scale.set(1 - p.smile, Math.max(0.06, height * (1 - blink)) * (1 - p.smile), 1);
+      open.scale.set(1 - p.smile, Math.max(0.06, height * (1 - blink) * (1 - doze * 0.92)) * (1 - p.smile), 1);
       open.visible = p.smile < 0.98;
       arc.scale.setScalar(Math.max(0.001, p.smile));
       arc.visible = p.smile > 0.02;
@@ -38,7 +44,8 @@ function buildRobot() {
 }
 
 /**
- * Animates the robot in the canvas. The loop pauses in hidden tabs and while the robot is not displayed.
+ * Animates the robot in the canvas. It draws at 30 frames a second when parked, 60 on tour and 12 while
+ * napping, and only one WebGL context is ever created for it. The loop pauses in hidden tabs and while the robot is not displayed.
  * With reduced motion it holds a still pose for each state instead.
  */
 export function mountRobot(canvas: HTMLCanvasElement) {
@@ -62,6 +69,14 @@ export function mountRobot(canvas: HTMLCanvasElement) {
   const weights = Object.fromEntries(STATES.map((s) => [s, s === "idle" ? 1 : 0])) as Record<RobotState, number>;
   let target: RobotState = "idle";
   let raf = 0, last = 0, t = 0, nextBlink = 2.5;
+  // How the companion is being shown: head-and-shoulders when parked, whole robot on tour.
+  const view = { portrait: true, talking: false, asleep: false };
+  let zoom = 1, doze = 0;                 // eased 0..1 versions of portrait and asleep
+  const eye = { x: 0, y: 0, tx: 0, ty: 0 }; // where the pointer is, and where the eyes are now
+  const frameCamera = () => {
+    camera.position.set(0, 0.45 + 0.17 * zoom, 6.5 - 1.75 * zoom);
+    camera.lookAt(0, 0.08 + 0.48 * zoom, 0);
+  };
 
   const draw = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -69,15 +84,24 @@ export function mountRobot(canvas: HTMLCanvasElement) {
     const sinceBlink = t - nextBlink;
     const blink = !still && sinceBlink > 0 ? Math.sin(Math.min(1, sinceBlink / 0.16) * Math.PI) : 0;
     if (sinceBlink > 0.16) nextBlink = t + 2 + Math.random() * 3;
-    apply(mixPoses(weights, still ? 0.6 : t), still ? 0.6 : t, blink);
+    const time = still ? 0.6 : t;
+    const pose = mixPoses(weights, time);
+    pose.gazeX += eye.x * 0.09; pose.gazeY += eye.y * 0.05; pose.yaw += eye.x * 0.3; pose.pitch -= eye.y * 0.16 - doze * 0.22;
+    frameCamera();
+    apply(pose, time, blink, view.talking && !still, doze);
     renderer.render(scene, camera);
   };
   const frame = (now: number) => {
     raf = requestAnimationFrame(frame);
-    const dt = last ? Math.min(0.05, (now - last) / 1000) : 0; // a long pause must not cause a jump
+    const fps = doze > 0.9 ? 12 : view.portrait ? 30 : 60;
+    if (last && now - last < 1000 / fps - 4) return;
+    const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; // a long pause must not cause a jump
     last = now;
     t += dt;
     const step = 1 - Math.exp(-dt * 7);
+    zoom += ((view.portrait ? 1 : 0) - zoom) * step;
+    doze += ((view.asleep ? 1 : 0) - doze) * step;
+    eye.x += (eye.tx - eye.x) * step; eye.y += (eye.ty - eye.y) * step;
     for (const s of STATES) weights[s] += ((s === target ? 1 : 0) - weights[s]) * step;
     draw();
   };
@@ -107,6 +131,13 @@ export function mountRobot(canvas: HTMLCanvasElement) {
     if (still) { for (const s of STATES) weights[s] = s === next ? 1 : 0; draw(); }
   };
 
+  const setView = (next: Partial<typeof view>) => {
+    Object.assign(view, next);
+    if (still) { zoom = view.portrait ? 1 : 0; draw(); }
+  };
+  /** Pointer direction from the robot, each axis in -1..1. */
+  const look = (x: number, y: number) => { if (!still) { eye.tx = x; eye.ty = y; } };
+
   const dispose = () => {
     cancelAnimationFrame(raf);
     resize.disconnect();
@@ -120,5 +151,5 @@ export function mountRobot(canvas: HTMLCanvasElement) {
     env.dispose(); pmrem.dispose(); renderer.dispose();
   };
 
-  return { setState, dispose };
+  return { setState, setView, look, dispose };
 }

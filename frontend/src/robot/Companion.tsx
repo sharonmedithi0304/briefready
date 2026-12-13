@@ -1,25 +1,47 @@
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import Robot from "./Robot";
 import { answer, CHIPS, explainTarget, type Reply } from "./ask";
 import { explain, INTROS, SECTION_NAMES, sectionOf, type Section, type Workflow } from "./context";
 import { useNarrator } from "./narrator";
 import { adopted, analysed, SCRIPT } from "./script";
 import { STATES, type RobotState } from "./states";
+import { useTour, type Box, type TourApp } from "./useTour";
 
 // Read once at load: the app clears the query string when the screen changes.
 const preview = new URLSearchParams(location.search).has("robot");
 const wide = matchMedia("(min-width:1280px)");
-type Mode = "docked" | "floating";
 const ANALYSIS_SCREENS = ["worlds", "board", "radar"];
-// Scout sits open beside the risk cards on these screens. Elsewhere it waits behind the header pill.
-const ANCHORED = ["evidence", "board"];
 const PROMPT_FIELDS = '#request, [aria-label="Quick client request to analyse"]';
 const savedMute = () => { try { return localStorage.getItem("br-voice") === "off"; } catch { return false; } };
 
-const savedChoice = (mode: Mode) => {
-  try { const v = localStorage.getItem(`br-scout-${mode}`); return v === null ? undefined : v === "open"; } catch { return undefined; }
-};
+const seenTour = () => { try { return localStorage.getItem("br-tour-seen") === "1"; } catch { return true; } };
+const rememberTour = () => { try { localStorage.setItem("br-tour-seen", "1"); } catch { /* storage unavailable */ } };
+const NAP_AFTER = 45_000;
+
+/** Where the robot and its speech card sit during the tour: beside the target if there is room, else a corner. */
+function placement(box: Box | null): React.CSSProperties | undefined {
+  if (!box || innerWidth < 760) return undefined; // the stylesheet keeps it along the bottom
+  const width = 300, height = 340, gap = 14;
+  const right = box.x + box.w + gap, left = box.x - width - gap;
+  const x = right + width <= innerWidth - 8 ? right : left >= 8 ? left
+    : box.x + box.w / 2 > innerWidth / 2 ? 16 : innerWidth - width - 16;
+  const y = Math.max(68, Math.min(innerHeight - height - 10, box.y + box.h / 2 - height / 2));
+  return { left: x, top: y, right: "auto", bottom: "auto" };
+}
+
+/** True after a while with no pointer, key or scroll activity. */
+function useIdle(ms: number) {
+  const [idle, setIdle] = useState(false);
+  useEffect(() => {
+    let timer = 0;
+    const wake = () => { setIdle(false); clearTimeout(timer); timer = window.setTimeout(() => setIdle(true), ms); };
+    const events = ["pointermove", "pointerdown", "keydown", "scroll"];
+    events.forEach((e) => addEventListener(e, wake, { passive: true }));
+    wake();
+    return () => { clearTimeout(timer); events.forEach((e) => removeEventListener(e, wake)); };
+  }, [ms]);
+  return idle;
+}
 
 /** Keeps a short-lived reaction until it expires. */
 function useReaction() {
@@ -33,39 +55,17 @@ function useReaction() {
 }
 
 /**
- * The application-level companion. It is rendered once, outside the screen switch, and only CSS classes
- * change between docked, drawer and closed, so the robot is never remounted.
+ * The application-level companion: a robot floating in the bottom-right corner. It is rendered once, outside
+ * the screen switch, so the same canvas stays mounted while it parks, chats and flies around on the tour.
  */
-export default function Companion(w: Workflow) {
-  const [isWide, setWide] = useState(wide.matches);
-  useEffect(() => {
-    const on = () => setWide(wide.matches);
-    wide.addEventListener("change", on);
-    return () => wide.removeEventListener("change", on);
-  }, []);
-  // Docked beside the app screens. The landing page is full width, so there it stays out of the way.
-  const mode: Mode = isWide && w.screen !== "landing" ? "docked" : "floating";
-  const [choice, setChoice] = useState<Partial<Record<Mode, boolean>>>(() => ({ docked: savedChoice("docked") }));
-  const open = choice[mode] ?? (mode === "docked" && ANCHORED.includes(w.screen));
-  const openButton = useRef<HTMLButtonElement>(null), minButton = useRef<HTMLButtonElement>(null);
+export default function Companion({ go, demo, hasWorlds, ...w }: Workflow & TourApp) {
+  const [open, setOpen] = useState(false);
+  const orb = useRef<HTMLButtonElement>(null), closeButton = useRef<HTMLButtonElement>(null);
   function toggle(next: boolean) {
-    setChoice((c) => ({ ...c, [mode]: next }));
-    try { localStorage.setItem(`br-scout-${mode}`, next ? "open" : "min"); } catch { /* storage unavailable */ }
-    requestAnimationFrame(() => (next ? minButton : openButton).current?.focus({ preventScroll: true }));
+    setOpen(next);
+    requestAnimationFrame(() => (next ? closeButton : orb).current?.focus({ preventScroll: true }));
   }
-
-  const [slot, setSlot] = useState<HTMLElement | null>(null);
-  useEffect(() => setSlot(document.getElementById("scout-slot")), []);
-  const [atForm, setAtForm] = useState(false);
-  useEffect(() => {
-    if (w.screen !== "landing") return;
-    const on = () => { const form = document.getElementById("try"); setAtForm(!!form && form.getBoundingClientRect().top < innerHeight * 0.6); };
-    on();
-    addEventListener("scroll", on, { passive: true });
-    addEventListener("resize", on);
-    return () => { removeEventListener("scroll", on); removeEventListener("resize", on); };
-  }, [w.screen]);
-  const showPill = w.screen !== "landing" || atForm || open;
+  const [invite, setInvite] = useState(() => !seenTour());
 
   // Which part of the Evidence screen was last used. Pointing at the companion itself changes nothing.
   const [focus, setFocus] = useState<"classification" | "results">("classification");
@@ -91,6 +91,12 @@ export default function Companion(w: Workflow) {
     try { localStorage.setItem("br-voice", muted ? "on" : "off"); } catch { /* storage unavailable */ }
   }
 
+  const tour = useTour(w, { go, demo, hasWorlds }, narration, say, stop);
+  const touring = !!tour.stopAt;
+  const busyTouring = useRef(touring); // while on tour, nothing else may interrupt
+  busyTouring.current = touring;
+  function startTour() { setOpen(false); setInvite(false); rememberTour(); tour.start(); }
+
   // Each of these is said once per visit or per brief, never on every click.
   const said = useRef({ input: false, analysis: false, results: false });
   const last = useRef(w);
@@ -101,6 +107,7 @@ export default function Companion(w: Workflow) {
     if (moved) said.current.input = false;
     if (w.source !== before.source) said.current = { ...said.current, analysis: false, results: false };
 
+    if (busyTouring.current) return;
     if (w.busy && !before.busy) say(SCRIPT.processing);
     else if (before.busy && !w.busy) {
       if (w.error) say(SCRIPT.error);
@@ -115,10 +122,10 @@ export default function Companion(w: Workflow) {
 
   // Reaching the prompt box, opening the final output, starting the tour and dictating.
   useEffect(() => {
-    const atInput = () => { if (!said.current.input && !last.current.busy) { said.current.input = true; say(SCRIPT.input); } };
+    const atInput = () => { if (!busyTouring.current && !said.current.input && !last.current.busy) { said.current.input = true; say(SCRIPT.input); } };
     const onFocus = (e: Event) => { if ((e.target as Element).matches?.(PROMPT_FIELDS)) atInput(); };
     const onClick = (e: Event) => {
-      if (!said.current.results && (e.target as Element).closest?.('[data-stage="results"]')) { said.current.results = true; say(SCRIPT.results); }
+      if (!busyTouring.current && !said.current.results && (e.target as Element).closest?.('[data-stage="results"]')) { said.current.results = true; say(SCRIPT.results); }
     };
     const onTour = () => say(SCRIPT.tour);
     const onMic = (e: Event) => setListening((e as CustomEvent<boolean>).detail);
@@ -150,7 +157,9 @@ export default function Companion(w: Workflow) {
 
   const [picked, setPicked] = useState<RobotState | null>(null);
   const failed = !!w.error && (w.screen === "landing" || w.screen === "dashboard");
-  const state: RobotState = picked ?? (failed ? "error" : w.busy ? "processing" : reaction ?? (talking ? "explaining" : "idle"));
+  const idle = useIdle(NAP_AFTER);
+  const asleep = idle && !talking && !w.busy && !touring && !open;
+  const state: RobotState = picked ?? (failed ? "error" : w.busy ? "processing" : tour.stopAt ? tour.stopAt.pose : reaction ?? (talking ? "explaining" : "idle"));
 
   const message = narration ? narration.lines : [failed ? w.error : INTROS[section]];
   const current = narration ? Math.min(narration.at, narration.lines.length - 1) : 0;
@@ -158,14 +167,12 @@ export default function Companion(w: Workflow) {
   const blocked = voice.status === "blocked" && !muted && !!narration;
   const confirmedPoint = w.points.find((p) => p.status === "confirmed" && p.quotes[0] && p.spans[0]);
   const proof = confirmedPoint && ["dashboard", "classification", "results"].includes(section) ? { quote: confirmedPoint.quotes[0].slice(0, 40), at: `${confirmedPoint.spans[0][0]}–${confirmedPoint.spans[0][1]}` } : null;
-  const NEXT: Partial<Record<Workflow["screen"], { tab: string; label: string }>> = {
-    dashboard: { tab: "Evidence", label: "check the evidence" }, evidence: { tab: "Risk board", label: "see the risks" },
-    board: { tab: "Client reply", label: "ask the client" }, worlds: { tab: "Evidence", label: "check the evidence" },
-    compare: { tab: "Radar", label: "see what is missing" }, radar: { tab: "Dashboard", label: "back to the dashboard" },
+  const NEXT: Partial<Record<Workflow["screen"], { screen: Workflow["screen"]; label: string }>> = {
+    dashboard: { screen: "evidence", label: "check the evidence" }, evidence: { screen: "board", label: "see the risks" },
+    board: { screen: "compare", label: "ask the client" }, worlds: { screen: "evidence", label: "check the evidence" },
+    compare: { screen: "radar", label: "see what is missing" }, radar: { screen: "dashboard", label: "back to the dashboard" },
   };
   const next = w.points.length ? NEXT[w.screen] : undefined;
-  const goTo = (tab: string) => [...document.querySelectorAll<HTMLButtonElement>("nav button")].find((b) => b.textContent?.trim().startsWith(tab))?.click();
-  const sectionAfter = (tab: string, wf: Workflow): Section => sectionOf({ ...wf, screen: ({ Evidence: "evidence", "Risk board": "board", "Client reply": "compare", Radar: "radar", Dashboard: "dashboard" } as Record<string, Workflow["screen"]>)[tab] ?? wf.screen, busy: false }, "classification");
   const [thread, setThread] = useState<{ q: string; r: Reply }[]>([]);
   const [draft, setDraft] = useState("");
   const threadEnd = useRef<HTMLDivElement>(null);
@@ -212,66 +219,93 @@ export default function Companion(w: Workflow) {
   );
   const playButton = blocked && <button className="primary bot-play" onClick={replay}>▶ Play voice</button>;
 
+  const card = tour.stopAt;
+  const progress = touring ? Math.round(((tour.index + 1) / tour.total) * 100) : 0;
   return (
     <>
-      {slot && showPill && createPortal(
-        <button ref={openButton} className="scout-pill" onClick={() => toggle(!open)} aria-expanded={open} aria-controls="scout-panel">
-          <i aria-hidden="true" /><span aria-hidden="true">🤖</span><b>Ask Scout</b><span className="scout-status">• {w.busy ? "Reading" : failed ? "Check message" : "Ready"}</span>
-        </button>, slot)}
-      <aside id="scout-panel" className={`companion ${mode} ${open ? "open" : "closed"} ${lit ? "lit" : ""}`} aria-label="Scout, your companion"
-        onKeyDown={(e) => { if (e.key === "Escape" && open) toggle(false); }}>
-        <header>
-          <div><b>Scout</b><span className="bot-where">{SECTION_NAMES[section]}</span></div>
-          <button ref={minButton} className="bot-icon" onClick={() => toggle(false)} aria-label="Close Scout" title="Close">×</button>
-        </header>
-        <div className="bot-slot">
-          <Robot state={state} />
-        </div>
-        <div className="bot-body">
-          {/* Screen readers stay quiet while the robot itself is speaking. */}
-          <div className="bot-dialogue" hidden={thread.length > 0} role="log" aria-live={muted || voice.status !== "ok" ? "polite" : "off"}>
-            {message.map((line, i) => <p key={i} className={talking && i === current ? "now" : ""}>{line}</p>)}
-          </div>
-          {narration && <div className="bot-caption" aria-label="Subtitles"><small>Subtitles</small><span>{caption}</span></div>}
-          {proof && !thread.length && <div className="bot-proof"><b>✓ Verified in code</b><span>“{proof.quote}” at characters {proof.at}</span></div>}
-          {playButton}
-          {voice.status === "unavailable" && <small>Voice isn't available in this browser. Subtitles still work.</small>}
-          {w.points.length > 0 && (
-            <div className="bot-ask">
-              {thread.length > 0 && (
-                <div className="bot-thread" role="log" aria-live="polite">
-                  {thread.map((t, i) => (
-                    <div key={i} className="bot-qa">
-                      <p className="q">{t.q}</p>
-                      {t.r.lines.map((l, j) => <p key={j} className="a">{l}</p>)}
-                      {t.r.cites.map((ci, j) => <span key={j} className="cite">“{ci.quote}” · {ci.at}</span>)}
-                      {t.r.copy && <button className="ghost bot-copy" onClick={() => navigator.clipboard?.writeText(t.r.copy!)}>Copy draft</button>}
-                    </div>
-                  ))}
-                  <div ref={threadEnd} />
-                </div>
-              )}
-              <div className="bot-chips">{CHIPS.map((c) => { const label = c.replace("{r}", String(w.ready)); return <button key={c} className="chip" onClick={() => ask(label)}>{label}</button>; })}</div>
-              <form className="bot-input" onSubmit={(e) => { e.preventDefault(); ask(draft); }}>
-                <input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={140} placeholder="Ask Scout about budget, timeline, scope, or risks..." aria-label="Ask about this brief" />
-                <button type="submit" className="primary" aria-label="Ask" disabled={!draft.trim()}>↑</button>
-              </form>
+      {touring && tour.box && <div className="tour-light" aria-hidden="true" style={{ left: tour.box.x, top: tour.box.y, width: tour.box.w, height: tour.box.h }} />}
+      {open && !touring && (
+        <aside id="scout-panel" className={`companion ${lit ? "lit" : ""}`} aria-label="Scout, your companion"
+          onKeyDown={(e) => { if (e.key === "Escape") toggle(false); }}>
+          <header>
+            <div><b>Scout</b><span className="bot-where">{SECTION_NAMES[section]}</span></div>
+            <button ref={closeButton} className="bot-icon" onClick={() => toggle(false)} aria-label="Close Scout" title="Close">×</button>
+          </header>
+          <div className="bot-body">
+            {/* Screen readers stay quiet while the robot itself is speaking. */}
+            <div className="bot-dialogue" hidden={thread.length > 0} role="log" aria-live={muted || voice.status !== "ok" ? "polite" : "off"}>
+              {message.map((line, i) => <p key={i} className={talking && i === current ? "now" : ""}>{line}</p>)}
             </div>
-          )}
-          {next && <button className="ghost bot-next" onClick={() => { goTo(next.tab); say(explain(sectionAfter(next.tab, w), w)); }}>Next: {next.label} →</button>}
-          <div className="bot-controls">
-            <button className="primary" onClick={() => say(explain(section, w))}>Explain this</button>
-            <button className="bot-icon" disabled={!narration} onClick={replay} aria-label="Replay narration" title="Replay">↻</button>
-            {muteButton}
+            {narration && <div className="bot-caption" aria-label="Subtitles"><small>Subtitles</small><span>{caption}</span></div>}
+            {proof && !thread.length && <div className="bot-proof"><b>✓ Verified in code</b><span>“{proof.quote}” at characters {proof.at}</span></div>}
+            {playButton}
+            {voice.status === "unavailable" && <small>Voice isn't available in this browser. Subtitles still work.</small>}
+            {w.points.length > 0 && (
+              <div className="bot-ask">
+                {thread.length > 0 && (
+                  <div className="bot-thread" role="log" aria-live="polite">
+                    {thread.map((t, i) => (
+                      <div key={i} className="bot-qa">
+                        <p className="q">{t.q}</p>
+                        {t.r.lines.map((l, j) => <p key={j} className="a">{l}</p>)}
+                        {t.r.cites.map((ci, j) => <span key={j} className="cite">“{ci.quote}” · {ci.at}</span>)}
+                        {t.r.copy && <button className="ghost bot-copy" onClick={() => navigator.clipboard?.writeText(t.r.copy!)}>Copy draft</button>}
+                      </div>
+                    ))}
+                    <div ref={threadEnd} />
+                  </div>
+                )}
+                <div className="bot-chips">{CHIPS.map((c) => { const label = c.replace("{r}", String(w.ready)); return <button key={c} className="chip" onClick={() => ask(label)}>{label}</button>; })}</div>
+                <form className="bot-input" onSubmit={(e) => { e.preventDefault(); ask(draft); }}>
+                  <input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={140} placeholder="Ask Scout about budget, timeline, scope, or risks..." aria-label="Ask about this brief" />
+                  <button type="submit" className="primary" aria-label="Ask" disabled={!draft.trim()}>↑</button>
+                </form>
+              </div>
+            )}
+            <button className="ghost bot-next" onClick={startTour}>🧭 Take the guided tour</button>
+            {next && <button className="ghost bot-next" onClick={() => { go(next.screen); say(explain(sectionOf({ ...w, screen: next.screen, busy: false }, "classification"), w)); }}>Next: {next.label} →</button>}
+            <div className="bot-controls">
+              <button className="primary" onClick={() => say(explain(section, w))}>Explain this</button>
+              <button className="bot-icon" disabled={!narration} onClick={replay} aria-label="Replay narration" title="Replay">↻</button>
+              {muteButton}
+            </div>
           </div>
-        </div>
-      </aside>
-      {!open && narration && (talking || blocked) && (
-        <div className="bot-bubble" role="status" aria-label="Subtitles">
-          <p>{caption}</p>
-          <div className="bot-controls">{playButton}{muteButton}<button className="bot-icon" onClick={stop} aria-label="Dismiss" title="Dismiss">×</button></div>
-        </div>
+        </aside>
       )}
+      <div className={`buddy ${touring ? "touring" : ""} ${open ? "chatting" : ""} ${asleep ? "asleep" : ""}`} style={touring ? placement(tour.box) : undefined}>
+        {card && (
+          <div className="buddy-card tour-card" role="dialog" aria-label={`Guided tour: ${card.title}`}>
+            <div className="tour-head"><b>{card.title}</b><small>{tour.index + 1} of {tour.total}</small></div>
+            <div className="tour-bar"><i style={{ width: `${progress}%` }} /></div>
+            <p aria-live={muted || voice.status !== "ok" ? "polite" : "off"}>{tour.waiting ? "Reading the sample…" : narration ? caption : card.lines(w).join(" ")}</p>
+            <div className="bot-controls">
+              <button className="bot-icon" onClick={tour.back} disabled={tour.index === 0} aria-label="Previous stop" title="Back (←)">←</button>
+              <button className="primary" onClick={tour.next} disabled={tour.waiting}>{tour.index + 1 === tour.total ? "Finish" : "Next →"}</button>
+              <button className="bot-icon" onClick={() => tour.setAuto(!tour.auto)} aria-pressed={tour.auto} aria-label="Autoplay" title={tour.auto ? "Pause autoplay" : "Autoplay"}>{tour.auto ? "⏸" : "⏵"}</button>
+              <button className="bot-icon" onClick={tour.replay} aria-label="Replay this stop" title="Replay">↻</button>
+              {muteButton}
+              <button className="bot-icon" onClick={() => tour.end()} aria-label="Exit tour" title="Exit (Esc)">×</button>
+            </div>
+            {playButton}
+          </div>
+        )}
+        {!touring && !open && ((narration && (talking || blocked)) || invite) && (
+          <div className="buddy-card" role="status" aria-label="Subtitles">
+            <p>{narration && (talking || blocked) ? caption : "Want a one-minute tour?"}</p>
+            <div className="bot-controls">
+              {invite && <button className="primary" onClick={startTour}>Take the tour</button>}
+              {playButton}{muteButton}
+              <button className="bot-icon" onClick={() => { stop(); setInvite(false); rememberTour(); }} aria-label="Dismiss" title="Dismiss">×</button>
+            </div>
+          </div>
+        )}
+        <button ref={orb} className={`orb ${lit ? "lit" : ""}`} onClick={() => (touring ? tour.next() : toggle(!open))}
+          aria-label={touring ? "Next tour stop" : open ? "Close Scout" : "Ask Scout"} aria-expanded={open} title={touring ? "Next" : "Ask Scout"}>
+          <Robot state={state} portrait={!touring} talking={talking && !muted} asleep={asleep} />
+          {asleep && <span className="zzz" aria-hidden="true">z z z</span>}
+          {w.points.length > 0 && !touring && <span className={`orb-score ${w.ready >= 85 ? "safe" : ""}`} aria-label={`${w.ready}% ready`}>{w.ready}%</span>}
+        </button>
+      </div>
       {preview && (
         <div className="robot-preview" role="group" aria-label="Robot animation preview">
           {STATES.map((s) => <button key={s} className={s === picked ? "primary" : "ghost"} aria-pressed={s === picked} onClick={() => setPicked(s === picked ? null : s)}>{s}</button>)}
