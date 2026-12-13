@@ -9,6 +9,8 @@ export default function Mic({ value, onChange, max = 5000 }: { value: string; on
   const rec = useRef<Rec | null>(null), base = useRef(""), latest = useRef(value);
   latest.current = value;
   useEffect(() => () => { try { rec.current?.stop(); } catch { /* already stopped */ } }, []);
+  // Lets the robot stay silent, so its voice is not typed into the request.
+  useEffect(() => { dispatchEvent(new CustomEvent("br-mic", { detail: on })); }, [on]);
   if (!Ctor) return null;
 
   const toggle = () => {

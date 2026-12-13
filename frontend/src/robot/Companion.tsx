@@ -1,12 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import Robot from "./Robot";
 import { explain, INTROS, SECTION_NAMES, sectionOf, type Workflow } from "./context";
+import { useNarrator } from "./narrator";
+import { adopted, analysed, SCRIPT } from "./script";
 import { STATES, type RobotState } from "./states";
 
 // Read once at load: the app clears the query string when the screen changes.
 const preview = new URLSearchParams(location.search).has("robot");
 const wide = matchMedia("(min-width:1280px)");
 type Mode = "docked" | "floating";
+const ANALYSIS_SCREENS = ["worlds", "board", "radar"];
+const PROMPT_FIELDS = '#request, [aria-label="Quick client request to analyse"]';
+const savedMute = () => { try { return localStorage.getItem("br-voice") === "off"; } catch { return false; } };
 
 const savedChoice = (mode: Mode) => {
   try { const v = localStorage.getItem(`br-robot-${mode}`); return v === null ? undefined : v === "open"; } catch { return undefined; }
@@ -59,14 +64,62 @@ export default function Companion(w: Workflow) {
   useEffect(() => setFocus("classification"), [w.screen]);
 
   const section = sectionOf(w, focus);
-  const [speech, setSpeech] = useState<{ lines: string[]; at: number } | null>(null);
-  useEffect(() => setSpeech(null), [section, w.screen, w.source]);
-  const talking = !!speech && speech.at < speech.lines.length;
+  const [muted, setMuted] = useState(savedMute);
+  const [listening, setListening] = useState(false); // the request box is taking dictation
+  const voice = useNarrator(SCRIPT.welcome, muted || listening);
+  const { narration, talking, say, add, stop } = voice;
+
+  function toggleMute() {
+    setMuted(!muted);
+    try { localStorage.setItem("br-voice", muted ? "on" : "off"); } catch { /* storage unavailable */ }
+  }
+
+  // Each of these is said once per visit or per brief, never on every click.
+  const said = useRef({ input: false, analysis: false, results: false });
+  const last = useRef(w);
   useEffect(() => {
-    if (!speech || !talking) return;
-    const timer = setTimeout(() => setSpeech({ ...speech, at: speech.at + 1 }), Math.max(2200, speech.lines[speech.at].length * 55));
-    return () => clearTimeout(timer);
-  }, [speech, talking]);
+    const before = last.current;
+    last.current = w;
+    const moved = w.screen !== before.screen;
+    if (moved) said.current.input = false;
+    if (w.source !== before.source) said.current = { ...said.current, analysis: false, results: false };
+
+    if (w.busy && !before.busy) say(SCRIPT.processing);
+    else if (before.busy && !w.busy) {
+      if (w.error) say(SCRIPT.error);
+      else if (w.source) (narration?.lines === SCRIPT.processing ? add : say)(analysed(w)); // a saved sample returns at once
+    } else if (w.source !== before.source && before.screen === "compare" && w.screen === "evidence") say(adopted(w));
+    else if (moved) {
+      if (ANALYSIS_SCREENS.includes(w.screen) && !said.current.analysis) { said.current.analysis = true; say(SCRIPT.analysis); }
+      else if (w.screen === "compare" && !said.current.results) { said.current.results = true; say(SCRIPT.results); }
+      else stop();
+    } else if (w.source && w.source === before.source && w.ready >= 85 && before.ready < 85) say(SCRIPT.safe);
+  }, [w.screen, w.busy, w.source, w.ready]);
+
+  // Reaching the prompt box, opening the final output, starting the tour and dictating.
+  useEffect(() => {
+    const atInput = () => { if (!said.current.input && !last.current.busy) { said.current.input = true; say(SCRIPT.input); } };
+    const onFocus = (e: Event) => { if ((e.target as Element).matches?.(PROMPT_FIELDS)) atInput(); };
+    const onClick = (e: Event) => {
+      if (!said.current.results && (e.target as Element).closest?.('[data-stage="results"]')) { said.current.results = true; say(SCRIPT.results); }
+    };
+    const onTour = () => say(SCRIPT.tour);
+    const onMic = (e: Event) => setListening((e as CustomEvent<boolean>).detail);
+    document.addEventListener("focusin", onFocus);
+    document.addEventListener("click", onClick);
+    addEventListener("br-tour", onTour);
+    addEventListener("br-mic", onMic);
+    const form = w.screen === "landing" ? document.getElementById("try") : null;
+    const seenForm = form ? new IntersectionObserver(([e]) => { if (e.isIntersecting) atInput(); }, { threshold: 0.4 }) : null;
+    if (form) seenForm!.observe(form);
+    return () => {
+      seenForm?.disconnect();
+      document.removeEventListener("focusin", onFocus);
+      document.removeEventListener("click", onClick);
+      removeEventListener("br-tour", onTour);
+      removeEventListener("br-mic", onMic);
+    };
+  }, [w.screen, say]);
 
   const [reaction, react] = useReaction();
   const seen = useRef({ text: w.text, source: w.source, ready: w.ready });
@@ -80,11 +133,17 @@ export default function Companion(w: Workflow) {
 
   const [picked, setPicked] = useState<RobotState | null>(null);
   const failed = !!w.error && (w.screen === "landing" || w.screen === "dashboard");
-  const state: RobotState = picked ?? (failed ? "error" : w.busy ? "processing" : talking ? "explaining" : reaction ?? "idle");
+  const state: RobotState = picked ?? (failed ? "error" : w.busy ? "processing" : reaction ?? (talking ? "explaining" : "idle"));
 
-  const message = speech ? speech.lines : [failed ? w.error : w.busy ? "Checking your request now…" : INTROS[section]];
-  const caption = talking ? speech!.lines[speech!.at] : speech ? "End of explanation." : "Captions will appear here.";
-  const start = (lines: string[]) => setSpeech({ lines, at: 0 });
+  const message = narration ? narration.lines : [failed ? w.error : INTROS[section]];
+  const current = narration ? Math.min(narration.at, narration.lines.length - 1) : 0;
+  const caption = narration ? narration.lines[current] : "Subtitles appear here.";
+  const blocked = voice.status === "blocked" && !muted && !!narration;
+  const replay = () => narration && say([...narration.lines]);
+  const muteButton = (
+    <button className="bot-icon" onClick={toggleMute} aria-pressed={muted} aria-label={muted ? "Unmute voice" : "Mute voice"} title={muted ? "Unmute voice" : "Mute voice"}>{muted ? "🔇" : "🔊"}</button>
+  );
+  const playButton = blocked && <button className="primary bot-play" onClick={replay}>▶ Play voice</button>;
 
   return (
     <>
@@ -99,17 +158,26 @@ export default function Companion(w: Workflow) {
           <button ref={openButton} className="bot-open" onClick={() => toggle(true)} aria-label="Expand companion" title="Expand companion" />
         </div>
         <div className="bot-body">
-          <div className="bot-dialogue" role="log" aria-live="polite">
-            {message.map((line, i) => <p key={line} className={talking && i === speech!.at ? "now" : ""}>{line}</p>)}
+          {/* Screen readers stay quiet while the robot itself is speaking. */}
+          <div className="bot-dialogue" role="log" aria-live={muted || voice.status !== "ok" ? "polite" : "off"}>
+            {message.map((line, i) => <p key={i} className={talking && i === current ? "now" : ""}>{line}</p>)}
           </div>
           <div className="bot-caption" aria-label="Subtitles"><small>Subtitles</small><span>{caption}</span></div>
+          {playButton}
+          {voice.status === "unavailable" && <small>Voice isn't available in this browser. Subtitles still work.</small>}
           <div className="bot-controls">
-            <button className="primary" onClick={() => start(explain(section, w))}>Explain this</button>
-            <button className="bot-icon" disabled={!speech} onClick={() => speech && start(speech.lines)} aria-label="Replay explanation" title="Replay (text only for now)">↻</button>
-            <button className="bot-icon" disabled aria-label="Mute voice (voice not available yet)" title="Voice is not available yet">🔇</button>
+            <button className="primary" onClick={() => say(explain(section, w))}>Explain this</button>
+            <button className="bot-icon" disabled={!narration} onClick={replay} aria-label="Replay narration" title="Replay">↻</button>
+            {muteButton}
           </div>
         </div>
       </aside>
+      {!open && narration && (talking || blocked) && (
+        <div className="bot-bubble" role="status" aria-label="Subtitles">
+          <p>{caption}</p>
+          <div className="bot-controls">{playButton}{muteButton}<button className="bot-icon" onClick={stop} aria-label="Dismiss" title="Dismiss">×</button></div>
+        </div>
+      )}
       {preview && (
         <div className="robot-preview" role="group" aria-label="Robot animation preview">
           {STATES.map((s) => <button key={s} className={s === picked ? "primary" : "ghost"} aria-pressed={s === picked} onClick={() => setPicked(s === picked ? null : s)}>{s}</button>)}

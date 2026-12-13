@@ -7,6 +7,7 @@ export function cancelTour() { cancelAnimationFrame(raf); document.documentEleme
 
 export function runTour(crew: HTMLElement | null, opts: { crewMs?: number; stationMs?: number } = {}) {
   cancelTour();
+  dispatchEvent(new Event("br-tour"));
   const y = (el: Element | null) => (el ? el.getBoundingClientRect().top + scrollY : 0);
   const crewTop = y(crew), crewSpan = (crew?.offsetHeight ?? 0) - innerHeight;
   const station = document.querySelector<HTMLElement>(".station");
