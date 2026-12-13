@@ -34,22 +34,29 @@ def _pattern_for(quote: str) -> str | None:
     return pattern
 
 
+_UNIT_GAP = re.compile(r"(\d)\s+(thousands?|hundreds?|lakhs?|crores?|millions?|pages?|screens?|k|m)\b", re.I)
+_UNIT_MERGED = re.compile(r"(\d)(thousands?|hundreds?|lakhs?|crores?|millions?|pages?|screens?|k|m)\b", re.I)
+
+
 def find_all_spans(source: str, quote: str) -> list[tuple[int, int]]:
     """Locate every occurrence of quote in source on word boundaries."""
     pattern = _pattern_for(quote)
     if pattern is None:
         return []
     norm, index = normalize(source)
-    return [(index[m.start()], index[m.end() - 1] + 1) for m in re.finditer(pattern, norm)]
+    hits = [(index[m.start()], index[m.end() - 1] + 1) for m in re.finditer(pattern, norm)]
+    if not hits:
+        for alt_quote in (_UNIT_GAP.sub(r"\1\2", quote), _UNIT_MERGED.sub(r"\1 \2", quote)):
+            if alt_quote != quote:
+                alt = _pattern_for(alt_quote)
+                if alt:
+                    hits = [(index[m.start()], index[m.end() - 1] + 1) for m in re.finditer(alt, norm)]
+                    if hits:
+                        break
+    return hits
 
 
 def find_span(source: str, quote: str) -> tuple[int, int] | None:
     """Locate first occurrence of quote in source on word boundaries. Returns original (start, end) or None."""
-    pattern = _pattern_for(quote)
-    if pattern is None:
-        return None
-    norm, index = normalize(source)
-    match = re.search(pattern, norm)
-    if not match:
-        return None
-    return index[match.start()], index[match.end() - 1] + 1
+    hits = find_all_spans(source, quote)
+    return hits[0] if hits else None
