@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import Robot from "./Robot";
-import { explain, INTROS, SECTION_NAMES, sectionOf, type Workflow } from "./context";
+import { explain, INTROS, SECTION_NAMES, sectionOf, type Section, type Workflow } from "./context";
 import { useNarrator } from "./narrator";
 import { adopted, analysed, SCRIPT } from "./script";
 import { STATES, type RobotState } from "./states";
@@ -139,6 +139,16 @@ export default function Companion(w: Workflow) {
   const current = narration ? Math.min(narration.at, narration.lines.length - 1) : 0;
   const caption = narration ? narration.lines[current] : "Subtitles appear here.";
   const blocked = voice.status === "blocked" && !muted && !!narration;
+  const confirmedPoint = w.points.find((p) => p.status === "confirmed" && p.quotes[0] && p.spans[0]);
+  const proof = confirmedPoint && ["dashboard", "classification", "results"].includes(section) ? { quote: confirmedPoint.quotes[0].slice(0, 40), at: `${confirmedPoint.spans[0][0]}–${confirmedPoint.spans[0][1]}` } : null;
+  const NEXT: Partial<Record<Workflow["screen"], { tab: string; label: string }>> = {
+    dashboard: { tab: "Evidence", label: "check the evidence" }, evidence: { tab: "Risk board", label: "see the risks" },
+    board: { tab: "Client reply", label: "ask the client" }, worlds: { tab: "Evidence", label: "check the evidence" },
+    compare: { tab: "Radar", label: "see what is missing" }, radar: { tab: "Dashboard", label: "back to the dashboard" },
+  };
+  const next = w.points.length ? NEXT[w.screen] : undefined;
+  const goTo = (tab: string) => [...document.querySelectorAll<HTMLButtonElement>("nav button")].find((b) => b.textContent?.trim().startsWith(tab))?.click();
+  const sectionAfter = (tab: string, wf: Workflow): Section => sectionOf({ ...wf, screen: ({ Evidence: "evidence", "Risk board": "board", "Client reply": "compare", Radar: "radar", Dashboard: "dashboard" } as Record<string, Workflow["screen"]>)[tab] ?? wf.screen, busy: false }, "classification");
   const replay = () => narration && say([...narration.lines]);
   const muteButton = (
     <button className="bot-icon" onClick={toggleMute} aria-pressed={muted} aria-label={muted ? "Unmute voice" : "Mute voice"} title={muted ? "Unmute voice" : "Mute voice"}>{muted ? "🔇" : "🔊"}</button>
@@ -147,10 +157,10 @@ export default function Companion(w: Workflow) {
 
   return (
     <>
-      <aside className={`companion ${mode} ${open ? "open" : "min"}`} aria-label="Robot companion"
+      <aside className={`companion ${mode} ${open ? "open" : "min"}`} aria-label="Scout, your companion"
         onKeyDown={(e) => { if (e.key === "Escape" && open) toggle(false); }}>
         <header>
-          <div><b>Your companion</b><span className="bot-where">{SECTION_NAMES[section]}</span></div>
+          <div><b>Scout</b><span className="bot-where">{SECTION_NAMES[section]}</span></div>
           <button ref={minButton} className="bot-icon" onClick={() => toggle(false)} aria-label="Minimise companion" title="Minimise">–</button>
         </header>
         <div className="bot-slot">
@@ -163,8 +173,10 @@ export default function Companion(w: Workflow) {
             {message.map((line, i) => <p key={i} className={talking && i === current ? "now" : ""}>{line}</p>)}
           </div>
           <div className="bot-caption" aria-label="Subtitles"><small>Subtitles</small><span>{caption}</span></div>
+          {proof && <div className="bot-proof"><b>✓ Verified in code</b><span>“{proof.quote}” at characters {proof.at}</span></div>}
           {playButton}
           {voice.status === "unavailable" && <small>Voice isn't available in this browser. Subtitles still work.</small>}
+          {next && <button className="ghost bot-next" onClick={() => { goTo(next.tab); say(explain(sectionAfter(next.tab, w), w)); }}>Next: {next.label} →</button>}
           <div className="bot-controls">
             <button className="primary" onClick={() => say(explain(section, w))}>Explain this</button>
             <button className="bot-icon" disabled={!narration} onClick={replay} aria-label="Replay narration" title="Replay">↻</button>

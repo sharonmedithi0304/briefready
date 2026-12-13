@@ -5,18 +5,13 @@ import "./robot.css";
 /** Flat drawing shown while the 3D code loads, and kept if WebGL is unavailable. */
 function FlatRobot() {
   return (
-    <svg viewBox="0 0 100 110" aria-hidden="true">
-      <circle cx="50" cy="7" r="4" fill="#35e6ff" />
-      <path d="M50 10v8" stroke="#dfe2f0" strokeWidth="3" />
-      <rect x="18" y="16" width="64" height="48" rx="22" fill="#f3f4fb" />
-      <rect x="26" y="25" width="48" height="30" rx="13" fill="#050a18" />
-      <rect x="33" y="31" width="11" height="17" rx="5.5" fill="#35e6ff" />
-      <rect x="56" y="31" width="11" height="17" rx="5.5" fill="#35e6ff" />
-      <ellipse cx="50" cy="80" rx="23" ry="21" fill="#f3f4fb" />
-      <circle cx="50" cy="77" r="6" fill="#35e6ff" stroke="#2f6bff" strokeWidth="3" />
-      <circle cx="21" cy="84" r="7" fill="#f3f4fb" />
-      <circle cx="79" cy="84" r="7" fill="#f3f4fb" />
-      <ellipse cx="50" cy="106" rx="16" ry="3" fill="none" stroke="#35e6ff" strokeWidth="2.5" />
+    <svg viewBox="0 0 110 100" aria-hidden="true">
+      <line x1="55" y1="6" x2="55" y2="17" stroke="#9aa4b8" strokeWidth="2.2" /><circle cx="55" cy="5" r="3.2" fill="#43e6a0" />
+      <rect x="30" y="16" width="50" height="26" rx="10" fill="#23455a" stroke="#4d7f9c" strokeWidth="1.5" />
+      <circle cx="44" cy="29" r="8" fill="#04060a" /><circle cx="66" cy="29" r="8" fill="#04060a" /><circle cx="44" cy="29" r="5.4" fill="#43e6a0" /><circle cx="66" cy="29" r="5.4" fill="#43e6a0" />
+      <rect x="26" y="44" width="58" height="28" rx="10" fill="#2c5570" stroke="#4d7f9c" strokeWidth="1.5" />
+      <rect x="40" y="52" width="30" height="11" rx="3" fill="#06090f" /><rect x="46" y="55" width="18" height="5" fill="#43e6a0" />
+      <rect x="16" y="74" width="78" height="18" rx="9" fill="#10131b" stroke="#2f3646" strokeWidth="1.5" />
     </svg>
   );
 }
