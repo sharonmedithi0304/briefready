@@ -1,11 +1,11 @@
-import { resolved, type CompoundRisk, type Point } from "../model";
+import { resolved, type CompoundRisk, type Point, type Radar } from "../model";
 
 export type Screen = "landing" | "dashboard" | "worlds" | "evidence" | "board" | "compare" | "radar";
 export type Section = "dashboard" | "input" | "classification" | "analysis" | "results";
 
 export interface Workflow {
   screen: Screen; busy: boolean; error: string; warning: string;
-  text: string; source: string; points: Point[]; ready: number; alerts: CompoundRisk[];
+  text: string; source: string; points: Point[]; ready: number; alerts: CompoundRisk[]; radar?: Radar;
 }
 
 export const SECTION_NAMES: Record<Section, string> = {
@@ -53,9 +53,14 @@ export function explain(section: Section, w: Workflow): string[] {
     open,
   ];
   if (section === "results") return w.screen === "compare"
-    ? ["Send the client your questions, or paste their reply here.", "Comparing shows what the reply settles and what it newly raises."]
+    ? ["Paste the client's reply to see what it settles, or send them a private question link.", "Version history below flags changes to budget, deadline, size and features."]
     : ["Brief, Checklist and Questions are three views of the same points.", "Copy the text, or use Export PDF to save it.", `It is ${w.ready}% ready to quote.`];
   if (w.screen === "worlds") return ["Two worlds shows how the same words can mean different projects.", "Choose an answer for each fork to close the gap."];
-  if (w.screen === "radar") return ["The radar lists what this kind of project usually needs.", "Anything the client never mentioned is worth asking about."];
+  if (w.screen === "radar") {
+    const gaps = w.radar?.items.filter((i) => !i.present) ?? [];
+    return w.radar?.type
+      ? [`This looks like: ${w.radar.label}.`, `${gaps.length} of ${w.radar.items.length} checks were never mentioned.`, "Each gap has a question ready to ask."]
+      : ["The radar lists what this kind of project usually needs.", "Anything the client never mentioned is worth asking about."];
+  }
   return ["The risk board places open points by scope and pricing impact.", open];
 }

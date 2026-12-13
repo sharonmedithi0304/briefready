@@ -255,8 +255,8 @@ export default function App() {
     <>
       <Particles />
       {/* Outside the screen switch, so it stays mounted across every view. */}
-      <Companion screen={screen} busy={busy} error={error} warning={result?.warning ?? ""} text={text} source={result ? source : ""} points={points} ready={ready} alerts={compoundRisks}
-        hasWorlds={!!kind} go={go} demo={() => analyzeInput(SAMPLES[0].text)} />
+      <Companion screen={screen} busy={busy} error={error} warning={result?.warning ?? ""} text={text} source={result ? source : ""} points={points} ready={ready} alerts={compoundRisks} radar={result?.radar}
+        go={go} demo={() => analyzeInput(SAMPLES[0].text)} />
       <nav>
         <b className="brand" onClick={() => { setShowDashboard(false); scrollTo(0, 0); }}>Brief<span>Ready</span></b>
         {result

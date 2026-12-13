@@ -42,6 +42,7 @@
 .tour-light { position:fixed; z-index:7; pointer-events:none; border-radius:16px; border:2px solid #8f9ae3; box-shadow:0 0 0 200vmax #02030a9e,0 0 28px #8f9ae3aa; transition:left .35s,top .35s,width .35s,height .35s; }
 .tour-card .bot-controls { flex-wrap:nowrap !important; gap:4px; } .tour-card .bot-controls .primary { min-width:0; padding:8px 10px; } .buddy .tour-card .bot-icon { width:30px; height:32px; }
 .buddy-card.tour-card { width:min(300px,calc(100vw - 20px)); border-radius:18px; border-color:#8f9ae366; }
+.tour-tag { display:block; margin-bottom:4px; font-size:.66rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:#8f9ae3; }
 .tour-head { display:flex; justify-content:space-between; align-items:baseline; gap:8px; } .tour-head b { font-family:"Space Grotesk",system-ui,sans-serif; } .tour-head small { color:var(--muted); }
 .tour-bar { height:4px; margin:6px 0 8px; border-radius:2px; background:var(--line); } .tour-bar i { display:block; height:100%; border-radius:2px; background:#8f9ae3; transition:width .35s; }
 .tour-card p { min-height:2.8em; }
@@ -78,7 +79,6 @@ button.risky.bot-spot { background:var(--gap); color:#16040a; transform:scale(1.
 .bot-chips { display:flex; flex-wrap:wrap; gap:5px; }
 .chip { padding:4px 9px; border-radius:99px; border:1px solid var(--line); background:transparent; color:var(--muted); font:inherit; font-size:.72rem; cursor:pointer; line-height:1.25; }
 .chip:hover { color:var(--text); border-color:var(--accent); }
-.bot-input { display:flex; gap:6px; } .bot-input input { flex:1; min-width:0; padding:8px 10px; font-size:.8rem; } .bot-input .primary { width:36px; padding:0; flex:none; }
 @media (max-height:760px){ .bot-thread { max-height:120px; } }
 
 .bot-dialogue[hidden] { display:none; } .bot-dialogue { max-height:120px; }

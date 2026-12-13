@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Changes, compareVersions, demoChangeFor } from "./model";
+import { useEffect, useState } from "react";
+import { Changes, compareVersions, demoChangeFor, replyFor } from "./model";
 
 interface Version { label: string; text: string }
 const KEY = "br-versions:";
@@ -22,6 +22,15 @@ export default function Versions({ source, reply }: { source: string; reply: str
     const next = [...versions, { label: `v${versions.length + 1} · With client reply`, text: `${latest.text}\n\nClient reply: ${reply.trim()}` }];
     setVersions(next); save(source, next);
   };
+
+  // The guided tour asks for the saved sample comparison. It is only shown: the history is left alone.
+  useEffect(() => {
+    const demo = demoChangeFor(source);
+    if (!demo) return;
+    const show = () => void compareVersions(`${source}\n\nClient reply: ${replyFor(source)}`, demo).then((res) => { setMsg(demo); setOut(res); }).catch(() => {});
+    addEventListener("br-tour-changes", show);
+    return () => removeEventListener("br-tour-changes", show);
+  }, [source]);
 
   async function run() {
     setBusy(true); setError("");

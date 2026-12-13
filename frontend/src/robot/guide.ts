@@ -4,13 +4,20 @@ import type { RobotState } from "./states";
 
 /**
  * The guided tour. Each stop names a screen, the real element to light up and what the robot says there.
- * Wording is fixed and the only variables are numbers and titles from the verified result.
+ * It spends most of its time on the three newest features: scope changes, the omission radar and the
+ * client confirmation page. Wording is fixed; the only variables are values the engine verified.
  */
 export interface Stop {
-  id: string; screen: Screen; target: string; title: string; pose: RobotState;
+  id: string; screen: Screen; title: string; pose: RobotState;
+  /** CSS selectors, best first. The first one on screen is lit. */
+  target: string[];
   lines: (w: Workflow) => string[];
   /** One per line, when the robot should move along with what it says. */
   spots?: Spot[];
+  /** Which of the three new features this stop belongs to. */
+  feature?: 1 | 2 | 3;
+  /** Event sent when the stop opens, so a panel can show its saved sample result. */
+  enter?: string;
   /** Pressing Next here runs a saved sample, because the later stops need a brief to point at. */
   demo?: boolean;
 }
@@ -58,44 +65,56 @@ export const phaseTalk = (i: number): Narrated => ({
   lines: [`${PHASES[i][0]}. ${PHASES[i][1]}`], spots: [{ sel: `.st-rail .st-node:nth-of-type(${i + 1})`, side: "between" }],
 });
 
+export const FEATURES = { 1: "Scope-change detection", 2: "Omission radar", 3: "Client confirmation page" } as const;
+
 const open = (w: Workflow) => w.points.filter((p) => !resolved(p));
 const count = (w: Workflow, status: string) => open(w).filter((p) => p.status === status).length;
+const missed = (w: Workflow) => w.radar?.items.filter((i) => !i.present) ?? [];
+const RADAR = [".radar-cols > section:first-child", ".radar > .alert", ".radar-top"];
 
 const STOPS: Stop[] = [
-  { id: "loop", screen: "landing", target: ".station", title: "Scan to watch", pose: "greeting",
+  { id: "loop", screen: "landing", target: [".station"], title: "Scan to watch", pose: "greeting",
     lines: () => PHASES.map(([title, text]) => `${title}. ${text}`),
     spots: PHASES.map((_, i): Spot => ({ sel: `.st-rail .st-node:nth-of-type(${i + 1})`, side: "between", tap: true })) },
-  { id: "xray", screen: "landing", target: ".xray", title: "Hidden risks", pose: "explaining",
+  { id: "xray", screen: "landing", target: [".xray"], title: "Hidden risks", pose: "explaining",
     lines: () => XRAY_TALK.lines, spots: XRAY_TALK.spots },
-  { id: "idea", screen: "landing", target: ".steps", title: "How it works", pose: "explaining",
+  { id: "idea", screen: "landing", target: [".steps"], title: "How it works", pose: "explaining",
     lines: () => STEPS_TALK.lines, spots: STEPS_TALK.spots },
-  { id: "paste", screen: "landing", target: ".composer .panel", title: "Paste the request", pose: "explaining",
+  { id: "paste", screen: "landing", target: [".composer .panel"], title: "Paste the request", pose: "explaining",
     lines: () => ["Your client's message goes here.", "Paste it, type it, or dictate it."] },
-  { id: "run", screen: "landing", target: ".composer .primary", title: "Analyse", pose: "happy", demo: true,
+  { id: "run", screen: "landing", target: [".composer .primary"], title: "Analyse", pose: "happy", demo: true,
     lines: () => ["This button does the reading.", "Press Next and I'll run a sample for you."] },
-  { id: "worlds", screen: "worlds", target: "main", title: "Two worlds", pose: "thinking",
-    lines: () => ["The same words can mean two different projects.", "Each fork is a decision the client has not made."] },
-  { id: "ready", screen: "evidence", target: ".meter", title: "Quote readiness", pose: "explaining",
-    lines: (w) => [`You are ${w.ready}% ready to quote.`, `${w.points.length - open(w).length} confirmed, ${count(w, "unclear")} unclear, ${count(w, "missing")} missing.`] },
-  { id: "source", screen: "evidence", target: ".source", title: "The evidence", pose: "reading",
-    lines: () => ["These highlights are the client's exact words.", "Nothing here was rewritten or invented."] },
-  { id: "cards", screen: "evidence", target: '[data-stage="classification"]', title: "What to ask", pose: "explaining",
-    lines: (w) => {
-      const first = open(w).find((p) => p.risk === "High");
-      return ["Each card is one thing your quote depends on.", first ? `Start with ${first.title}: it is high risk.` : "No high-risk gaps are open."];
-    } },
-  { id: "proof", screen: "evidence", target: ".panel.proof", title: "Try to fool it", pose: "confused",
-    lines: () => ["Think I would make something up?", "Type words the client never said and watch them get rejected."] },
-  { id: "board", screen: "board", target: ".kpis", title: "Risk board", pose: "processing",
-    lines: (w) => ["This board ranks what could cost you.", w.alerts.length ? `I found ${w.alerts.length} combined ${w.alerts.length === 1 ? "risk" : "risks"}.` : "No combined risks here."] },
-  { id: "reply", screen: "compare", target: "main", title: "Client reply", pose: "explaining",
-    lines: () => ["Paste the client's answer here.", "I show which open points it really settles."] },
-  { id: "radar", screen: "radar", target: ".radar-top", title: "Radar", pose: "thinking",
-    lines: () => ["Radar lists what the client forgot to mention.", "Ask about these before they become free work."] },
-  { id: "done", screen: "evidence", target: '[data-stage="results"]', title: "Send it", pose: "celebrating",
+  { id: "ready", screen: "evidence", target: [".meter"], title: "Where you stand", pose: "explaining",
+    lines: (w) => [`You are ${w.ready}% ready to quote.`, `${count(w, "unclear")} unclear and ${count(w, "missing")} missing.`, "Now the three newest tools."] },
+
+  { id: "history", feature: 1, screen: "compare", target: [".versions"], title: "Clients change their minds", pose: "thinking",
+    lines: () => ["Every new client message is checked against the earlier version.", "It looks at budget, deadline, page count and features."] },
+  { id: "message", feature: 1, screen: "compare", target: ["#chg"], title: "The new message", pose: "reading",
+    lines: () => ["Paste the later message here, then press Check for changes.", "No AI guesses: it compares what both messages actually say."] },
+  { id: "creep", feature: 1, screen: "compare", target: [".chg-result", ".versions"], title: "Scope-creep warning", pose: "error", enter: "br-tour-changes",
+    lines: () => ["Each change shows the old words beside the new ones.", "Less budget or time with more work? Re-quote before you accept."] },
+
+  { id: "type", feature: 2, screen: "radar", target: [".radar-top"], title: "What was never said", pose: "processing",
+    lines: (w) => !w.radar ? ["The radar checks what the client forgot to mention."]
+      : !w.radar.type ? ["I can't tell what kind of project this is.", "So I won't guess a checklist. Ask the client first."]
+      : [`This looks like: ${w.radar.label}.`, `${missed(w).length} of ${w.radar.items.length} checks were never mentioned.`] },
+  { id: "gaps", feature: 2, screen: "radar", target: RADAR, title: "The gaps", pose: "confused",
+    lines: (w) => missed(w).length
+      ? [`For example: ${missed(w)[0].label}.`, "Each gap has a severity and a question ready to ask."]
+      : ["Gaps appear here with a severity and a question to ask."] },
+  { id: "covered", feature: 2, screen: "radar", target: [".radar-cols > section:nth-child(2)", ".radar-top"], title: "Proof for the rest", pose: "happy",
+    lines: () => ["Covered items quote the client's exact words.", "So you can see why each one was ticked."] },
+
+  { id: "link", feature: 3, screen: "compare", target: [".share"], title: "Ask the client directly", pose: "explaining",
+    lines: () => ["Your ranked open questions become one private link.", "Press Create client link when you are ready."] },
+  { id: "client", feature: 3, screen: "compare", target: [".share .row", ".share"], title: "No login for them", pose: "greeting",
+    lines: () => ["Your client just opens it and types their answers.", "No account needed. The link expires after seven days."] },
+  { id: "replies", feature: 3, screen: "compare", target: [".share .owner", ".share"], title: "Replies sorted for you", pose: "thinking",
+    lines: () => ["Press Check replies: each question is Answered, Unsure or Open.", "Then press Compare to update your readiness."] },
+
+  { id: "done", screen: "evidence", target: ['[data-stage="results"]'], title: "Send it", pose: "celebrating",
     lines: () => ["Copy the brief or export a PDF. That's the tour!", "Click me any time to ask about this brief."] },
 ];
 
 /** The stops that make sense right now: the request-box stops only exist before there is a brief. */
-export const stopsFor = (hasBrief: boolean, hasWorlds: boolean): Stop[] =>
-  STOPS.filter((s) => (s.screen === "landing" ? !hasBrief : true) && (s.id !== "worlds" || !hasBrief || hasWorlds));
+export const stopsFor = (hasBrief: boolean): Stop[] => STOPS.filter((s) => s.screen !== "landing" || !hasBrief);

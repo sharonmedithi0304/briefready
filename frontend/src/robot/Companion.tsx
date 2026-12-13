@@ -7,7 +7,8 @@ import { explain, INTROS, SECTION_NAMES, sectionOf, type Section, type Workflow 
 import { useNarrator } from "./narrator";
 import { adopted, analysed, SCRIPT } from "./script";
 import { STATES, type RobotState } from "./states";
-import { useTour, type Box, type TourApp } from "./useTour";
+import { useTour, type TourApp } from "./useTour";
+import { FEATURES } from "./guide";
 
 // Read once at load: the app clears the query string when the screen changes.
 const preview = new URLSearchParams(location.search).has("robot");
@@ -54,7 +55,7 @@ function useReaction() {
  * The application-level companion: a robot floating in the bottom-right corner. It is rendered once, outside
  * the screen switch, so the same canvas stays mounted while it parks, chats and flies around on the tour.
  */
-export default function Companion({ go, demo, hasWorlds, ...w }: Workflow & TourApp) {
+export default function Companion({ go, demo, ...w }: Workflow & TourApp) {
   const [open, setOpen] = useState(false);
   const orb = useRef<HTMLButtonElement>(null), closeButton = useRef<HTMLButtonElement>(null);
   function toggle(next: boolean) {
@@ -87,7 +88,7 @@ export default function Companion({ go, demo, hasWorlds, ...w }: Workflow & Tour
     try { localStorage.setItem("br-voice", muted ? "on" : "off"); } catch { /* storage unavailable */ }
   }
 
-  const tour = useTour(w, { go, demo, hasWorlds }, narration, say, stop);
+  const tour = useTour(w, { go, demo }, narration, say, stop);
   const touring = !!tour.stopAt;
   const busyTouring = useRef(touring); // while on tour, nothing else may interrupt
   busyTouring.current = touring;
@@ -170,12 +171,10 @@ export default function Companion({ go, demo, hasWorlds, ...w }: Workflow & Tour
   };
   const next = w.points.length ? NEXT[w.screen] : undefined;
   const [thread, setThread] = useState<{ q: string; r: Reply }[]>([]);
-  const [draft, setDraft] = useState("");
   const threadEnd = useRef<HTMLDivElement>(null);
   const ask = (q: string) => {
-    const text = q.trim().slice(0, 140); if (!text) return;
-    const r = answer(text, w);
-    setThread((t) => [...t.slice(-2), { q: text, r }]); setDraft("");
+    const r = answer(q, w);
+    setThread((t) => [...t.slice(-2), { q, r }]);
     setTimeout(() => threadEnd.current?.scrollIntoView({ block: "nearest" }), 30);
   };
   useEffect(() => setThread([]), [w.source]); // a different brief starts a fresh conversation
@@ -243,11 +242,11 @@ export default function Companion({ go, demo, hasWorlds, ...w }: Workflow & Tour
   const at = narration ? Math.min(narration.at, narration.lines.length - 1) : 0;
   const line = narration?.lines[at];
   const spot: Spot | null = tour.stopAt
-    ? tour.stopAt.spots?.[at] ?? { sel: tour.stopAt.target }
+    ? tour.stopAt.spots?.[at] ?? { sel: tour.stopAt.target.find((t) => document.querySelector(t)) ?? tour.stopAt.target[0] }
     : talking && line && spots.current.has(line) ? spots.current.get(line)!
     : phase >= 0 ? phaseTalk(phase).spots[0] // the robot rides the Scan to Watch rail, speaking or not
     : talking && narration!.id > 0 ? SCREEN_SPOT[w.screen] : null;
-  const place = useFloat(spot, touring ? 300 : 250, touring ? 230 : 140);
+  const place = useFloat(spot, touring ? 300 : 250, touring ? 260 : 140);
 
   // Highlight it, and tap it if the page should react too.
   useEffect(() => {
@@ -302,10 +301,6 @@ export default function Companion({ go, demo, hasWorlds, ...w }: Workflow & Tour
                   </div>
                 )}
                 <div className="bot-chips">{CHIPS.map((c) => { const label = c.replace("{r}", String(w.ready)); return <button key={c} className="chip" onClick={() => ask(label)}>{label}</button>; })}</div>
-                <form className="bot-input" onSubmit={(e) => { e.preventDefault(); ask(draft); }}>
-                  <input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={140} placeholder="Ask Scout about budget, timeline, scope, or risks..." aria-label="Ask about this brief" />
-                  <button type="submit" className="primary" aria-label="Ask" disabled={!draft.trim()}>↑</button>
-                </form>
               </div>
             )}
             <button className="ghost bot-next" onClick={startTour}>🧭 Take the guided tour</button>
@@ -322,6 +317,7 @@ export default function Companion({ go, demo, hasWorlds, ...w }: Workflow & Tour
         style={{ width: place.w, height: place.h, transform: `translate3d(${place.x}px,${place.y}px,0)` }}>
         {card && (
           <div className="buddy-card tour-card" role="dialog" aria-label={`Guided tour: ${card.title}`}>
+            {card.feature && <span className="tour-tag">New feature {card.feature} of 3 · {FEATURES[card.feature]}</span>}
             <div className="tour-head"><b>{card.title}</b><small>{tour.index + 1} of {tour.total}</small></div>
             <div className="tour-bar"><i style={{ width: `${progress}%` }} /></div>
             <p aria-live={muted || voice.status !== "ok" ? "polite" : "off"}>{tour.waiting ? "Reading the sample…" : narration ? caption : card.lines(w).join(" ")}</p>

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Screen, Workflow } from "./context";
 import { stopsFor, type Stop } from "./guide";
 
-export interface TourApp { go: (screen: Screen) => void; demo: () => void; hasWorlds: boolean }
+export interface TourApp { go: (screen: Screen) => void; demo: () => void }
 export interface Box { x: number; y: number; w: number; h: number }
 type Narration = { lines: string[]; at: number } | null;
 
@@ -26,7 +26,7 @@ export function useTour(w: Workflow, app: TourApp, narration: Narration, say: (l
     setTour({ stops, at: index });
     say(spoken.current);
   }
-  const start = () => { setAuto(true); visit(stopsFor(!!w.points.length, app.hasWorlds), 0); };
+  const start = () => { setAuto(true); visit(stopsFor(!!w.points.length), 0); };
   const end = (farewell?: string[]) => { setTour(null); setBox(null); setWaiting(false); if (farewell) say(farewell); else stop(); };
   const back = () => { if (tour && tour.at > 0) { setAuto(false); visit(tour.stops, tour.at - 1); } };
   const next = () => {
@@ -43,7 +43,7 @@ export function useTour(w: Workflow, app: TourApp, narration: Narration, say: (l
     if (w.error) { end(["That did not work.", "Have a look at the message on screen."]); return; }
     if (!w.points.length) return;
     setWaiting(false);
-    visit(stopsFor(true, app.hasWorlds), 0);
+    visit(stopsFor(true), 0);
   }, [waiting, w.busy, w.points.length, w.error]);
 
   // Clicking to another screen means the user has taken over.
@@ -65,7 +65,7 @@ export function useTour(w: Workflow, app: TourApp, narration: Narration, say: (l
   // Bring the target into view, then follow it. No animation loop: scroll, resize and a few settle checks.
   useLayoutEffect(() => {
     if (!at) return;
-    const find = () => document.querySelector<HTMLElement>(at.target);
+    const find = () => at.target.map((s) => document.querySelector<HTMLElement>(s)).find(Boolean);
     const measure = () => {
       const r = find()?.getBoundingClientRect();
       if (!r || !r.width) return setBox(null);
@@ -74,14 +74,16 @@ export function useTour(w: Workflow, app: TourApp, narration: Narration, say: (l
     };
     const reveal = () => {
       const el = find();
-      if (!el || at.target === "main") return;
+      if (!el) return;
       const r = el.getBoundingClientRect();
       const space = phone() ? innerHeight * 0.5 : innerHeight;
       const top = r.height > space - 100 ? 74 : Math.max(74, (space - r.height) / 2);
       scrollTo({ top: scrollY + r.top - top, behavior: "instant" });
     };
-    const frame = requestAnimationFrame(() => { reveal(); measure(); });
-    const checks = [150, 450, 1000].map((ms) => setTimeout(measure, ms));
+    const show = () => { reveal(); measure(); };
+    const frame = requestAnimationFrame(() => { if (at.enter) dispatchEvent(new Event(at.enter)); show(); });
+    // A result that appears on arrival needs a second scroll; later checks only follow layout shifts.
+    const checks = [setTimeout(at.enter ? show : measure, 150), ...[450, 1000].map((ms) => setTimeout(measure, ms))];
     addEventListener("scroll", measure, { passive: true });
     addEventListener("resize", measure);
     return () => {
