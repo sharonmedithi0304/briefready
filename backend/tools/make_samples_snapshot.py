@@ -19,6 +19,7 @@ C = lambda category, quote, vague=False, reason="": {"category": category, "quot
 
 BASE = {
     "Bakery": [C("deliverables", "website"), C("scope", "5-page"), C("features", "online order form"), C("features", "photo gallery"),
+               C("features", "basic SEO and our Google Business listing"),
                C("budget", "Rs. 40000"), C("deadline", "15 January 2027"),
                C("content", "We will send the logo, photos and menu text by 20 December 2026"),
                C("visual_style", "warm cream and brown with rounded fonts"), C("constraints", "WordPress"),

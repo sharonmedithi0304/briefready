@@ -1,5 +1,5 @@
 {
- "Hi! We need a 5-page website for our bakery: Home, Menu, Gallery, About and Contact. It needs an online order form and a photo gallery. Our budget is Rs. 40000 and it must be live by 15 January 2027. We will send the logo, photos and menu text by 20 December 2026. Look: warm cream and brown with rounded fonts. Please build it on WordPress. We will own the domain and hosting, and our owner approves each page within 2 days. We sign off after the homepage and menu page are approved and one round of changes is done.": {
+ "Hi! We need a 5-page website for our bakery: Home, Menu, Gallery, About and Contact. It needs an online order form and a photo gallery. Our budget is Rs. 40000 and it must be live by 15 January 2027. We will send the logo, photos and menu text by 20 December 2026. Look: warm cream and brown with rounded fonts. Please build it on WordPress. We will own the domain and hosting, and our owner approves each page within 2 days. We sign off after the homepage and menu page are approved and one round of changes is done. Please also set up basic SEO and our Google Business listing.": {
   "analysis": {
    "points": [
     {
@@ -182,7 +182,8 @@
      "status": "confirmed",
      "quotes": [
       "online order form",
-      "photo gallery"
+      "photo gallery",
+      "basic SEO and our Google Business listing"
      ],
      "spans": [
       [
@@ -192,6 +193,10 @@
       [
        121,
        134
+      ],
+      [
+       537,
+       578
       ]
      ],
      "asked": null,
@@ -375,14 +380,12 @@
       "id": "seo",
       "label": "Google listing and SEO",
       "severity": "Low",
-      "present": false,
-      "evidence": null,
-      "question": "Do you want Google Business and basic SEO set up?"
+      "present": true,
+      "evidence": "SEO",
+      "question": null
      }
     ],
-    "missing": [
-     "seo"
-    ],
+    "missing": [],
     "alert": "Low",
     "high_missing": 0
    },
@@ -395,8 +398,8 @@
     "attempts": 0,
     "latency_ms": 0,
     "error_code": null,
-    "candidates_received": 11,
-    "candidates_verified": 11
+    "candidates_received": 12,
+    "candidates_verified": 12
    }
   },
   "after": {
@@ -581,7 +584,8 @@
      "status": "confirmed",
      "quotes": [
       "online order form",
-      "photo gallery"
+      "photo gallery",
+      "basic SEO and our Google Business listing"
      ],
      "spans": [
       [
@@ -591,6 +595,10 @@
       [
        121,
        134
+      ],
+      [
+       537,
+       578
       ]
      ],
      "asked": null,
@@ -623,8 +631,8 @@
        424
       ],
       [
-       533,
-       573
+       595,
+       635
       ]
      ],
      "asked": null,
@@ -779,14 +787,12 @@
       "id": "seo",
       "label": "Google listing and SEO",
       "severity": "Low",
-      "present": false,
-      "evidence": null,
-      "question": "Do you want Google Business and basic SEO set up?"
+      "present": true,
+      "evidence": "SEO",
+      "question": null
      }
     ],
-    "missing": [
-     "seo"
-    ],
+    "missing": [],
     "alert": "Low",
     "high_missing": 0
    },
@@ -799,8 +805,8 @@
     "attempts": 0,
     "latency_ms": 0,
     "error_code": null,
-    "candidates_received": 12,
-    "candidates_verified": 12
+    "candidates_received": 13,
+    "candidates_verified": 13
    }
   },
   "changes": {

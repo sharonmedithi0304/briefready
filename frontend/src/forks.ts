@@ -1,4 +1,4 @@
-import { Point, resolved } from "./model";
+import { Point, resolved, SAMPLES } from "./model";
 
 export interface Look {
   theme?: "bold" | "plain"; pages?: string[]; action?: string; extras?: string[];
@@ -520,7 +520,9 @@ export function kindOf(points: Point[]): Kind | null {
 export function worlds(points: Point[], kind: Kind, source = "") {
   const scene = sceneFor(source, kind);
   const base = kind === "app" ? APP : WEBSITE;
-  const list = [...base.slice(0, 3), scene.domainFork, ...base.slice(3)];
+  // A complete sample has already answered its domain question (the bakery asks for an online order form).
+  const settled = SAMPLES.some((s) => s.settled && s.text === source);
+  const list = [...base.slice(0, 3), ...(settled ? [] : [scene.domainFork]), ...base.slice(3)];
   const a: Look = {}, b: Look = {};
   const forks = list.flatMap((fork) => {
     const items = points.filter((p) => p.category === fork.category);

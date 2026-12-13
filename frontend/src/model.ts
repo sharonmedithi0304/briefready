@@ -264,7 +264,8 @@ export function readinessOf(points: Point[], profile?: RiskProfile): number {
 
 import samples from "./samples.json";
 import snapshot from "./snapshot.json";
-export const SAMPLES = samples as { name: string; text: string; reply: string }[];
+/** `settled` marks a sample whose request already answers everything, so nothing extra is asked about it. */
+export const SAMPLES = samples as { name: string; text: string; reply: string; settled?: boolean }[];
 type Saved = { analysis: Result; after: Result; saved_at: string; changes?: Changes; change_demo?: { message: string; result: Changes } };
 /** Saved engine output for a demo sample, keyed by its exact text. Custom text is never cached. */
 export const savedFor = (text: string): Saved | undefined => (snapshot as unknown as Record<string, Saved>)[text];
