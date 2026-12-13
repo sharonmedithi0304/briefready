@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Robot from "./Robot";
-import { answer, CHIPS, explainTarget, type Reply } from "./ask";
+import { explainTarget, type Reply } from "./ask";
 import { explain, INTROS, SECTION_NAMES, sectionOf, type Section, type Workflow } from "./context";
-import { chooseVoice, chosenVoice, useNarrator, useVoices } from "./narrator";
+import { chooseVoice, chosenVoice, silence, useNarrator, useVoices } from "./narrator";
 import { STATES, type RobotState } from "./states";
 import { useTour, type Box, type TourApp } from "./useTour";
 
@@ -149,14 +149,7 @@ export default function Companion({ go, demo, hasWorlds, ...w }: Workflow & Tour
   };
   const next = w.points.length ? NEXT[w.screen] : undefined;
   const [thread, setThread] = useState<{ q: string; r: Reply }[]>([]);
-  const [draft, setDraft] = useState("");
   const threadEnd = useRef<HTMLDivElement>(null);
-  const ask = (q: string) => {
-    const text = q.trim().slice(0, 140); if (!text) return;
-    const r = answer(text, w);
-    setThread((t) => [...t.slice(-2), { q: text, r }]); setDraft("");
-    setTimeout(() => threadEnd.current?.scrollIntoView({ block: "nearest" }), 30);
-  };
   useEffect(() => setThread([]), [w.source]); // a different brief starts a fresh conversation
 
   // "Explain this" on a risk alert, or resting on a 3D block: summarise that one item from the verified result.
@@ -195,6 +188,20 @@ export default function Companion({ go, demo, hasWorlds, ...w }: Workflow & Tour
   const playButton = blocked && <button className="primary bot-play" onClick={replay}>▶ Play voice</button>;
 
   const card = tour.stopAt;
+  // While the person scrolls by hand the light must stick to its target, so its glide is switched off.
+  const [tracking, setTracking] = useState(false);
+  const moving = useRef(false);
+  moving.current = tour.moving;
+  useEffect(() => {
+    if (!touring) return;
+    let timer = 0;
+    const on = () => { if (moving.current) return; setTracking(true); clearTimeout(timer); timer = window.setTimeout(() => setTracking(false), 160); };
+    addEventListener("scroll", on, { passive: true });
+    return () => { clearTimeout(timer); removeEventListener("scroll", on); };
+  }, [touring]);
+  // The small thought bubble: shown briefly, and whenever the robot is pointed at.
+  const [peek, setPeek] = useState(true), [hovered, setHovered] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setPeek(false), 7000); return () => clearTimeout(t); }, []);
   const playing = tour.auto && !paused;
   const buddy = useRef<HTMLDivElement>(null);
   const [fly, setFly] = useState<string | undefined>();
@@ -205,7 +212,7 @@ export default function Companion({ go, demo, hasWorlds, ...w }: Workflow & Tour
   const progress = touring ? Math.round(((tour.index + 1) / tour.total) * 100) : 0;
   return (
     <>
-      {touring && tour.box && !tour.moving && <div key={tour.stopAt?.id} className="tour-light" aria-hidden="true" style={{ left: tour.box.x, top: tour.box.y, width: tour.box.w, height: tour.box.h }} />}
+      {touring && tour.box && <div className={`tour-light ${tour.moving ? "dim" : ""} ${tracking ? "track" : ""}`} aria-hidden="true" style={{ left: tour.box.x, top: tour.box.y, width: tour.box.w, height: tour.box.h }} />}
       {open && !touring && (
         <aside id="scout-panel" className={`companion ${lit ? "lit" : ""}`} aria-label="Scout, your companion"
           onKeyDown={(e) => { if (e.key === "Escape") toggle(false); }}>
@@ -222,26 +229,16 @@ export default function Companion({ go, demo, hasWorlds, ...w }: Workflow & Tour
             {proof && !thread.length && <div className="bot-proof"><b>✓ Verified in code</b><span>“{proof.quote}” at characters {proof.at}</span></div>}
             {playButton}
             {voice.status === "unavailable" && <small>Voice isn't available in this browser. Subtitles still work.</small>}
-            {w.points.length > 0 && (
-              <div className="bot-ask">
-                {thread.length > 0 && (
-                  <div className="bot-thread" role="log" aria-live="polite">
-                    {thread.map((t, i) => (
-                      <div key={i} className="bot-qa">
-                        <p className="q">{t.q}</p>
-                        {t.r.lines.map((l, j) => <p key={j} className="a">{l}</p>)}
-                        {t.r.cites.map((ci, j) => <span key={j} className="cite">“{ci.quote}” · {ci.at}</span>)}
-                        {t.r.copy && <button className="ghost bot-copy" onClick={() => navigator.clipboard?.writeText(t.r.copy!)}>Copy draft</button>}
-                      </div>
-                    ))}
-                    <div ref={threadEnd} />
+            {thread.length > 0 && (
+              <div className="bot-thread" role="log" aria-live="polite">
+                {thread.map((t, i) => (
+                  <div key={i} className="bot-qa">
+                    <p className="q">{t.q}</p>
+                    {t.r.lines.map((l, j) => <p key={j} className="a">{l}</p>)}
+                    {t.r.cites.map((ci, j) => <span key={j} className="cite">“{ci.quote}” · {ci.at}</span>)}
                   </div>
-                )}
-                <div className="bot-chips">{CHIPS.map((c) => { const label = c.replace("{r}", String(w.ready)); return <button key={c} className="chip" onClick={() => ask(label)}>{label}</button>; })}</div>
-                <form className="bot-input" onSubmit={(e) => { e.preventDefault(); ask(draft); }}>
-                  <input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={140} placeholder="Ask Scout about budget, timeline, scope, or risks..." aria-label="Ask about this brief" />
-                  <button type="submit" className="primary" aria-label="Ask" disabled={!draft.trim()}>↑</button>
-                </form>
+                ))}
+                <div ref={threadEnd} />
               </div>
             )}
             <button className="ghost bot-next" onClick={startTour}>🧭 Take the guided tour</button>
@@ -267,11 +264,11 @@ export default function Companion({ go, demo, hasWorlds, ...w }: Workflow & Tour
           <div className="buddy-card tour-card" role="dialog" aria-label={`Guided tour: ${card.title}`}>
             <div className="tour-head"><b>{card.title}</b><small>{tour.index + 1} of {tour.total}</small></div>
             <div className="tour-bar"><i style={{ width: `${progress}%` }} /></div>
-            <p aria-live={muted || voice.status !== "ok" ? "polite" : "off"}>{tour.waiting ? "Reading the sample…" : narration ? caption : card.lines(w).join(" ")}</p>
+            <p aria-live={muted || voice.status !== "ok" ? "polite" : "off"}>{tour.waiting ? "Reading the sample…" : narration && !paused ? caption : card.lines(w).join(" ")}</p>
             <div className="bot-controls">
               <button className="bot-icon" onClick={tour.back} disabled={tour.index === 0} aria-label="Previous stop" title="Back (←)">←</button>
               <button className="primary" onClick={tour.next} disabled={tour.waiting}>{tour.index + 1 === tour.total ? "Finish" : "Next →"}</button>
-              <button className="bot-icon" onClick={() => { if (playing) { tour.setAuto(false); setPaused(true); } else { tour.setAuto(true); setPaused(false); } }}
+              <button className="bot-icon" onClick={() => { if (playing) { silence(); tour.setAuto(false); setPaused(true); } else { tour.setAuto(true); setPaused(false); } }}
                 aria-pressed={!playing} aria-label={playing ? "Pause the tour" : "Resume the tour"} title={playing ? "Pause" : "Resume"}>{playing ? "❚❚" : "▶"}</button>
               <button className="bot-icon" onClick={tour.replay} aria-label="Replay this stop" title="Replay">↻</button>
               {muteButton}
@@ -289,7 +286,8 @@ export default function Companion({ go, demo, hasWorlds, ...w }: Workflow & Tour
             </div>
           </div>
         )}
-        <button ref={orb} className={`orb ${lit ? "lit" : ""}`} onClick={() => (touring ? tour.next() : toggle(!open))}
+        {(peek || hovered) && !touring && !open && !(narration && (talking || blocked)) && <div className="scout-thought" aria-hidden="true">I'm Scout, your AI assistant</div>}
+        <button ref={orb} onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)} onFocus={() => setHovered(true)} onBlur={() => setHovered(false)} className={`orb ${lit ? "lit" : ""}`} onClick={() => (touring ? tour.next() : toggle(!open))}
           aria-label={touring ? "Next tour stop" : open ? "Close Scout" : "Ask Scout"} aria-expanded={open} title={touring ? "Next" : "Ask Scout"}>
           <Robot state={state} portrait={!touring} talking={talking && !muted} asleep={asleep} />
           {asleep && <span className="zzz" aria-hidden="true">z z z</span>}

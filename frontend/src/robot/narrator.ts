@@ -40,6 +40,9 @@ export function useVoices() {
   return [...list].sort((a, b) => Number(MALE.test(a.name)) - Number(MALE.test(b.name)));
 }
 
+/** Stops speaking at once. Used by Pause; Mute is a separate thing and never calls this. */
+export const silence = () => synth?.cancel();
+
 /** How long a caption stays up when nothing is being spoken. */
 const readingTime = (line: string) => Math.max(1800, line.length * 60);
 
