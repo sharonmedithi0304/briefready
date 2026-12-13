@@ -48,7 +48,7 @@ export default function App() {
   useEffect(() => {
     saveHistory(history);
   }, [history]);
-  // Pip, the companion, mirrors this state read-only. It never changes anything here.
+  // Scout, the companion, mirrors this state read-only. It never changes anything here.
   useCompanionSync({
     screen: screen === "worlds" && !kindOf(result?.points ?? []) ? "evidence" : screen, busy, slow: slowNotice, error, source, result, activeId: active,
     historyCount: history.length,

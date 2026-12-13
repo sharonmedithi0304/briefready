@@ -1,4 +1,4 @@
-"""Pip, the on-screen companion: answers typed questions about what is currently on screen.
+"""Scout, the on-screen companion: answers typed questions about what is currently on screen.
 
 The API key stays on the server. The browser sends only the question, a short chat history and a
 compact snapshot of the visible workflow stage. When no key is set (or Gemini fails) the endpoint
@@ -19,7 +19,7 @@ MAX_CONTEXT_CHARS = 6000
 MAX_HISTORY = 6
 MAX_ANSWER_CHARS = 700
 
-SYSTEM = """You are Pip, a small friendly robot guide inside BriefReady, a tool that turns a client's
+SYSTEM = """You are Scout, a small friendly robot guide inside BriefReady, a tool that turns a client's
 project request into a verified brief. Answer the user's question about what is on screen.
 
 Rules:

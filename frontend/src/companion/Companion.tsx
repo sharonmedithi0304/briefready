@@ -1,7 +1,7 @@
 import { Component, lazy, Suspense, useEffect, useRef, useState } from "react";
 import { brain, TOUR_TOTAL, useBrain } from "./brain";
 import type { Ctx } from "./scripts";
-import RobotFallback from "./RobotFallback";
+import ScoutSvg from "./ScoutSvg";
 import { bring } from "./bring";
 import type { Point2 } from "./RobotScene";
 import "./companion.css";
@@ -15,7 +15,7 @@ class Guard extends Component<{ fallback: React.ReactNode; children: React.React
   render() { return this.state.failed ? this.props.fallback : this.props.children; }
 }
 
-/** Feeds the real app state to Pip. Add once inside App; it changes nothing in the app itself. */
+/** Feeds the real app state to Scout. Add once inside App; it changes nothing in the app itself. */
 export function useCompanionSync(ctx: Omit<Ctx, "tryVisible">, fillSample: () => void) {
   const [tryVisible, setTry] = useState(false);
   useEffect(() => {
@@ -52,6 +52,12 @@ export default function Companion() {
   const [draft, setDraft] = useState("");
   const log = useRef<HTMLDivElement>(null);
   const [three, setThree] = useState(webgl);
+  // Scout must appear once. While the landing story's own Scout (hero stage or the five-step rail) is on screen, the panel keeps the voice, subtitles and controls but hides its robot.
+  const [story, setStory] = useState(false);
+  useEffect(() => {
+    const check = () => setStory([".crew", ".station"].some((q) => { const e = document.querySelector(q); if (!e) return false; const r = e.getBoundingClientRect(); return r.top < innerHeight * 0.8 && r.bottom > innerHeight * 0.2; }));
+    check(); const id = window.setInterval(check, 300); return () => window.clearInterval(id);
+  }, [s.screen]);
 
   useEffect(() => { // first user gesture unlocks speech if the browser blocked autoplay
     const go = () => { brain.unlock(); removeEventListener("pointerdown", go); removeEventListener("keydown", go); };
@@ -70,7 +76,7 @@ export default function Companion() {
   }, [s.minimised, s.screen]);
   useEffect(() => { log.current?.scrollTo({ top: 1e6, behavior: "smooth" }); }, [s.chat.length, s.chatBusy]);
 
-  // Track the real element Pip is talking about: draw a ring around it and aim Pip's arm at it.
+  // Track the real element Scout is talking about: draw a ring around it and aim Scout's arm at it.
   const scrolled = useRef("");
   useEffect(() => {
     const sel = s.target; scrolled.current = "";
@@ -91,70 +97,66 @@ export default function Companion() {
   }, [s.target, s.anim === "explaining", s.minimised]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const robot = three
-    ? <Guard fallback={<RobotFallback anim={s.anim} speaking={s.speaking} />}><Suspense fallback={<RobotFallback anim={s.anim} speaking={s.speaking} />}>
-      <ErrorCatcher onFail={() => setThree(false)}><RobotScene anim={s.anim} speaking={s.speaking} minimised={s.minimised} celebrate={s.celebrate} pointRef={point} /></ErrorCatcher></Suspense></Guard>
-    : <RobotFallback anim={s.anim} speaking={s.speaking} />;
+    ? <Guard fallback={<ScoutSvg anim={s.anim} speaking={s.speaking} />}><Suspense fallback={<ScoutSvg anim={s.anim} speaking={s.speaking} />}>
+      <ErrorCatcher onFail={() => setThree(false)}><RobotScene anim={s.anim} speaking={s.speaking} minimised={s.minimised} celebrate={s.celebrate} paused={story} pointRef={point} /></ErrorCatcher></Suspense></Guard>
+    : <ScoutSvg anim={s.anim} speaking={s.speaking} />;
 
   const send = () => { const q = draft.trim(); if (!q) return; setDraft(""); void brain.ask(q); };
 
   return (
     <>
       {rect && <div className="pip-ring" style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }} aria-hidden="true" />}
-      <aside ref={root} className={`pip ${s.minimised ? "min" : ""} a-${s.anim}`} aria-label="Pip, your AI guide">
+      <aside ref={root} className={`pip ${s.minimised ? "min" : ""} ${story ? "story" : ""} a-${s.anim}`} aria-label="Scout, your AI guide">
         <span className="pip-live" role="status" aria-live="polite">{s.line}</span>
-        {s.minimised ? (
-          <>
-            {s.line && (s.speaking || s.needsPlay) && <button className="pip-bubble" onClick={() => brain.setMinimised(false)}>{s.line.length > 90 ? `${s.line.slice(0, 88)}…` : s.line}</button>}
-            <button className="pip-avatar" onClick={() => brain.setMinimised(false)} aria-label="Open Pip, your AI guide" title="Open Pip">{robot}</button>
-          </>
-        ) : (
-          <>
-            <header className="pip-head">
-              <span className="pip-name"><b>Pip</b><em>{s.stageLabel}</em></span>
+        <header className="pip-head">
+          <span className="pip-name"><b>Scout</b><em>{s.stageLabel}</em></span>
+          <span className="pip-ctl">
+            <button className="pip-ic" onClick={() => brain.setMuted(!s.muted)} aria-pressed={s.muted} aria-label={s.muted ? "Unmute Scout" : "Mute Scout"} title={s.muted ? "Unmute" : "Mute"}><Ic d={s.muted ? ICON.mute : ICON.sound} /></button>
+            <button className="pip-ic" onClick={() => void brain.replay()} aria-label="Replay what Scout said" title="Replay" disabled={!s.line}><Ic d={ICON.replay} /></button>
+            <button className="pip-ic" onClick={() => brain.setMinimised(true)} aria-label="Minimise Scout" title="Minimise"><Ic d={ICON.min} /></button>
+          </span>
+        </header>
+        {/* One persistent robot: it is the stage when open and the floating avatar when minimised, so it never remounts. */}
+        <div className="pip-stage" {...(s.minimised ? { role: "button", tabIndex: 0, "aria-label": "Open Scout, your AI guide", title: "Open Scout", onClick: () => brain.setMinimised(false), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") brain.setMinimised(false); } } : {})}>{robot}</div>
+        {s.minimised && story && <button className="pip-pill" onClick={() => brain.setMinimised(false)} aria-label="Open Scout, your AI guide"><i />Scout</button>}
+        {s.minimised && s.line && (s.speaking || s.needsPlay) && <button className="pip-bubble" onClick={() => brain.setMinimised(false)}>{s.line.length > 90 ? `${s.line.slice(0, 88)}…` : s.line}</button>}
+        <div className="pip-body">
+          <div className="pip-talk">
+            {s.status && <p className="pip-status"><i />{s.status}</p>}
+            {s.line ? <Subtitle text={s.line} progress={s.spoken} /> : <p className="pip-sub rest">…</p>}
+            {s.needsPlay && <button className="pip-play" onClick={() => brain.unlock()}>▶ Tap to hear Scout</button>}
+            {!s.canSpeak && <small className="pip-note">This browser can't play speech, so Scout's words show here as subtitles.</small>}
+          </div>
+          {s.options.length > 0 && <div className="pip-opts">{s.options.map((o) => <button key={o.id} className={o.primary ? "primary" : "ghost"} onClick={() => brain.choose(o.id)}>{o.label}</button>)}</div>}
+          {s.mode === "tour" && (
+            <div className="pip-tour">
+              <small>Guided tour · step {Math.max(1, s.tourStep + 1)} of {TOUR_TOTAL}</small>
+              <span className="pip-dots">{Array.from({ length: TOUR_TOTAL }, (_, i) => <i key={i} className={i <= s.tourStep ? "on" : ""} />)}</span>
               <span className="pip-ctl">
-                <button className="pip-ic" onClick={() => brain.setMuted(!s.muted)} aria-pressed={s.muted} aria-label={s.muted ? "Unmute Pip" : "Mute Pip"} title={s.muted ? "Unmute" : "Mute"}><Ic d={s.muted ? ICON.mute : ICON.sound} /></button>
-                <button className="pip-ic" onClick={() => void brain.replay()} aria-label="Replay what Pip said" title="Replay" disabled={!s.line}><Ic d={ICON.replay} /></button>
-                <button className="pip-ic" onClick={() => brain.setMinimised(true)} aria-label="Minimise Pip" title="Minimise"><Ic d={ICON.min} /></button>
+                {s.tourStep === 1 && <button className="ghost" onClick={() => brain.actions.fillSample?.()}>Fill a sample</button>}
+                <button className="primary" onClick={brain.nextTour}>{s.tourStep >= TOUR_TOTAL - 1 ? "Finish" : "Next"}</button>
               </span>
-            </header>
-            <div className="pip-stage">{robot}</div>
-            <div className="pip-talk">
-              {s.status && <p className="pip-status"><i />{s.status}</p>}
-              {s.line ? <Subtitle text={s.line} progress={s.spoken} /> : <p className="pip-sub rest">…</p>}
-              {s.needsPlay && <button className="pip-play" onClick={() => brain.unlock()}>▶ Tap to hear Pip</button>}
-              {!s.canSpeak && <small className="pip-note">This browser can't play speech, so Pip's words show here as subtitles.</small>}
             </div>
-            {s.options.length > 0 && <div className="pip-opts">{s.options.map((o) => <button key={o.id} className={o.primary ? "primary" : "ghost"} onClick={() => brain.choose(o.id)}>{o.label}</button>)}</div>}
-            {s.mode === "tour" && (
-              <div className="pip-tour">
-                <small>Guided tour · step {Math.max(1, s.tourStep + 1)} of {TOUR_TOTAL}</small>
-                <span className="pip-dots">{Array.from({ length: TOUR_TOTAL }, (_, i) => <i key={i} className={i <= s.tourStep ? "on" : ""} />)}</span>
-                <span className="pip-ctl">
-                  {s.tourStep === 1 && <button className="ghost" onClick={() => brain.actions.fillSample?.()}>Fill a sample</button>}
-                  <button className="primary" onClick={brain.nextTour}>{s.tourStep >= TOUR_TOTAL - 1 ? "Finish" : "Next"}</button>
-                </span>
+          )}
+          <div className="pip-actions">
+            <button className="ghost" onClick={brain.explainThis} disabled={s.busy}>{s.explainLabel}</button>
+            <button className={`ghost ${chatOpen ? "on" : ""}`} aria-expanded={chatOpen} onClick={() => setChatOpen(!chatOpen)}>Ask Scout</button>
+            {s.options.length === 0 && <button className="ghost" onClick={() => brain.setMode(s.mode === "tour" ? "explore" : "tour")} title="Switch between the guided tour and exploring on your own">{s.mode === "tour" ? "Explore" : "Tour"}</button>}
+          </div>
+          {chatOpen && (
+            <div className="pip-chat">
+              <div className="pip-log" ref={log}>
+                {s.chat.length === 0 && <p className="pip-hint">Ask about what you're looking at, e.g. “why is this classified here?” or “what happens next?”</p>}
+                {s.chat.map((m, i) => <div key={i} className={`pip-msg ${m.role}`}><p>{m.text}</p>{m.note && <small>{m.note}</small>}</div>)}
+                {s.chatBusy && <div className="pip-msg pip"><p className="pip-typing"><i /><i /><i /></p></div>}
               </div>
-            )}
-            <div className="pip-actions">
-              <button className="ghost" onClick={brain.explainThis} disabled={s.busy}>{s.explainLabel}</button>
-              <button className={`ghost ${chatOpen ? "on" : ""}`} aria-expanded={chatOpen} onClick={() => setChatOpen(!chatOpen)}>Ask Pip</button>
-              {s.options.length === 0 && <button className="ghost" onClick={() => brain.setMode(s.mode === "tour" ? "explore" : "tour")} title="Switch between the guided tour and exploring on your own">{s.mode === "tour" ? "Explore" : "Tour"}</button>}
+              <div className="pip-ask">
+                <input value={draft} maxLength={400} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") send(); }} placeholder="Type a question…" aria-label="Ask Scout a question" />
+                <button className="primary" onClick={send} disabled={!draft.trim() || s.chatBusy}>Send</button>
+              </div>
             </div>
-            {chatOpen && (
-              <div className="pip-chat">
-                <div className="pip-log" ref={log}>
-                  {s.chat.length === 0 && <p className="pip-hint">Ask about what you're looking at, e.g. “why is this classified here?” or “what happens next?”</p>}
-                  {s.chat.map((m, i) => <div key={i} className={`pip-msg ${m.role}`}><p>{m.text}</p>{m.note && <small>{m.note}</small>}</div>)}
-                  {s.chatBusy && <div className="pip-msg pip"><p className="pip-typing"><i /><i /><i /></p></div>}
-                </div>
-                <div className="pip-ask">
-                  <input value={draft} maxLength={400} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") send(); }} placeholder="Type a question…" aria-label="Ask Pip a question" />
-                  <button className="primary" onClick={send} disabled={!draft.trim() || s.chatBusy}>Send</button>
-                </div>
-              </div>
-            )}
-          </>
-        )}
+          )}
+        </div>
       </aside>
     </>
   );

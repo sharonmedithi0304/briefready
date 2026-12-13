@@ -9,13 +9,13 @@ export interface Line {
   anim: Anim;
   /** Speak aloud. Subtitles always show. */
   speak?: boolean;
-  /** CSS selector of the real element Pip points at. */
+  /** CSS selector of the real element Scout points at. */
   target?: string | null;
   hold?: number;
   after?: Anim;
 }
 
-/** Everything Pip may know about the live app. Nothing here is invented: it is all read from App state. */
+/** Everything Scout may know about the live app. Nothing here is invented: it is all read from App state. */
 export interface Ctx {
   screen: Screen;
   busy: boolean;
@@ -39,7 +39,7 @@ export const STAGE_LABEL: Record<Stage, string> = {
 };
 
 /** The scripted lines you asked for, kept word for word. */
-export const WELCOME = "Hey there! Welcome to BriefReady! I'm Pip, your little AI companion. I'll be right here to guide you through everything. Want me to show you how it works? Let's get started!";
+export const WELCOME = "Hey there! Welcome to BriefReady! I'm Scout, your little AI companion. I'll be right here to guide you through everything. Want me to show you how it works? Let's get started!";
 export const PROMPT_INTRO = "Alright! This is where you give BriefReady the client's request. You can type or paste it here. Once you're done, I'll take a look and help organise everything.";
 export const READING = "Okay! Let me read through this carefully. Give me a moment...";
 export const READING_STATUS = ["Reading your prompt…", "Understanding requirements…", "Identifying important information…", "Preparing classification…"];
@@ -58,7 +58,7 @@ export function counts(r: Result | null) {
   return { all, confirmed: all.filter((p) => eff(p) === "confirmed"), unclear: all.filter((p) => eff(p) === "unclear"), missing: all.filter((p) => eff(p) === "missing") };
 }
 
-/** What Pip understood, from the real analysis result. */
+/** What Scout understood, from the real analysis result. */
 export function understood(r: Result, source: string): string {
   const c = counts(r);
   const words = source.trim().split(/\s+/).filter(Boolean).length;

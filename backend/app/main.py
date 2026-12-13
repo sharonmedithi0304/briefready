@@ -265,7 +265,7 @@ class CompanionRequest(BaseModel):
 
 @app.post("/api/companion")
 async def companion(body: CompanionRequest, request: Request, response: Response):
-    """Pip's typed Q&A. The key never leaves the server; without one the client shows local explanations."""
+    """Scout's typed Q&A. The key never leaves the server; without one the client shows local explanations."""
     remaining = throttle(_client_key(request, "companion:"), 30)
     response.headers["X-RateLimit-Remaining"] = str(remaining)
     key = (os.getenv("GEMINI_API_KEY") or "").strip()

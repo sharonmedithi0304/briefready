@@ -4,6 +4,8 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { readinessOf, SAMPLES, savedFor } from "./model";
 import { runTour } from "./tour";
+import { buildScout, HOVER, newFace } from "./companion/scoutModel";
+import { brain } from "./companion/brain";
 
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const ease = (x: number) => { x = clamp(x); return x * x * (3 - 2 * x); };
@@ -62,67 +64,20 @@ function pill(text: string, color: string, mark: string) {
 
 const mat = (color: number, o: Partial<THREE.MeshStandardMaterialParameters> = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.32, metalness: 0.12, ...o });
 
-function makeRobot(accent: number) {
-  const g = new THREE.Group();
-  const hull = mat(0x23455a, { metalness: 0.55, roughness: 0.38 }), hull2 = mat(0x172f40, { metalness: 0.5, roughness: 0.45 });
-  const dark = mat(0x07090f, { roughness: 0.2, metalness: 0.5 }), steel = mat(0x9aa4b8, { metalness: 0.85, roughness: 0.28 }), rubber = mat(0x101218, { roughness: 0.9, metalness: 0.1 });
-  const glow = new THREE.MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: 0.85 });
-  const amber = new THREE.MeshStandardMaterial({ color: 0xffc24b, emissive: 0xffc24b, emissiveIntensity: 1.4 });
-  const add = <T extends THREE.Object3D>(o: T, parent: THREE.Object3D = g): T => { parent.add(o); return o; };
-  const at = <T extends THREE.Object3D>(o: T, x: number, y: number, z: number) => { o.position.set(x, y, z); return o; };
-
-  // Tracked base: two tread units on short struts
-  for (const s of [-1, 1]) {
-    const unit = add(new THREE.Group()); unit.position.set(s * 0.88, 0.34, 0);
-    add(new THREE.Mesh(new RoundedBoxGeometry(0.46, 0.62, 1.7, 3, 0.2), rubber), unit);
-    for (let i = 0; i < 7; i++) add(at(new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.07, 0.12), hull2), 0, 0.33, -0.72 + i * 0.24), unit);
-    for (const z of [-0.62, 0, 0.62]) { const w = add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.5, 20), hull), s * 0.0, 0, z), unit) as THREE.Mesh; w.rotation.z = Math.PI / 2; const ring = add(at(new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.025, 8, 20), glow), s * 0.26, 0, z), unit); ring.rotation.y = Math.PI / 2; }
-    const strut = add(new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.5, 12), steel)); strut.rotation.z = Math.PI / 2; strut.position.set(s * 0.58, 0.72, 0);
-  }
-
-  // Octagonal armoured body
-  const body = add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.82, 0.95, 1.0, 8, 1), hull), 0, 1.3, 0)) as THREE.Mesh; body.rotation.y = Math.PI / 8;
-  add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.97, 0.97, 0.08, 8), dark), 0, 1.02, 0)).rotation.y = Math.PI / 8;
-  add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.8, 0.24, 8), hull2), 0, 1.92, 0)).rotation.y = Math.PI / 8;
-  // Chest plate with name tag
-  add(at(new THREE.Mesh(new RoundedBoxGeometry(0.9, 0.38, 0.06, 3, 0.05), dark), 0, 1.38, 0.9));
-  const tc = document.createElement("canvas"); tc.width = 256; tc.height = 96; { const c = tc.getContext("2d")!; c.fillStyle = "#06090f"; c.fillRect(0, 0, 256, 96); c.fillStyle = "#43e6a0"; c.font = "800 52px Inter, system-ui, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("SCOUT", 138, 50); c.fillStyle = "#ffc24b"; for (let i = 0; i < 3; i++) c.fillRect(22 + i * 11, 28, 6, 40); }
-  const tt = new THREE.CanvasTexture(tc); tt.colorSpace = THREE.SRGBColorSpace;
-  add(at(new THREE.Mesh(new THREE.PlaneGeometry(0.82, 0.3), new THREE.MeshBasicMaterial({ map: tt })), 0, 1.38, 0.94));
-  for (const [x, y] of [[-0.55, 1.0], [0.55, 1.0], [-0.62, 1.62], [0.62, 1.62]]) add(at(new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.3, 0.04), glow), x, y, 0.82)).rotation.y = x < 0 ? 0.4 : -0.4;
-  add(at(new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.06, 0.03), amber), 0.5, 1.5, 0.94));
-
-  // Neck + binocular head
-  add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.26, 0.3, 14), steel), 0, 2.12, 0));
-  const head = add(new THREE.Group()); head.position.y = 2.55;
-  add(new THREE.Mesh(new RoundedBoxGeometry(1.55, 0.72, 0.9, 5, 0.3), hull), head);
-  add(at(new THREE.Mesh(new RoundedBoxGeometry(1.2, 0.06, 0.7, 2, 0.03), hull2), 0, 0.37, 0.05), head);
-  const eyes: THREE.Mesh[] = [];
-  for (const s of [-1, 1]) {
-    const barrel = add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.34, 0.4, 24), dark), s * 0.38, 0, 0.52), head) as THREE.Mesh; barrel.rotation.x = Math.PI / 2;
-    const ring = add(at(new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.04, 10, 28), steel), s * 0.38, 0, 0.72), head); ring.rotation.y = 0;
-    const lensBg = add(at(new THREE.Mesh(new THREE.CircleGeometry(0.27, 24), new THREE.MeshBasicMaterial({ color: 0x04060a })), s * 0.38, 0, 0.725), head); void lensBg;
-    const eye = add(at(new THREE.Mesh(new THREE.CircleGeometry(0.19, 24), new THREE.MeshBasicMaterial({ color: accent })), s * 0.38, 0, 0.735), head) as THREE.Mesh; eyes.push(eye);
-    add(at(new THREE.Mesh(new THREE.CircleGeometry(0.07, 14), new THREE.MeshBasicMaterial({ color: 0xd8fff0 })), s * 0.38 - 0.05, 0.06, 0.745), head);
-  }
-  add(at(new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.05, 0.03), amber), 0, -0.2, 0.46), head);
-  // Antenna
-  add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.7, 8), steel), 0.55, 0.62, -0.1), head);
-  const tip = add(at(new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 12), glow), 0.55, 1.0, -0.1), head);
-
-  // Arms with claws: group rotates at the shoulder (rotation.z), claws open and close
-  const arms: THREE.Group[] = [], claws: THREE.Group[][] = [];
-  for (const s of [-1, 1]) {
-    const a = add(new THREE.Group()); a.position.set(s * 1.0, 1.55, 0.05);
-    add(new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 16), steel), a);
-    add(at(new THREE.Mesh(new RoundedBoxGeometry(0.26, 0.62, 0.26, 3, 0.07), hull), 0, -0.4, 0), a);
-    add(at(new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 14), steel), 0, -0.74, 0), a);
-    add(at(new THREE.Mesh(new RoundedBoxGeometry(0.22, 0.5, 0.22, 3, 0.06), hull2), 0, -1.02, 0), a);
-    const pr: THREE.Group[] = [];
-    for (const k of [-1, 1]) { const f = add(at(new THREE.Group(), 0, -1.28, 0), a) as THREE.Group; add(at(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.34, 0.1), steel), k * 0.07, -0.15, 0), f).rotation.z = k * -0.12; pr.push(f); }
-    arms.push(a); claws.push(pr);
-  }
-  return { g, head, eyes, arms, glow, claws, tip };
+/** The on-stage Scout: the shared model, driven by the story. The origin of `g` is the bottom of the hover ring. */
+function makeRobot() {
+  const rig = buildScout(); rig.root.position.y = HOVER;
+  const g = new THREE.Group(); g.add(rig.root);
+  const face = newFace(); let blink = 0, next = 2.5, last = 0;
+  return {
+    g, rig, head: rig.head, arms: [rig.arms[0].sh, rig.arms[1].sh], elbowR: rig.arms[1].el,
+    /** Redraws the visor: eyes follow the lens, the mouth moves while Scout is speaking. */
+    look(t: number, o: { gx: number; eye: number; happy: number; speaking: boolean }) {
+      const dt = Math.min(0.1, t - last); last = t; blink = Math.max(0, blink - dt / 0.13); next -= dt; if (next <= 0) { blink = 1; next = 2.4 + Math.random() * 3; }
+      face.gx = o.gx; face.eye = o.eye; face.happy = o.happy; face.open = o.speaking ? 0.4 + 0.6 * Math.abs(Math.sin(t * 13)) : 0;
+      rig.update(face, blink, t); rig.bulb.scale.setScalar(1 + 0.12 * Math.sin(t * 5));
+    },
+  };
 }
 
 export default function Crew3D({ onReady }: { onReady?: () => void }) {
@@ -300,7 +255,7 @@ export default function Crew3D({ onReady }: { onReady?: () => void }) {
     canvas.addEventListener("pointermove", onMove); canvas.addEventListener("click", onClick); const onLeave = () => showTip(new PointerEvent("pointerleave"), null); canvas.addEventListener("pointerleave", onLeave);
 
     // Mini robot: watches the lens
-    const bot = makeRobot(0x43e6a0); bot.g.scale.setScalar(0.46); bot.g.position.set(3.7, -0.1, 1.2); bot.g.rotation.y = 0.3; scene.add(bot.g);
+    const bot = makeRobot(); bot.g.scale.setScalar(0.8); bot.g.position.set(3.7, -0.1, 1.2); bot.g.rotation.y = 0.3; scene.add(bot.g);
 
     // Dust
     const N = 90, dp = new Float32Array(N * 3); for (let i = 0; i < N; i++) { dp[i * 3] = (Math.random() - 0.5) * 18; dp[i * 3 + 1] = Math.random() * 8; dp[i * 3 + 2] = (Math.random() - 0.5) * 12; }
@@ -367,12 +322,12 @@ export default function Crew3D({ onReady }: { onReady?: () => void }) {
       });
       // verdict stamp above the finished tower
       const vd = back((p - 0.9) / 0.08); stamp.scale.set(vd * 4.6, vd * 4.6 * 210 / 900, 1); stamp.position.y = 7.3 + Math.sin(t * 1.5) * 0.04;
-      // robot watches
-      lens.getWorldPosition(wp); const dx = wp.x - bot.g.position.x;
-      bot.g.position.x = camTgt.x + camera.aspect * (1.4 - 2.85 * ease((p - 0.28) / 0.06)); bot.g.position.y = -0.1 + Math.sin(t * 1.8) * 0.02; bot.head.rotation.y = clamp(Math.atan2(dx, 9), -0.6, 0.6); bot.head.rotation.x = -0.1;
-      const raise = onPaper ? 1 : p > 0.9 ? 0.6 : 0; bot.arms[0].rotation.z = -0.22 - Math.sin(t * 1.5) * 0.04; bot.arms[1].rotation.z += ((0.22 + raise * (1.9 + Math.sin(t * 4) * 0.12)) - bot.arms[1].rotation.z) * 0.12;
-      const clawOpen = 0.18 + (onPaper ? 0.3 + Math.sin(t * 6) * 0.22 : Math.sin(t * 1.3) * 0.05); bot.claws.forEach((cl, n) => { cl[0].rotation.z = clawOpen * (n ? 1 : 1); cl[1].rotation.z = -clawOpen; });
-      bot.tip.scale.setScalar(1 + 0.25 * Math.sin(t * 5)); bot.eyes.forEach((e) => { e.scale.setScalar(1 + (onPaper ? 0.1 * Math.sin(t * 8) : 0)); });
+      // Scout watches the lens; it waves when it greets and its mouth moves while it speaks (shared with the companion voice)
+      lens.getWorldPosition(wp); const dx = wp.x - bot.g.position.x; const say = brain.get(), wave = say.anim === "greeting";
+      bot.g.position.x = camTgt.x + camera.aspect * (1.4 - 2.85 * ease((p - 0.28) / 0.06)); bot.g.position.y = -0.1 + Math.sin(t * 1.8) * 0.02; bot.head.rotation.y = clamp(Math.atan2(dx, 9), -0.6, 0.6); bot.head.rotation.x = -0.05;
+      const raise = onPaper ? 1 : p > 0.9 ? 0.6 : 0; bot.arms[0].rotation.z = -0.4 - Math.sin(t * 1.5) * 0.04;
+      bot.arms[1].rotation.z += ((wave ? 2.5 : 0.4 + raise * (1.7 + Math.sin(t * 4) * 0.1)) - bot.arms[1].rotation.z) * 0.12; bot.elbowR.rotation.z += ((wave ? Math.sin(t * 9) * 0.5 : 0) - bot.elbowR.rotation.z) * 0.3;
+      bot.look(t, { gx: clamp(dx / 4, -1, 1), eye: onPaper ? 0.8 : 1, happy: wave ? 0.7 : p > 0.92 ? 0.8 : 0, speaking: say.speaking });
       dust.rotation.y = t * 0.01;
       const ci = CAPTIONS.reduce((a, c, n) => (p >= c.at ? n : a), 0); if (ci !== capNow) { capNow = ci; setCap(ci); }
       renderer.render(scene, camera);
@@ -382,11 +337,13 @@ export default function Crew3D({ onReady }: { onReady?: () => void }) {
       canvas.removeEventListener("pointerleave", onLeave); canvas.removeEventListener("pointermove", onMove); canvas.removeEventListener("click", onClick); api.current = null;
       cancelAnimationFrame(raf); removeEventListener("resize", fit); removeEventListener("scroll", onScroll); io.disconnect();
       scene.traverse((o) => { const m = o as THREE.Mesh; m.geometry?.dispose?.(); const mt = m.material as THREE.Material | THREE.Material[] | undefined; (Array.isArray(mt) ? mt : mt ? [mt] : []).forEach((x) => { (x as THREE.MeshBasicMaterial).map?.dispose?.(); x.dispose(); }); });
-      cardTex.dispose(); gridTex.dispose(); retTex.dispose(); pm.dispose(); renderer.dispose();
+      bot.rig.dispose(); cardTex.dispose(); gridTex.dispose(); retTex.dispose(); pm.dispose(); renderer.dispose();
     };
   }, [result, sample, onReady]);
 
-  const tour = () => runTour(box.current);
+  // Scout narrates the story. Captions are announced on a window event so the companion voice can read them out during "Watch the lens work".
+  useEffect(() => { const k = CAPTIONS[cap]; if (k.text) window.dispatchEvent(new CustomEvent("br-caption", { detail: { cap, title: k.title, text: k.text } })); }, [cap]);
+  const tour = () => { const o = brain.startLens(); runTour(box.current, { ...o, onEnd: (cancelled) => brain.endLens(cancelled) }); };
   const c = CAPTIONS[cap];
 
   return (

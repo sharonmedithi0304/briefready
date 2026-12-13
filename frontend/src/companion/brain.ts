@@ -28,7 +28,7 @@ function pickVoice(): SpeechSynthesisVoice | null {
   return en.find((x) => x.default) ?? en[0] ?? null;
 }
 
-/** Shared, app-level companion state. One instance for the whole session, so Pip never resets between sections. */
+/** Shared, app-level companion state. One instance for the whole session, so Scout never resets between sections. */
 export class Brain {
   private snap: Snap = {
     stage: "welcome", stageLabel: STAGE_LABEL.welcome, screen: "landing", anim: "idle", line: "", spoken: 0, speaking: false, status: "",
@@ -46,6 +46,41 @@ export class Brain {
   private unlocked = false;
   private pending: Line | null = null;
   actions: { fillSample?: () => void } = {};
+  private lens = false;
+  private lensPhase = -1;
+
+  constructor() {
+    if (typeof window === "undefined") return;
+    window.addEventListener("br-caption", this.onCaption as EventListener);
+    window.addEventListener("br-station", this.onStation as EventListener);
+  }
+
+  // ---------- "Watch the lens work": Scout explains the landing story as it scrolls ----------
+  /** Returns slower scroll timings so each step is read out before the next appears. */
+  startLens() {
+    this.lens = true; this.lensPhase = -1; this.set({ options: [], stageLabel: "The lens" });
+    void this.play([{ text: "Let me show you how BriefReady works. Watch the lens read a client message.", anim: "explaining", speak: true, target: null }]);
+    return { crewMs: 44000, stationMs: 32000 };
+  }
+  endLens(cancelled: boolean) {
+    if (!this.lens) return;
+    this.lens = false; this.promptSeen = true;
+    if (this.ctx) this.set({ stageLabel: STAGE_LABEL[stageOf(this.ctx)] });
+    if (cancelled) { this.token++; this.stopSpeech(); this.set({ anim: "idle", spoken: 1 }); return; }
+    void this.play([{ text: "That's the whole loop! Now paste your own client request here and I'll read it with you.", anim: "happy", speak: true, target: "#request", after: "idle" }]);
+  }
+  private onCaption = (e: Event) => {
+    if (!this.lens) return;
+    const d = (e as CustomEvent<{ title: string; text: string }>).detail;
+    void this.play([{ text: `${d.title}. ${d.text}`, anim: "explaining", speak: true, target: null }]);
+  };
+  private onStation = (e: Event) => {
+    if (!this.lens) return;
+    const d = (e as CustomEvent<{ phase: number; word: string; text: string }>).detail;
+    if (d.phase === this.lensPhase) return;
+    this.lensPhase = d.phase;
+    void this.play([{ text: `Step ${d.phase + 1}, ${d.word}. ${d.text}`, anim: "explaining", speak: true, target: null }]);
+  };
 
   subscribe = (fn: () => void) => { this.subs.add(fn); return () => { this.subs.delete(fn); }; };
   get = () => this.snap;
@@ -178,6 +213,7 @@ export class Brain {
   }
 
   private onPromptVisible() {
+    if (this.lens) return;
     this.promptSeen = true;
     if (this.snap.mode === "tour") return; // the tour narrates this itself
     // Passive scrolling should not interrupt: show it quietly, with a play button.
@@ -276,4 +312,5 @@ const sameStage = (a: Screen, b: Screen) => stageOf({ screen: a, busy: false, tr
 
 export const brain = new Brain();
 export const useBrain = () => useSyncExternalStore(brain.subscribe, brain.get, brain.get);
+
 

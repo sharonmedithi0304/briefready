@@ -1,4 +1,4 @@
-/* Pip, the persistent AI companion. Uses the app's theme tokens so it follows light and dark. */
+/* Scout, the persistent AI companion. Uses the app's theme tokens so it follows light and dark. */
 :root { --pip-cyan:#63e8ff; --pip-w:320px; }
 body { transition:padding-right .3s ease; }
 @media (min-width:1100px) { body.pip-open { padding-right:calc(var(--pip-w) + 36px); } body.pip-landing #try { padding-right:calc(var(--pip-w) + 36px); } }
@@ -15,7 +15,8 @@ body { transition:padding-right .3s ease; }
 :root[data-theme="light"] .pip-name em { color:#0a7d98; }
 .pip-ctl { display:flex; gap:4px; align-items:center; }
 .pip-ic { width:30px; height:30px; padding:0; display:grid; place-items:center; border-radius:50%; background:transparent; }
-.pip-stage { position:relative; height:clamp(150px,24vh,220px); margin:0 8px; }
+.pip-stage { position:relative; height:clamp(170px,27vh,250px); margin:0 8px; }
+.pip-body { display:flex; flex-direction:column; min-height:0; overflow:auto; }
 .pip-canvas,.pip-flat { width:100%; height:100%; }
 .pip-stage::after { content:""; position:absolute; inset:auto 18% 6px; height:14px; border-radius:50%; background:radial-gradient(closest-side,color-mix(in srgb,var(--pip-cyan) 38%,transparent),transparent); pointer-events:none; }
 .pip-talk { padding:4px 16px 8px; min-height:88px; }
@@ -41,15 +42,22 @@ body { transition:padding-right .3s ease; }
 .pip-ring { position:fixed; z-index:30; pointer-events:none; border-radius:16px; border:2px solid var(--pip-cyan); box-shadow:0 0 0 5px color-mix(in srgb,var(--pip-cyan) 16%,transparent),0 0 30px color-mix(in srgb,var(--pip-cyan) 38%,transparent); transition:left .25s,top .25s,width .25s,height .25s; animation:pip-ring 1.8s ease-in-out infinite; }
 @keyframes pip-ring { 50% { box-shadow:0 0 0 9px color-mix(in srgb,var(--pip-cyan) 8%,transparent),0 0 40px color-mix(in srgb,var(--pip-cyan) 24%,transparent); } }
 
-/* minimised: a floating robot avatar */
-.pip.min { width:auto; max-height:none; background:none; border:0; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; align-items:flex-end; gap:8px; overflow:visible; }
-.pip-avatar { width:92px; height:92px; padding:0; border-radius:50%; overflow:hidden; border:1px solid color-mix(in srgb,var(--pip-cyan) 45%,var(--line)); background:color-mix(in srgb,var(--panel) 85%,transparent); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); box-shadow:0 14px 34px var(--shadow),0 0 0 4px color-mix(in srgb,var(--pip-cyan) 12%,transparent); }
-.pip-bubble { max-width:260px; padding:10px 14px; border-radius:16px 16px 4px 16px; text-align:left; font:500 .8rem/1.4 Inter,system-ui; background:var(--pop); border:1px solid var(--line); box-shadow:0 10px 30px var(--shadow); }
+/* minimised: the same robot becomes a floating avatar */
+.pip.min { width:auto; max-height:none; background:none; border:0; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; flex-direction:row; align-items:flex-end; gap:8px; overflow:visible; }
+.pip.min .pip-head, .pip.min .pip-body { display:none; }
+.pip.min .pip-stage { flex:none; width:92px; height:92px; margin:0; border-radius:50%; overflow:hidden; cursor:pointer; order:2; border:1px solid color-mix(in srgb,var(--pip-cyan) 45%,var(--line)); background:color-mix(in srgb,var(--panel) 85%,transparent); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); box-shadow:0 14px 34px var(--shadow),0 0 0 4px color-mix(in srgb,var(--pip-cyan) 12%,transparent); }
+.pip.min .pip-stage::after { display:none; }
+.pip-bubble { order:1; max-width:260px; padding:10px 14px; border-radius:16px 16px 4px 16px; text-align:left; font:500 .8rem/1.4 Inter,system-ui; background:var(--pop); border:1px solid var(--line); box-shadow:0 10px 30px var(--shadow); }
+/* the landing story already shows its own Scout: the panel hides its robot so Scout is on screen once */
+.pip.story .pip-stage { display:none; }
+.pip.story:not(.min) .pip-head { padding-top:14px; }
+.pip-pill { order:2; display:flex; align-items:center; gap:8px; padding:8px 14px; border-radius:999px; font-weight:600; background:var(--pop); border:1px solid color-mix(in srgb,var(--pip-cyan) 40%,var(--line)); box-shadow:0 10px 30px var(--shadow); }
+.pip-pill i { width:9px; height:9px; border-radius:50%; background:var(--pip-cyan); animation:pip-pulse 1.4s ease-in-out infinite; }
 
-/* flat fallback robot */
-.pip-flat svg { width:100%; height:100%; } .pip-flat .pf-head { transform-origin:100px 130px; animation:pf-bob 3.2s ease-in-out infinite; } .pip-flat .pf-eye { transform-box:fill-box; transform-origin:center; animation:pf-blink 4s infinite; }
-@keyframes pf-bob { 50% { transform:translateY(-4px) rotate(1.5deg); } } @keyframes pf-blink { 94%,100% { transform:scaleY(.1); } }
-.pip-flat.a-thinking .pf-head,.pip-flat.a-confused .pf-head { transform:rotate(-8deg); } .pip-flat.a-celebrating svg { animation:pf-hop .5s ease-in-out infinite; } @keyframes pf-hop { 50% { transform:translateY(-8px); } }
+/* SVG Scout (rail + no-WebGL fallback) */
+.pip-stage .scout-svg { width:100%; height:100%; } .scout-svg .rb-body { transform-origin:55px 70px; animation:sb-bob 3.2s ease-in-out infinite; } .scout-svg .rb-eye { transform-box:fill-box; transform-origin:center; animation:sb-blink 4.2s infinite; } .scout-svg .rb-tip { animation:sb-tip 1.6s ease-in-out infinite; }
+@keyframes sb-bob { 50% { transform:translateY(-2px) rotate(1deg); } } @keyframes sb-blink { 94%,100% { transform:scaleY(.1); } } @keyframes sb-tip { 50% { opacity:.55; } }
+.scout-svg.a-celebrating .rb-body { animation:sb-hop .5s ease-in-out infinite; } @keyframes sb-hop { 50% { transform:translateY(-6px); } }
 
 @media (max-width:1099px) { .pip:not(.min) { right:12px; bottom:12px; } }
 @media (max-height:700px) { .pip-stage { height:130px; } .pip-talk { min-height:70px; } }

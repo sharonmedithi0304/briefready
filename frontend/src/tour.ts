@@ -5,7 +5,7 @@ let raf = 0;
 
 export function cancelTour() { cancelAnimationFrame(raf); document.documentElement.style.scrollBehavior = ""; }
 
-export function runTour(crew: HTMLElement | null, opts: { crewMs?: number; stationMs?: number } = {}) {
+export function runTour(crew: HTMLElement | null, opts: { crewMs?: number; stationMs?: number; onEnd?: (cancelled: boolean) => void } = {}) {
   cancelTour();
   const y = (el: Element | null) => (el ? el.getBoundingClientRect().top + scrollY : 0);
   const crewTop = y(crew), crewSpan = (crew?.offsetHeight ?? 0) - innerHeight;
@@ -20,8 +20,10 @@ export function runTour(crew: HTMLElement | null, opts: { crewMs?: number; stati
     [stTop + stSpan, end, 2600, true],
   ];
   const root = document.documentElement; root.style.scrollBehavior = "auto";
-  const stop = () => { cancelTour(); ["wheel", "touchstart", "keydown", "mousedown"].forEach((e) => removeEventListener(e, stop)); };
-  ["wheel", "touchstart", "keydown", "mousedown"].forEach((e) => addEventListener(e, stop, { passive: true }));
+  let done = false;
+  const finish = (cancelled: boolean) => { if (done) return; done = true; cancelTour(); ["wheel", "touchstart", "keydown", "mousedown"].forEach((e) => removeEventListener(e, onUser)); opts.onEnd?.(cancelled); };
+  const onUser = () => finish(true);
+  ["wheel", "touchstart", "keydown", "mousedown"].forEach((e) => addEventListener(e, onUser, { passive: true }));
   const t0 = performance.now(), total = segs.reduce((a, s) => a + s[2], 0);
   scrollTo({ top: segs[0][0], behavior: "instant" as ScrollBehavior });
   const step = (now: number) => {
@@ -29,7 +31,7 @@ export function runTour(crew: HTMLElement | null, opts: { crewMs?: number; stati
     for (const [a, b, ms, e] of segs) { if (t <= ms) { yy = a + (b - a) * (e ? ease(clamp(t / ms)) : clamp(t / ms)); break; } t -= ms; }
     scrollTo({ top: yy, behavior: "instant" as ScrollBehavior });
     if (now - t0 < total) raf = requestAnimationFrame(step);
-    else { stop(); document.querySelector<HTMLTextAreaElement | HTMLInputElement>("#try textarea, #try input")?.focus({ preventScroll: true }); }
+    else { finish(false); document.querySelector<HTMLTextAreaElement | HTMLInputElement>("#try textarea, #try input")?.focus({ preventScroll: true }); }
   };
   raf = requestAnimationFrame(step);
 }

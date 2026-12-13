@@ -1,4 +1,4 @@
-"""Pip companion endpoint: key stays server-side, injection is fenced, failures degrade to offline."""
+"""Scout companion endpoint: key stays server-side, injection is fenced, failures degrade to offline."""
 import asyncio
 import json
 
