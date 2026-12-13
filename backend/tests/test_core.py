@@ -456,3 +456,34 @@ def test_gemini_extraction_result_cache(monkeypatch):
     assert hit is not None and hit["cached"] is True and hit["latency_ms"] == 0
     clear_model_cache()
     assert _get_cached_result(BAKERY, True) is None
+
+
+def test_voice_budget_30Thousand_is_confirmed_in_ai_and_offline_modes():
+    voice = "i am starting a gym and budget is 30Thousand"
+    # Offline keyword extraction confirms 30Thousand as budget.
+    off = analyze(voice, keywords(voice))
+    b_off = next(p for p in off["points"] if p["category"] == "budget")
+    assert b_off["status"] == "confirmed"
+    assert "30Thousand" in b_off["quotes"][0]
+
+    # Even if Gemini flags missing currency as vague=True, engine confirms stated concrete amount.
+    ai_res = analyze(voice, [{"category": "budget", "quote": "budget is 30Thousand", "vague": True, "reason": "currency is not specified"}])
+    b_ai = next(p for p in ai_res["points"] if p["category"] == "budget")
+    assert b_ai["status"] == "confirmed" and b_ai["risk"] == "Low"
+
+
+def test_voice_spoken_numbers_merged_tokens_and_hedges():
+    voice = "We want a 4pages website, budget is thirty thousand rupees, launch by 15th of January 2027."
+    res = analyze(voice, keywords(voice))
+    by_cat = {p["category"]: p for p in res["points"]}
+    assert by_cat["scope"]["status"] == "confirmed"
+    assert by_cat["budget"]["status"] == "confirmed"
+    assert by_cat["deadline"]["status"] == "confirmed"
+
+    # Hedged numeric budget stays unclear.
+    hedged = analyze("Need a website, budget maybe 30k.", [{"category": "budget", "quote": "maybe 30k", "vague": True}])
+    assert next(p for p in hedged["points"] if p["category"] == "budget")["status"] == "unclear"
+
+    # Digit-letter spacing mismatch from voice still verifies against original span.
+    span = find_span("budget is 30Thousand", "budget is 30 thousand")
+    assert span is not None and "budget is 30Thousand"[span[0]:span[1]] == "budget is 30Thousand"

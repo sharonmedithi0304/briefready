@@ -13,6 +13,39 @@ from .rules import (
 from .verify import find_all_spans, find_span
 
 RANK = {"High": 0, "Medium": 1, "Low": 2}
+_HEDGE_WORDS = re.compile(
+    r"\b(?:maybe|not sure|unsure|tbd|depends|rough|roughly|ballpark|cheap|affordable|tight|flexible|fair|negotiable|guess|between)\b",
+    re.IGNORECASE,
+)
+_CONCRETE_BUDGET = re.compile(
+    r"(?:\d[\d,]*(?:\.\d+)?\s*(?:[kKmM]|thousands?|lakhs?|crores?|millions?|inr|usd|eur|gbp|rs\.?|rupees|dollars|bucks)?|"
+    r"\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)\s*"
+    r"(?:k|thousands?|lakhs?|crores?|hundred|million)\b)",
+    re.IGNORECASE,
+)
+_CONCRETE_SCOPE = re.compile(
+    r"\b(?:\d+|one|single|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s*(?:pages?|screens?)\b",
+    re.IGNORECASE,
+)
+_CONCRETE_DATE = re.compile(
+    r"\b(?:\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/\d{2,4}|"
+    r"\d{1,2}(?:st|nd|rd|th)?(?:\s+of)?\s+(?:january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)|"
+    r"(?:january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)\s+\d{1,2}(?:st|nd|rd|th)?)\b",
+    re.IGNORECASE,
+)
+
+
+def _is_concrete_override(category: str, exact: str) -> bool:
+    """Confirm numeric/voice-dictated budgets, page counts, or calendar dates when unhedged."""
+    if _HEDGE_WORDS.search(exact):
+        return False
+    if category == "budget":
+        return bool(_CONCRETE_BUDGET.search(exact))
+    if category == "scope":
+        return bool(_CONCRETE_SCOPE.search(exact))
+    if category == "deadline":
+        return bool(_CONCRETE_DATE.search(exact))
+    return False
 PRICE_ASK = re.compile(
     r"[^.!?\n]*\b("
     r"(give|send)\s+(us|me)\s+(a\s+|an\s+)?(price|quote|estimate)|"
@@ -132,7 +165,7 @@ def analyze(text: str, candidates: list[dict]) -> dict:
                     risk_factors=[f"Vague qualifier '{term}' prevents accurate scoping"],
                 )
             )
-        elif item.get("vague") is True:
+        elif item.get("vague") is True and not _is_concrete_override(category, exact):
             model_reason = item.get("reason")
             note = model_reason.strip() if isinstance(model_reason, str) and model_reason.strip() else "Stated, but not specific."
             points.append(
