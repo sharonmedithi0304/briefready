@@ -236,7 +236,7 @@ export default function Companion({ go, demo, ...w }: Workflow & TourApp) {
     const onScene = (e: Event) => {
       const { step, title, text } = (e as CustomEvent<{ step: number; title: string; text: string }>).detail;
       setScene(step);
-      if (step > 0 && !busy()) tell({ lines: [`${title}. ${text}`], spots: [{ sel: ".crew-cap", side: "above" }] });
+      if (step > 0 && !busy()) say([`${title}. ${text}`]);
     };
     addEventListener("br-scene", onScene);
     const onPhase = (e: Event) => {
@@ -251,14 +251,16 @@ export default function Companion({ go, demo, ...w }: Workflow & TourApp) {
   // The line being spoken decides where the robot is.
   const at = narration ? Math.min(narration.at, narration.lines.length - 1) : 0;
   const line = narration?.lines[at];
-  const spot: Spot | null = tour.stopAt
+  // On the opening screen the story's own robot does the explaining: ours steps out of the way.
+  const hero = w.screen === "landing" && scene >= 0;
+  useEffect(() => { dispatchEvent(new CustomEvent("br-talk", { detail: hero && talking })); }, [hero, talking]);
+  const spot: Spot | null = hero ? null : tour.stopAt
     ? tour.stopAt.spots?.[at] ?? { sel: tour.stopAt.target.find((t) => document.querySelector(t)) ?? tour.stopAt.target[0] }
     : talking && line && spots.current.has(line) ? spots.current.get(line)!
     : phase >= 0 ? phaseTalk(phase).spots[0] // the robot rides the Scan to Watch rail, speaking or not
-    : scene > 1 ? { sel: ".crew-cap", side: "above" as const } // and stays by the story caption
     : talking && narration!.id > 0 ? SCREEN_SPOT[w.screen] : null;
   const cardBox = useRef<HTMLDivElement>(null);
-  const place = useFloat(spot, cardBox, touring ? 300 : 250);
+  const place = useFloat(spot, cardBox, touring ? 300 : 250, hero);
 
   // Highlight it, and tap it if the page should react too.
   useEffect(() => {
@@ -333,7 +335,7 @@ export default function Companion({ go, demo, ...w }: Workflow & TourApp) {
           </div>
         </aside>
       )}
-      <div className={`buddy ${touring ? "touring" : ""} ${open ? "chatting" : ""} ${asleep ? "asleep" : ""}`}
+      <div className={`buddy ${touring ? "touring" : ""} ${open ? "chatting" : ""} ${asleep ? "asleep" : ""} ${hero ? "corner" : ""}`}
         style={{ width: place.w, height: place.h, transform: `translate3d(${place.x}px,${place.y}px,0)`, "--cx": `${place.cx}px`, "--cy": `${place.cy}px` } as React.CSSProperties}>
         {card && (
           <div ref={cardBox} className="buddy-card tour-card" role="dialog" aria-label={`Guided tour: ${card.title}`}>

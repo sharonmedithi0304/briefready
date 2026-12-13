@@ -80,6 +80,12 @@ export default function Crew3D({ onReady }: { onReady?: () => void }) {
   const result = savedFor(sample)?.analysis;
   const box = useRef<HTMLElement>(null), cv = useRef<HTMLCanvasElement>(null), word = useRef<HTMLDivElement>(null), hero = useRef<HTMLDivElement>(null), bar = useRef<HTMLElement>(null);
   const prog = useRef(0);
+  const talking = useRef(false); // the narration is speaking, so this robot gestures
+  useEffect(() => {
+    const on = (e: Event) => { talking.current = (e as CustomEvent<boolean>).detail; };
+    addEventListener("br-talk", on);
+    return () => removeEventListener("br-talk", on);
+  }, []);
   const [cap, setCap] = useState(0);
   const api = useRef<{ answer: (i: number, t: string) => void } | null>(null);
   const [sel, setSel] = useState<{ i: number; title: string; question: string; status: string } | null>(null);
@@ -319,8 +325,8 @@ export default function Crew3D({ onReady }: { onReady?: () => void }) {
       const vd = back((p - 0.9) / 0.08); stamp.scale.set(vd * 4.6, vd * 4.6 * 210 / 900, 1); stamp.position.y = 7.3 + Math.sin(t * 1.5) * 0.04;
       // robot watches
       lens.getWorldPosition(wp); const dx = wp.x - bot.g.position.x;
-      bot.g.position.x = camTgt.x + camera.aspect * (1.4 - 2.85 * ease((p - 0.28) / 0.06)); bot.g.position.y = -0.1 + Math.sin(t * 1.8) * 0.02; bot.head.rotation.y = clamp(Math.atan2(dx, 9), -0.35, 0.35); bot.head.rotation.x = -0.1;
-      const raise = onPaper ? 1 : p > 0.9 ? 0.6 : 0; bot.arms[0].rotation.z = -0.22 - Math.sin(t * 1.5) * 0.04; bot.arms[1].rotation.z += ((0.22 + raise * (1.9 + Math.sin(t * 4) * 0.12)) - bot.arms[1].rotation.z) * 0.12;
+      bot.g.position.x = camTgt.x + camera.aspect * (1.4 - 2.85 * ease((p - 0.28) / 0.06)); bot.g.position.y = -0.1 + Math.sin(t * 1.8) * 0.02; bot.head.rotation.y = clamp(Math.atan2(dx, 9), -0.35, 0.35); bot.head.rotation.x = -0.1 + (talking.current ? Math.sin(t * 7) * 0.06 : 0);
+      const raise = onPaper ? 1 : p > 0.9 || talking.current ? 0.6 : 0; bot.arms[0].rotation.z = -0.22 - Math.sin(t * 1.5) * 0.04; bot.arms[1].rotation.z += ((0.22 + raise * (1.9 + Math.sin(t * 4) * 0.12)) - bot.arms[1].rotation.z) * 0.12;
       const clawOpen = 0.18 + (onPaper ? 0.3 + Math.sin(t * 6) * 0.22 : Math.sin(t * 1.3) * 0.05); bot.claws.forEach((cl, n) => { cl[0].rotation.z = clawOpen * (n ? 1 : 1); cl[1].rotation.z = -clawOpen; });
       bot.tip.scale.setScalar(1 + 0.25 * Math.sin(t * 5)); bot.eyes.forEach((e) => { e.scale.setScalar(1 + (onPaper ? 0.1 * Math.sin(t * 8) : 0)); });
       dust.rotation.y = t * 0.01;

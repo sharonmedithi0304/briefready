@@ -20,7 +20,7 @@ function keepClear(spot: Spot | null): { must: string; nice: string } {
   return { must: spot.within ?? spot.sel, nice: "" };
 }
 
-export function placeFor(spot: Spot | null, cardW: number, cardH: number, last: { side: number }): Place {
+export function placeFor(spot: Spot | null, cardW: number, cardH: number, last: { side: number }, corner = false): Place {
   const vw = document.documentElement.clientWidth, vh = innerHeight;
   const phone = vw < 760;
   const w = phone ? 78 : 128, h = phone ? 94 : 150;
@@ -41,6 +41,9 @@ export function placeFor(spot: Spot | null, cardW: number, cardH: number, last: 
     x = clamp(x, 6, vw - w - 6);
     y = clamp(y, NAV + 2, vh - h - 6);
   }
+
+  // The opening screen has its own robot, so only the subtitles show, in the bottom-right corner.
+  if (corner) return { x, y, w, h, cx: Math.round(vw - 16 - Math.min(cardW, vw - 16) - x), cy: Math.round(vh - 16 - cardH - y) };
 
   // Try the card on every side of the robot and in the corners; take the spot that covers the least.
   const cw = Math.min(cardW, vw - 16), ch = cardH;
@@ -68,13 +71,13 @@ export function placeFor(spot: Spot | null, cardW: number, cardH: number, last: 
 }
 
 /** Follows the spot while the page scrolls or the text changes. CSS does the smooth flight between positions. */
-export function useFloat(spot: Spot | null, card: React.RefObject<HTMLElement>, fallbackW: number): Place {
+export function useFloat(spot: Spot | null, card: React.RefObject<HTMLElement>, fallbackW: number, corner: boolean): Place {
   const last = useRef({ side: 0 });
   const [place, setPlace] = useState(() => placeFor(null, fallbackW, 140, last.current));
   const key = spot ? `${spot.sel}|${spot.side}|${spot.within}` : "";
   useEffect(() => {
     const measure = () => setPlace((old) => {
-      const next = placeFor(spot, card.current?.offsetWidth || fallbackW, card.current?.offsetHeight || 140, last.current);
+      const next = placeFor(spot, card.current?.offsetWidth || fallbackW, card.current?.offsetHeight || 140, last.current, corner);
       return JSON.stringify(old) === JSON.stringify(next) ? old : next;
     });
     measure();
@@ -82,6 +85,6 @@ export function useFloat(spot: Spot | null, card: React.RefObject<HTMLElement>, 
     addEventListener("resize", measure);
     addEventListener("scroll", measure, { passive: true });
     return () => { clearInterval(timer); removeEventListener("resize", measure); removeEventListener("scroll", measure); };
-  }, [key, fallbackW]);
+  }, [key, fallbackW, corner]);
   return place;
 }
