@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Robot from "./Robot";
-import { answer, CHIPS, type Reply } from "./ask";
+import { answer, CHIPS, explainTarget, type Reply } from "./ask";
 import { explain, INTROS, SECTION_NAMES, sectionOf, type Section, type Workflow } from "./context";
 import { useNarrator } from "./narrator";
 import { adopted, analysed, SCRIPT } from "./script";
@@ -11,11 +12,13 @@ const preview = new URLSearchParams(location.search).has("robot");
 const wide = matchMedia("(min-width:1280px)");
 type Mode = "docked" | "floating";
 const ANALYSIS_SCREENS = ["worlds", "board", "radar"];
+// Scout sits open beside the risk cards on these screens. Elsewhere it waits behind the header pill.
+const ANCHORED = ["evidence", "board"];
 const PROMPT_FIELDS = '#request, [aria-label="Quick client request to analyse"]';
 const savedMute = () => { try { return localStorage.getItem("br-voice") === "off"; } catch { return false; } };
 
 const savedChoice = (mode: Mode) => {
-  try { const v = localStorage.getItem(`br-robot-${mode}`); return v === null ? undefined : v === "open"; } catch { return undefined; }
+  try { const v = localStorage.getItem(`br-scout-${mode}`); return v === null ? undefined : v === "open"; } catch { return undefined; }
 };
 
 /** Keeps a short-lived reaction until it expires. */
@@ -31,7 +34,7 @@ function useReaction() {
 
 /**
  * The application-level companion. It is rendered once, outside the screen switch, and only CSS classes
- * change between docked, floating and minimised, so the robot is never remounted.
+ * change between docked, drawer and closed, so the robot is never remounted.
  */
 export default function Companion(w: Workflow) {
   const [isWide, setWide] = useState(wide.matches);
@@ -43,13 +46,26 @@ export default function Companion(w: Workflow) {
   // Docked beside the app screens. The landing page is full width, so there it stays out of the way.
   const mode: Mode = isWide && w.screen !== "landing" ? "docked" : "floating";
   const [choice, setChoice] = useState<Partial<Record<Mode, boolean>>>(() => ({ docked: savedChoice("docked") }));
-  const open = choice[mode] ?? mode === "docked";
+  const open = choice[mode] ?? (mode === "docked" && ANCHORED.includes(w.screen));
   const openButton = useRef<HTMLButtonElement>(null), minButton = useRef<HTMLButtonElement>(null);
   function toggle(next: boolean) {
     setChoice((c) => ({ ...c, [mode]: next }));
-    try { localStorage.setItem(`br-robot-${mode}`, next ? "open" : "min"); } catch { /* storage unavailable */ }
+    try { localStorage.setItem(`br-scout-${mode}`, next ? "open" : "min"); } catch { /* storage unavailable */ }
     requestAnimationFrame(() => (next ? minButton : openButton).current?.focus({ preventScroll: true }));
   }
+
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => setSlot(document.getElementById("scout-slot")), []);
+  const [atForm, setAtForm] = useState(false);
+  useEffect(() => {
+    if (w.screen !== "landing") return;
+    const on = () => { const form = document.getElementById("try"); setAtForm(!!form && form.getBoundingClientRect().top < innerHeight * 0.6); };
+    on();
+    addEventListener("scroll", on, { passive: true });
+    addEventListener("resize", on);
+    return () => { removeEventListener("scroll", on); removeEventListener("resize", on); };
+  }, [w.screen]);
+  const showPill = w.screen !== "landing" || atForm || open;
 
   // Which part of the Evidence screen was last used. Pointing at the companion itself changes nothing.
   const [focus, setFocus] = useState<"classification" | "results">("classification");
@@ -160,6 +176,36 @@ export default function Companion(w: Workflow) {
     setTimeout(() => threadEnd.current?.scrollIntoView({ block: "nearest" }), 30);
   };
   useEffect(() => setThread([]), [w.source]); // a different brief starts a fresh conversation
+
+  // "Explain this" on a risk alert, or resting on a 3D block: summarise that one item from the verified result.
+  const [lit, setLit] = useState(0);
+  useEffect(() => {
+    if (!lit) return;
+    const timer = setTimeout(() => setLit(0), 2200);
+    return () => clearTimeout(timer);
+  }, [lit]);
+  const latest = useRef({ w, open, toggle });
+  latest.current = { w, open, toggle };
+  useEffect(() => {
+    let timer = 0;
+    const show = (id: string) => {
+      const found = explainTarget(id, latest.current.w);
+      if (!found) return;
+      setThread((t) => [...t.filter((x) => x.q !== found.q).slice(-2), found]);
+      setLit((v) => v + 1);
+      react("explaining", 2200);
+      setTimeout(() => threadEnd.current?.scrollIntoView({ block: "nearest" }), 30);
+    };
+    const onExplain = (e: Event) => {
+      const { id, hover } = (e as CustomEvent<{ id: string; hover?: boolean }>).detail;
+      clearTimeout(timer);
+      if (!hover) { if (!latest.current.open) latest.current.toggle(true); show(id); }
+      // Hovering never opens the drawer by itself, and passing over a block is ignored.
+      else if (id && latest.current.open) timer = window.setTimeout(() => show(id), 350);
+    };
+    addEventListener("br-explain", onExplain);
+    return () => { clearTimeout(timer); removeEventListener("br-explain", onExplain); };
+  }, []);
   const replay = () => narration && say([...narration.lines]);
   const muteButton = (
     <button className="bot-icon" onClick={toggleMute} aria-pressed={muted} aria-label={muted ? "Unmute voice" : "Mute voice"} title={muted ? "Unmute voice" : "Mute voice"}>{muted ? "🔇" : "🔊"}</button>
@@ -168,15 +214,18 @@ export default function Companion(w: Workflow) {
 
   return (
     <>
-      <aside className={`companion ${mode} ${open ? "open" : "min"}`} aria-label="Scout, your companion"
+      {slot && showPill && createPortal(
+        <button ref={openButton} className="scout-pill" onClick={() => toggle(!open)} aria-expanded={open} aria-controls="scout-panel">
+          <i aria-hidden="true" /><span aria-hidden="true">🤖</span><b>Ask Scout</b><span className="scout-status">• {w.busy ? "Reading" : failed ? "Check message" : "Ready"}</span>
+        </button>, slot)}
+      <aside id="scout-panel" className={`companion ${mode} ${open ? "open" : "closed"} ${lit ? "lit" : ""}`} aria-label="Scout, your companion"
         onKeyDown={(e) => { if (e.key === "Escape" && open) toggle(false); }}>
         <header>
           <div><b>Scout</b><span className="bot-where">{SECTION_NAMES[section]}</span></div>
-          <button ref={minButton} className="bot-icon" onClick={() => toggle(false)} aria-label="Minimise companion" title="Minimise">–</button>
+          <button ref={minButton} className="bot-icon" onClick={() => toggle(false)} aria-label="Close Scout" title="Close">×</button>
         </header>
         <div className="bot-slot">
           <Robot state={state} />
-          <button ref={openButton} className="bot-open" onClick={() => toggle(true)} aria-label="Expand companion" title="Expand companion" />
         </div>
         <div className="bot-body">
           {/* Screen readers stay quiet while the robot itself is speaking. */}
@@ -204,7 +253,7 @@ export default function Companion(w: Workflow) {
               )}
               <div className="bot-chips">{CHIPS.map((c) => { const label = c.replace("{r}", String(w.ready)); return <button key={c} className="chip" onClick={() => ask(label)}>{label}</button>; })}</div>
               <form className="bot-input" onSubmit={(e) => { e.preventDefault(); ask(draft); }}>
-                <input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={140} placeholder="Ask about budget, scope, risk…" aria-label="Ask about this brief" />
+                <input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={140} placeholder="Ask Scout about budget, timeline, scope, or risks..." aria-label="Ask about this brief" />
                 <button type="submit" className="primary" aria-label="Ask" disabled={!draft.trim()}>↑</button>
               </form>
             </div>

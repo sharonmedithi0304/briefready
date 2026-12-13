@@ -58,8 +58,8 @@ function Cube({ block, index, total, active, still, pick, hover }: {
     <group ref={ref} position={[x, y + (still ? 0 : 3 + index * 0.4), 0]}>
       <mesh geometry={geometry}
         onClick={(e) => { e.stopPropagation(); pick?.(block.id); }}
-        onPointerOver={(e) => { e.stopPropagation(); hover(`${block.title}: ${block.status}`); }}
-        onPointerOut={() => hover("")}>
+        onPointerOver={(e) => { e.stopPropagation(); hover(`${block.title}: ${block.status}`); dispatchEvent(new CustomEvent("br-explain", { detail: { id: block.id, hover: true } })); }}
+        onPointerOut={() => { hover(""); dispatchEvent(new CustomEvent("br-explain", { detail: { id: "", hover: true } })); }}>
         <meshStandardMaterial color={color} roughness={0.35} metalness={0.15}
           transparent opacity={block.status === "confirmed" ? 1 : block.status === "unclear" ? 0.45 : 0.06}
           emissive={color} emissiveIntensity={active ? 0.55 : 0.12} depthWrite={block.status === "confirmed"} />

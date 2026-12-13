@@ -43,6 +43,18 @@ function aboutPoint(p: Point): Reply {
   return { lines, cites };
 }
 
+/** One risk alert or one brief point, by id, using only the engine's own wording and verified quotes. */
+export function explainTarget(id: string, w: Workflow): { q: string; r: Reply } | null {
+  const alert = w.alerts.find((a) => a.id === id);
+  if (alert) {
+    const cites = w.points.filter((p) => alert.categories.includes(p.category) && p.status !== "missing")
+      .map(quoteOf).filter((c): c is Cite => !!c).slice(0, 3);
+    return { q: `Explain: ${alert.title}`, r: { lines: [alert.detail, `Risk: ${alert.severity}.`, `Next step: ${alert.action}`], cites } };
+  }
+  const point = w.points.find((p) => p.id === id);
+  return point ? { q: `Explain: ${point.title}`, r: aboutPoint(point) } : null;
+}
+
 export function answer(question: string, w: Workflow): Reply {
   const q = ` ${question.toLowerCase().replace(/[?!.]+$/g, "")} `;
   if (!w.points.length) return { lines: ["There is no analysed brief yet.", "Pick a sample or paste a request, then ask me about it."], cites: [] };

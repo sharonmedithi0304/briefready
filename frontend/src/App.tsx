@@ -252,9 +252,10 @@ export default function App() {
     <>
       <Particles />
       {/* Outside the screen switch, so it stays mounted across every view. */}
-      <Companion screen={screen} busy={busy} error={error} warning={result?.warning ?? ""} text={text} source={result ? source : ""} points={points} ready={ready} />
+      <Companion screen={screen} busy={busy} error={error} warning={result?.warning ?? ""} text={text} source={result ? source : ""} points={points} ready={ready} alerts={compoundRisks} />
       <nav>
         <b className="brand" onClick={() => { setShowDashboard(false); scrollTo(0, 0); }}>Brief<span>Ready</span></b>
+        <span id="scout-slot" />
         {result
           ? <div className="row tight">
               <button className={`ghost ${showDashboard ? "on" : ""}`} aria-pressed={showDashboard}
@@ -369,6 +370,7 @@ export default function App() {
                       </div>
                       <p>{cr.detail}</p>
                       <small>{cr.action}</small>
+                      <button className="ghost tight-btn" onClick={() => explainInScout(cr.id)}>Explain this</button>
                       {target && <button className="ghost tight-btn" onClick={() => focus(target.id)}>Inspect {target.title} →</button>}
                     </article>
                   );
@@ -414,6 +416,8 @@ export default function App() {
     </>
   );
 }
+
+const explainInScout = (id: string) => dispatchEvent(new CustomEvent("br-explain", { detail: { id } }));
 
 /** The original sentences containing the quotes, so short quotes keep their meaning. */
 function sentences(text: string, spans: [number, number][]) {

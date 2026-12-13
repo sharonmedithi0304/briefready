@@ -1,11 +1,11 @@
-import { resolved, type Point } from "../model";
+import { resolved, type CompoundRisk, type Point } from "../model";
 
 export type Screen = "landing" | "dashboard" | "worlds" | "evidence" | "board" | "compare" | "radar";
 export type Section = "dashboard" | "input" | "classification" | "analysis" | "results";
 
 export interface Workflow {
   screen: Screen; busy: boolean; error: string; warning: string;
-  text: string; source: string; points: Point[]; ready: number;
+  text: string; source: string; points: Point[]; ready: number; alerts: CompoundRisk[];
 }
 
 export const SECTION_NAMES: Record<Section, string> = {

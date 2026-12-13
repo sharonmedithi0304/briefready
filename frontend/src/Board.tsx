@@ -89,7 +89,8 @@ export default function Board({ result, points }: { result: Result; points: Poin
           <section className="panel wide">
             <h3>Top blockers to clear first</h3>
             <ol className="blockers">{profile!.top_blockers.slice(0, 4).map((t, i) => (
-              <li key={t.id}><i>{i + 1}</i><div><b>{t.title}</b><span>{t.question ?? "Needs a decision before quoting."}</span></div><em className={t.risk}>{t.risk}</em></li>))}
+              <li key={t.id}><i>{i + 1}</i><div><b>{t.title}</b><span>{t.question ?? "Needs a decision before quoting."}</span></div><em className={t.risk}>{t.risk}</em>
+                <button className="ghost tight-btn" onClick={() => dispatchEvent(new CustomEvent("br-explain", { detail: { id: t.id } }))}>Explain this</button></li>))}
             </ol>
           </section>)}
 
