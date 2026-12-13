@@ -30,9 +30,7 @@
 .orb-score.safe { border-color:var(--ok); color:var(--ok); }
 .zzz { position:absolute; right:6px; top:0; font-size:.78rem; font-weight:700; color:#8f9ae3; animation:zzz 2.4s ease-in-out infinite; }
 @keyframes zzz { 50% { transform:translateY(-6px); opacity:.45; } }
-.buddy-card { position:absolute; }
-.card-up .buddy-card { bottom:calc(100% + 6px); } .card-down .buddy-card { top:calc(100% + 6px); }
-.card-right .buddy-card { right:0; } .card-left .buddy-card { left:0; }
+.buddy-card { position:absolute; left:var(--cx); top:var(--cy); transition:left .5s ease,top .5s ease; }
 .chatting .buddy-card { display:none; }
 .buddy-card { width:min(250px,calc(100vw - 24px)); padding:10px 12px; border-radius:16px 16px 4px 16px; background:#111420; color:#f2f3f8; border:1px solid var(--line); box-shadow:0 12px 34px var(--shadow); font-size:.85rem; animation:scoutin .25s ease-out; }
 .buddy-card p { margin:0 0 8px; } .buddy-card .bot-controls { justify-content:flex-end; }
@@ -42,6 +40,8 @@
 .tour-light { position:fixed; z-index:7; pointer-events:none; border-radius:16px; border:2px solid #8f9ae3; box-shadow:0 0 0 200vmax #02030a9e,0 0 28px #8f9ae3aa; transition:left .35s,top .35s,width .35s,height .35s; }
 .tour-card .bot-controls { flex-wrap:nowrap !important; gap:4px; } .tour-card .bot-controls .primary { min-width:0; padding:8px 10px; } .buddy .tour-card .bot-icon { width:30px; height:32px; }
 .buddy-card.tour-card { width:min(300px,calc(100vw - 20px)); border-radius:18px; border-color:#8f9ae366; }
+.bot-voice { display:flex; align-items:center; gap:6px; font-size:.72rem; color:var(--muted); }
+.bot-voice select { flex:1; min-width:0; padding:5px 8px; border-radius:8px; border:1px solid var(--line); background:var(--field); color:var(--text); font:inherit; }
 .tour-tag { display:block; margin-bottom:4px; font-size:.66rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:#8f9ae3; }
 .tour-head { display:flex; justify-content:space-between; align-items:baseline; gap:8px; } .tour-head b { font-family:"Space Grotesk",system-ui,sans-serif; } .tour-head small { color:var(--muted); }
 .tour-bar { height:4px; margin:6px 0 8px; border-radius:2px; background:var(--line); } .tour-bar i { display:block; height:100%; border-radius:2px; background:#8f9ae3; transition:width .35s; }

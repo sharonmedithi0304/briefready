@@ -4,7 +4,7 @@ import { useFloat } from "./float";
 import { phaseTalk, STEPS_TALK, XRAY_TALK, type Spot } from "./guide";
 import { answer, CHIPS, explainTarget, type Reply } from "./ask";
 import { explain, INTROS, SECTION_NAMES, sectionOf, type Section, type Workflow } from "./context";
-import { useNarrator } from "./narrator";
+import { chooseVoice, chosenVoice, useNarrator, useVoices } from "./narrator";
 import { adopted, analysed, SCRIPT } from "./script";
 import { STATES, type RobotState } from "./states";
 import { useTour, type TourApp } from "./useTour";
@@ -82,6 +82,9 @@ export default function Companion({ go, demo, ...w }: Workflow & TourApp) {
   const [listening, setListening] = useState(false); // the request box is taking dictation
   const voice = useNarrator(SCRIPT.welcome, muted || listening);
   const { narration, talking, say, add, stop } = voice;
+
+  const voices = useVoices();
+  const [voiceName, setVoiceName] = useState(chosenVoice);
 
   function toggleMute() {
     setMuted(!muted);
@@ -212,6 +215,7 @@ export default function Companion({ go, demo, ...w }: Workflow & TourApp) {
 
   // Landing sections are explained as they come into view; the robot flies from item to item.
   const [phase, setPhase] = useState(-1);
+  const [scene, setScene] = useState(-1); // which part of the opening story is on screen
   const spots = useRef(new Map<string, Spot>());
   const tell = (talk: { lines: string[]; spots: Spot[] }) => {
     talk.lines.forEach((line, i) => spots.current.set(line, talk.spots[i]));
@@ -229,13 +233,19 @@ export default function Companion({ go, demo, ...w }: Workflow & TourApp) {
       if (el) io.observe(el);
       return io;
     });
+    const onScene = (e: Event) => {
+      const { step, title, text } = (e as CustomEvent<{ step: number; title: string; text: string }>).detail;
+      setScene(step);
+      if (step > 0 && !busy()) tell({ lines: [`${title}. ${text}`], spots: [{ sel: ".crew-cap", side: "above" }] });
+    };
+    addEventListener("br-scene", onScene);
     const onPhase = (e: Event) => {
       const step = (e as CustomEvent<number>).detail;
       setPhase(step);
       if (step >= 0 && !busy()) tell(phaseTalk(step));
     };
     addEventListener("br-phase", onPhase);
-    return () => { setPhase(-1); watch.forEach((io) => io.disconnect()); removeEventListener("br-phase", onPhase); };
+    return () => { setPhase(-1); setScene(-1); watch.forEach((io) => io.disconnect()); removeEventListener("br-phase", onPhase); removeEventListener("br-scene", onScene); };
   }, [w.screen]);
 
   // The line being spoken decides where the robot is.
@@ -245,8 +255,10 @@ export default function Companion({ go, demo, ...w }: Workflow & TourApp) {
     ? tour.stopAt.spots?.[at] ?? { sel: tour.stopAt.target.find((t) => document.querySelector(t)) ?? tour.stopAt.target[0] }
     : talking && line && spots.current.has(line) ? spots.current.get(line)!
     : phase >= 0 ? phaseTalk(phase).spots[0] // the robot rides the Scan to Watch rail, speaking or not
+    : scene > 1 ? { sel: ".crew-cap", side: "above" as const } // and stays by the story caption
     : talking && narration!.id > 0 ? SCREEN_SPOT[w.screen] : null;
-  const place = useFloat(spot, touring ? 300 : 250, touring ? 260 : 140);
+  const cardBox = useRef<HTMLDivElement>(null);
+  const place = useFloat(spot, cardBox, touring ? 300 : 250);
 
   // Highlight it, and tap it if the page should react too.
   useEffect(() => {
@@ -284,6 +296,14 @@ export default function Companion({ go, demo, ...w }: Workflow & TourApp) {
             {narration && <div className="bot-caption" aria-label="Subtitles"><small>Subtitles</small><span>{caption}</span></div>}
             {proof && !thread.length && <div className="bot-proof"><b>✓ Verified in code</b><span>“{proof.quote}” at characters {proof.at}</span></div>}
             {playButton}
+            {voices.length > 1 && (
+              <label className="bot-voice">Voice
+                <select value={voiceName} onChange={(e) => { chooseVoice(e.target.value); setVoiceName(e.target.value); say(["Hi. This is how I sound now."]); }}>
+                  <option value="">Softest available</option>
+                  {voices.map((v) => <option key={v.name} value={v.name}>{v.name}</option>)}
+                </select>
+              </label>
+            )}
             {voice.status === "unavailable" && <small>Voice isn't available in this browser. Subtitles still work.</small>}
             {w.points.length > 0 && (
               <div className="bot-ask">
@@ -313,10 +333,10 @@ export default function Companion({ go, demo, ...w }: Workflow & TourApp) {
           </div>
         </aside>
       )}
-      <div className={`buddy ${touring ? "touring" : ""} ${open ? "chatting" : ""} ${asleep ? "asleep" : ""} card-${place.flip} card-${place.drop}`}
-        style={{ width: place.w, height: place.h, transform: `translate3d(${place.x}px,${place.y}px,0)` }}>
+      <div className={`buddy ${touring ? "touring" : ""} ${open ? "chatting" : ""} ${asleep ? "asleep" : ""}`}
+        style={{ width: place.w, height: place.h, transform: `translate3d(${place.x}px,${place.y}px,0)`, "--cx": `${place.cx}px`, "--cy": `${place.cy}px` } as React.CSSProperties}>
         {card && (
-          <div className="buddy-card tour-card" role="dialog" aria-label={`Guided tour: ${card.title}`}>
+          <div ref={cardBox} className="buddy-card tour-card" role="dialog" aria-label={`Guided tour: ${card.title}`}>
             {card.feature && <span className="tour-tag">New feature {card.feature} of 3 · {FEATURES[card.feature]}</span>}
             <div className="tour-head"><b>{card.title}</b><small>{tour.index + 1} of {tour.total}</small></div>
             <div className="tour-bar"><i style={{ width: `${progress}%` }} /></div>
@@ -333,7 +353,7 @@ export default function Companion({ go, demo, ...w }: Workflow & TourApp) {
           </div>
         )}
         {!touring && !open && ((narration && (talking || blocked)) || invite) && (
-          <div className="buddy-card" role="status" aria-label="Subtitles">
+          <div ref={cardBox} className="buddy-card" role="status" aria-label="Subtitles">
             <p>{narration && (talking || blocked) ? caption : "Want a one-minute tour?"}</p>
             <div className="bot-controls">
               {invite && <button className="primary" onClick={startTour}>Take the tour</button>}

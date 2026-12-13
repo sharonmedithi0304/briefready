@@ -4,10 +4,29 @@ import { useCallback, useEffect, useRef, useState } from "react";
 const synth: SpeechSynthesis | undefined =
   typeof window !== "undefined" && "SpeechSynthesisUtterance" in window ? window.speechSynthesis : undefined;
 
-const PREFERRED = [/(aria|jenny|neerja).*natural/i, /natural.*english|english.*natural/i, /google uk english female/i, /samantha/i, /google us english/i, /zira|heera|female/i];
+// Softest first. The "Natural" ones ship with Microsoft Edge.
+const PREFERRED = [/(ava|emma|aria|jenny|sonia|libby|neerja).*natural/i, /natural.*english|english.*natural/i, /samantha|karen|moira/i, /google us english/i, /google uk english female/i, /zira|heera|female/i];
+
+const englishVoices = () => synth?.getVoices().filter((v) => v.lang.toLowerCase().startsWith("en")) ?? [];
+export const chosenVoice = () => { try { return localStorage.getItem("br-voice-name") ?? ""; } catch { return ""; } };
+export const chooseVoice = (name: string) => { try { localStorage.setItem("br-voice-name", name); } catch { /* storage unavailable */ } };
+
+/** The device's English voices. Browsers often deliver the list a moment after the page loads. */
+export function useVoices() {
+  const [voices, setVoices] = useState(englishVoices);
+  useEffect(() => {
+    const load = () => setVoices(englishVoices());
+    load();
+    synth?.addEventListener?.("voiceschanged", load);
+    return () => synth?.removeEventListener?.("voiceschanged", load);
+  }, []);
+  return voices;
+}
 
 function friendlyVoice(): SpeechSynthesisVoice | undefined {
-  const english = synth?.getVoices().filter((v) => v.lang.toLowerCase().startsWith("en")) ?? [];
+  const english = englishVoices();
+  const chosen = english.find((v) => v.name === chosenVoice());
+  if (chosen) return chosen;
   for (const name of PREFERRED) { const found = english.find((v) => name.test(v.name)); if (found) return found; }
   return english[0];
 }
@@ -68,7 +87,7 @@ export function useNarrator(initial: string[], muted: boolean) {
         const u = new SpeechSynthesisUtterance(part);
         if (voice) { u.voice = voice; u.lang = voice.lang; }
         // Close to the voice's natural pitch: pushing it up is what made it sound harsh.
-        u.rate = 0.95; u.pitch = 1.02; u.volume = 0.85;
+        u.rate = 0.9; u.pitch = 1; u.volume = 0.7;
         u.onstart = () => { started = true; if (live) setStatus("ok"); };
         u.onend = () => { if (live && !gaveUp && i === parts.length - 1) next(); };
         u.onerror = (e) => {

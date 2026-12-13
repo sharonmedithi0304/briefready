@@ -3,7 +3,7 @@ import type { Workflow } from "./context";
 
 /** Everything the robot says on its own. Short, friendly sentences filled with live numbers. */
 export const SCRIPT = {
-  welcome: ["I'm Scout, your BriefReady inspector.", "I only point at what the client really wrote.", "Pick a sample, or paste a request."],
+  welcome: ["Hi, I'm Scout, your BriefReady inspector.", "BriefReady checks every quote and invents nothing.", "Paste a client request, and see what was never said before you quote.", "Scroll down and I'll explain each step."],
   tour: ["Starting the tour.", "Scroll or click any time to take over."],
   input: ["Here's the request box.", "Paste your client's message, then press Analyse."],
   processing: ["New message. Reading every word now."],

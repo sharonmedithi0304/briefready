@@ -73,6 +73,9 @@ const missed = (w: Workflow) => w.radar?.items.filter((i) => !i.present) ?? [];
 const RADAR = [".radar-cols > section:first-child", ".radar > .alert", ".radar-top"];
 
 const STOPS: Stop[] = [
+  { id: "start", screen: "landing", target: [".crew-hero", ".hero"], title: "Start here", pose: "greeting",
+    lines: () => ["Every quote verified. Nothing invented.", "Paste a messy client request.", "One lens checks every claim against the client's own words.", "It also shows what was never said, before you quote.",
+      "Scroll, and the story builds: read, verify, sort, then a verdict."] },
   { id: "loop", screen: "landing", target: [".station"], title: "Scan to watch", pose: "greeting",
     lines: () => PHASES.map(([title, text]) => `${title}. ${text}`),
     spots: PHASES.map((_, i): Spot => ({ sel: `.st-rail .st-node:nth-of-type(${i + 1})`, side: "between", tap: true })) },

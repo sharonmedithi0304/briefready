@@ -336,7 +336,21 @@ export default function Crew3D({ onReady }: { onReady?: () => void }) {
     };
   }, [result, sample, onReady]);
 
-  const tour = () => runTour(box.current);
+  // Tell the companion which part of the story fills the screen, so it can explain it.
+  const [inView, setInView] = useState(false);
+  useEffect(() => {
+    const el = box.current; if (!el) return;
+    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { rootMargin: "-45% 0px -45% 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  useEffect(() => {
+    const { title, text } = CAPTIONS[cap];
+    dispatchEvent(new CustomEvent("br-scene", { detail: { step: inView ? cap : -1, title, text } }));
+  }, [cap, inView]);
+
+  // Slow enough for each caption to be read out before the next one arrives.
+  const tour = () => runTour(box.current, { crewMs: 48000, stationMs: 32000 });
   const c = CAPTIONS[cap];
 
   return (

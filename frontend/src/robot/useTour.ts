@@ -75,6 +75,7 @@ export function useTour(w: Workflow, app: TourApp, narration: Narration, say: (l
     const reveal = () => {
       const el = find();
       if (!el) return;
+      if (at.id === "start") return scrollTo({ top: 0, behavior: "instant" }); // the opening screen is the top of the page
       const r = el.getBoundingClientRect();
       const space = phone() ? innerHeight * 0.5 : innerHeight;
       const top = r.height > space - 100 ? 74 : Math.max(74, (space - r.height) / 2);
