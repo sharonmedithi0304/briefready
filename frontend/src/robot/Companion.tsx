@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import Robot from "./Robot";
+import { answer, CHIPS, type Reply } from "./ask";
 import { explain, INTROS, SECTION_NAMES, sectionOf, type Section, type Workflow } from "./context";
 import { useNarrator } from "./narrator";
 import { adopted, analysed, SCRIPT } from "./script";
@@ -149,6 +150,16 @@ export default function Companion(w: Workflow) {
   const next = w.points.length ? NEXT[w.screen] : undefined;
   const goTo = (tab: string) => [...document.querySelectorAll<HTMLButtonElement>("nav button")].find((b) => b.textContent?.trim().startsWith(tab))?.click();
   const sectionAfter = (tab: string, wf: Workflow): Section => sectionOf({ ...wf, screen: ({ Evidence: "evidence", "Risk board": "board", "Client reply": "compare", Radar: "radar", Dashboard: "dashboard" } as Record<string, Workflow["screen"]>)[tab] ?? wf.screen, busy: false }, "classification");
+  const [thread, setThread] = useState<{ q: string; r: Reply }[]>([]);
+  const [draft, setDraft] = useState("");
+  const threadEnd = useRef<HTMLDivElement>(null);
+  const ask = (q: string) => {
+    const text = q.trim().slice(0, 140); if (!text) return;
+    const r = answer(text, w);
+    setThread((t) => [...t.slice(-2), { q: text, r }]); setDraft("");
+    setTimeout(() => threadEnd.current?.scrollIntoView({ block: "nearest" }), 30);
+  };
+  useEffect(() => setThread([]), [w.source]); // a different brief starts a fresh conversation
   const replay = () => narration && say([...narration.lines]);
   const muteButton = (
     <button className="bot-icon" onClick={toggleMute} aria-pressed={muted} aria-label={muted ? "Unmute voice" : "Mute voice"} title={muted ? "Unmute voice" : "Mute voice"}>{muted ? "🔇" : "🔊"}</button>
@@ -169,13 +180,35 @@ export default function Companion(w: Workflow) {
         </div>
         <div className="bot-body">
           {/* Screen readers stay quiet while the robot itself is speaking. */}
-          <div className="bot-dialogue" role="log" aria-live={muted || voice.status !== "ok" ? "polite" : "off"}>
+          <div className="bot-dialogue" hidden={thread.length > 0} role="log" aria-live={muted || voice.status !== "ok" ? "polite" : "off"}>
             {message.map((line, i) => <p key={i} className={talking && i === current ? "now" : ""}>{line}</p>)}
           </div>
-          <div className="bot-caption" aria-label="Subtitles"><small>Subtitles</small><span>{caption}</span></div>
-          {proof && <div className="bot-proof"><b>✓ Verified in code</b><span>“{proof.quote}” at characters {proof.at}</span></div>}
+          {narration && <div className="bot-caption" aria-label="Subtitles"><small>Subtitles</small><span>{caption}</span></div>}
+          {proof && !thread.length && <div className="bot-proof"><b>✓ Verified in code</b><span>“{proof.quote}” at characters {proof.at}</span></div>}
           {playButton}
           {voice.status === "unavailable" && <small>Voice isn't available in this browser. Subtitles still work.</small>}
+          {w.points.length > 0 && (
+            <div className="bot-ask">
+              {thread.length > 0 && (
+                <div className="bot-thread" role="log" aria-live="polite">
+                  {thread.map((t, i) => (
+                    <div key={i} className="bot-qa">
+                      <p className="q">{t.q}</p>
+                      {t.r.lines.map((l, j) => <p key={j} className="a">{l}</p>)}
+                      {t.r.cites.map((ci, j) => <span key={j} className="cite">“{ci.quote}” · {ci.at}</span>)}
+                      {t.r.copy && <button className="ghost bot-copy" onClick={() => navigator.clipboard?.writeText(t.r.copy!)}>Copy draft</button>}
+                    </div>
+                  ))}
+                  <div ref={threadEnd} />
+                </div>
+              )}
+              <div className="bot-chips">{CHIPS.map((c) => { const label = c.replace("{r}", String(w.ready)); return <button key={c} className="chip" onClick={() => ask(label)}>{label}</button>; })}</div>
+              <form className="bot-input" onSubmit={(e) => { e.preventDefault(); ask(draft); }}>
+                <input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={140} placeholder="Ask about budget, scope, risk…" aria-label="Ask about this brief" />
+                <button type="submit" className="primary" aria-label="Ask" disabled={!draft.trim()}>↑</button>
+              </form>
+            </div>
+          )}
           {next && <button className="ghost bot-next" onClick={() => { goTo(next.tab); say(explain(sectionAfter(next.tab, w), w)); }}>Next: {next.label} →</button>}
           <div className="bot-controls">
             <button className="primary" onClick={() => say(explain(section, w))}>Explain this</button>
