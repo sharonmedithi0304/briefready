@@ -1,98 +1,211 @@
-# BriefReady
+BriefReady
 
-Paste a client request and get an editable brief. Every quote is checked against the original text; anything unsettled reads **To be confirmed**.
+Stop quoting blind. Proof, not promises.
 
-Team Stack Smugglers: Medithi Sharon, Narendira Kumar S V,Vakapalli Sathvika.
+Turn messy English & Hinglish client messages into deterministic, evidence-verified project briefs—before you send a quote.
 
-## Run locally
-Backend:
+Why BriefReady?
 
-    cd backend
-    python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
-    pip install -r requirements.txt
-    export GEMINI_API_KEY=your_key                      # PowerShell: $env:GEMINI_API_KEY="your_key"
-    uvicorn app.main:app --reload
+Freelancers lose hours—and entire project margins—quoting on vague WhatsApp and email requests like "need a modern website ASAP, jaldi batao".
 
-Frontend:
+Most AI tools summarize those messages and hallucinate certainty. BriefReady flips the model:
 
-    cd frontend
-    npm install
-    npm run dev
+The AI never decides what is Confirmed.
 
-Tests: `cd backend && python -m pytest`
+Gemini only proposes candidate quotes in strict JSON. Deterministic Python code verifies exact Unicode character spans in the client's original text, discards anything invented, and scores scope risk against a published rubric.
 
-## Deploy
-- **Render** (root `backend`): build `pip install -r requirements.txt`; start `uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'`; set `GEMINI_API_KEY`, `GEMINI_MODEL`, `ALLOWED_ORIGINS` (your Vercel URL), and for client confirmation links `SUPABASE_URL` (base URL, no `/rest/v1`) and `SUPABASE_SERVICE_KEY`. Run `backend/supabase.sql` once in the Supabase SQL editor. Without Supabase, links use temporary local storage and the app says so.
-- **Vercel** (root `frontend`): set `VITE_API_URL` (your Render URL).
+What It Does
 
-## How it works
-Gemini proposes candidates → code verifies each quote → rules assign status and risk → a completeness check adds Missing items. Without a key, a limited keyword mode runs and says so.
+Core Verification Engine
 
-Risk = scope impact + unverifiability + pricing dependency (each 1–3): High ≥ 7, Medium 5–6, Low ≤ 4. See `backend/app/rules.py`.
+Deterministic Brief Extraction: Paste any client message and get an editable brief where every claim is labelled Confirmed, Unclear, or Missing.
 
-## Architecture
-```
-Client message
-   |
-   v
-React + Vite (Vercel) --POST /api/analyze--> FastAPI (Render)
-                                                |
-              Gemini proposes candidate quotes  |  (schema-constrained JSON, model fallback)
-                                                v
-                        verify.py: does each quote exist in the original text?
-                          yes -> kept, with exact character span
-                          no  -> discarded and reported to the user
-                                                v
-                        rules.py / engine.py: status + risk decided in code
-                                                v
-                        completeness check -> Missing items, price-ask detection,
-                        compound risks, readiness score
-```
-Other endpoints: `/api/verify` (the Proof panel), `/api/risk-review` (live re-score as answers change), `/api/rubric`, `/api/health`.
+Exact-Span Evidence Verification: Every Confirmed claim carries a verbatim quote with exact character spans (verify.py). Fabricated AI quotes are automatically discarded and reported.
 
-## Round 3 improvements
-Three improvements, all deterministic and covered by tests (`cd backend && pytest`, 54 passing).
+English & Hinglish Vague-Term Flags: Catches ambiguous phrasing like "modern", "ASAP", and "jaldi".
 
-**1. Contradiction and scope-change detection across versions** (`app/changes.py`, `POST /api/compare-versions`, Versions panel). Paste a later client message and it is compared with the first one: deadline moved earlier or later, page count up or down, budget changed, features added or dropped. A verdict is returned (No changes, Changes found, Scope creep warning), every change cites the old and new quote, and scope-creep changes trigger a "re-quote needed" warning. No AI decides the verdict.
+Budget vs. Price-Ask Guardrail: Never mistakes "how much will this cost?" for a confirmed client budget.
 
-**2. Project-type omission radar** (`app/radar.py`, `POST /api/radar`, Radar tab). The request is classified (website, mobile app, dashboard, e-commerce, branding and others) and checked against what that kind of project usually needs: content, hosting, payment, admin access and similar. Items the client never mentioned are listed with a severity and a ready-to-send question. Items the client did mention show the quote that proves it.
+Published Risk Rubric & Compound Alerts: Scores risk transparently via /api/rubric and flags compound risks when multiple gaps collide.
 
-**3. Shareable client confirmation page** (`app/threads.py`, `/api/threads`, Client link and Check replies). The freelancer turns the ranked open questions into a private link. The client opens it with no account, answers, and the freelancer presses Check replies to see Answered, Hedged and Open counts and the readiness score rise. Answers are stored in Postgres (Supabase) with two random tokens: a public link id for the client and a separate owner key (sent as `X-Owner-Key`) for the freelancer. Links expire after 7 days. Row-level security is on and the table has no public policy, so it can only be reached through our backend.
+Quote-Readiness Verdict: Outputs a quantitative score and a clear call: Do not quote blind, Clarify before quoting, or Safe to quote.
 
-**Evaluation.** Hand-labelled sets in `backend/eval` (run `python -m eval.run_eval`): vague terms precision/recall 1.00 on 20 requests, radar project-type accuracy 1.00 and high-missing precision/recall 1.00 on 24 requests, version changes precision/recall 1.00 and scope-creep accuracy 1.00 on 20 pairs. These sets were written by the team, so they show regression safety, not generalisation. CI fails if a metric drops below 0.90.
+Ranked Client Questions & Verifier Stress-Test: Prioritizes clarifying questions by risk and includes a "Proof, not promises" checker where you can try to fool the verifier.
 
-**Landing page.** A single WebGL scene (Three.js) shows a lens verifying a client message, claims sorting into Confirmed, Unclear and Missing, and a block tower where hollow blocks are what the client never said. Click a hollow block to answer it and watch it solidify. Mobile, reduced-motion and no-WebGL visitors get a 2D version. Status colours are the same everywhere: green Confirmed, coral Unclear, amber Missing. The request box accepts dictation (browser speech recognition; the words land in the box for review and nothing is submitted automatically).
+Voice Dictation (Human-in-the-Loop): Dictate directly into the request box with a mandatory review step and no auto-submit.
 
-**Data handling in Round 3.** Request text is not stored by our server. Only client answers on a confirmation link are stored, for 7 days, with the question list and a title. Secrets (`GEMINI_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`) live only in Render environment variables. If Postgres is unavailable the app falls back to temporary storage and tells the user. Dictation uses the browser's own speech service.
+Zero-Downtime Keyword Fallback: Automatically switches to deterministic keyword rules if Gemini is down or rate-limited, clearly labelled on screen.
 
-## Technical decisions
-- **Fail-closed, not fail-open.** The model never decides what is "confirmed". It only suggests quotes. Code checks each one against the source text, so a hallucinated quote cannot reach the brief.
-- **Status and risk are deterministic.** The rubric is visible at `/api/rubric`, so the same input gives the same risk every time.
-- **Assumptions are never facts.** A price request is not a budget. A vague word ("quickly", "jaldi", "tight budget") is Unclear, never Confirmed.
-- **Graceful degradation.** If Gemini is unavailable, a keyword mode still runs (English and Hinglish vague terms, dates, budgets). The response says `mode: "rules"` and the UI shows a warning.
-- **Two Worlds forks are hand-written**, not AI-generated, so they are predictable. They only appear for website, app and dashboard requests. Other requests open the Evidence view.
-- **Unicode-safe spans.** Python counts code points, so the frontend uses `Array.from` to highlight the same characters.
-- **Tests.** `cd backend && pytest` (54 tests: verification, risk rubric, engine, API, offline rules, radar, version changes, client threads, injection hardening).
+Scope Protection & Client Loop
 
-## Limitations
-- A verified quote does not prove the AI chose the right category, so every label is editable.
-- Rate limiting is basic and in memory.
-- Briefs and analysis are not stored by our server. The only stored data is a client's answers on a shared confirmation link (see Round 3). Gemini's data terms apply to submitted text in AI mode.
+Scope-Change & Contradiction Detection (/api/compare-versions): Compares follow-up client messages against the original request across deadlines, page counts, budgets, and features. Shows old vs. new quotes side by side and triggers a "re-quote needed" warning when scope grows without budget or deadline changes.
 
-## Disclosures
-Gemini API for extraction. Supabase (Postgres) stores client confirmation links. Initial code base, the Round 3 backend and the landing-page 3D work were built with Claude (AI assistance), reviewed and tested by the team. Libraries: FastAPI, HTTPX, React, Vite, Three.js, React Three Fiber. Fonts: Inter and Space Grotesk (Google Fonts).
+Project-Type Omission Radar (/api/radar): Classifies the project type and audits the brief against a tailored checklist—surfacing missing deliverables with severity ratings and ready-to-send questions, plus proving quotes for covered items.
 
-## Demo samples
-The four demo samples open instantly from saved results (`frontend/src/snapshot.json`), labelled "Saved sample" in the app. They are built by `backend/tools/make_samples_snapshot.py`: the candidate quotes are written by hand, then pass through the same fail-closed pipeline as live requests (every quote verified against the text, status and risk decided by the rules). They are not live AI output. Any text you type or paste is analysed live with Gemini, falling back to keyword rules if the AI is unavailable. In the Client reply view, a category counts as answered when the client's reply contains a verified, specific quote for it.
+Shareable Client Confirmation Page (/api/threads): Turns open questions into a private Supabase-backed link clients can answer with no account. Click Check replies to see Answered, Unsure, and Open counts and watch the readiness score climb in real time.
 
-## Accuracy, limits and data handling
+Interactive Views & Experience
 
-**Measured on a hand-labelled development set** (`backend/eval/labelled.json`, 20 requests incl. Hinglish; run `python -m eval.run_eval`):
-vague-term precision 1.00, recall 1.00, budget/deadline status accuracy 1.00 in keyword-rules mode.
-Honest caveat: the set was written and tuned by the same team, so these numbers show regression safety, not generalisation. An independent set labelled by other people is still open work. CI fails if any metric drops below 0.90.
+Multi-View Workspace: Brief Dashboard, Evidence View, Risk Board, and Client Reply Loop.
 
-**Prompt injection:** client text is treated as data. The `<request>` delimiter is neutralised before the Gemini call, the model only proposes quotes, and `verify.py` rejects any quote not literally present in the client's text, so an injected instruction cannot create a Confirmed item. Covered by `tests/test_hardening.py`.
+3D Scope Tower (Structure.tsx): Visualizes brief health with solid (Confirmed), glass (Unclear), and hollow (Missing) blocks.
 
-**Data handling:** our server stores no request text. When AI mode is used, the request text is sent to the Gemini API for extraction; in keyword-rules mode nothing leaves the server. Brief history stays in the browser (localStorage, up to 20 briefs).
+Two Worlds (Worlds.tsx): Contrasts what the client pictures vs. what you would actually build across six key forks to settle before quoting.
 
-**Known limits:** free-tier cold starts and Gemini quota (a keyword fallback with a visible warning runs instead); demo samples are saved results labelled "Saved sample"; Two Worlds covers website, app and dashboard requests only; the Client reply check ignores hedged answers ("maybe", "not sure", "depends") but remains a heuristic.
+Interactive 3D Landing Scene (Landing.tsx): A live verification lens scanning a client message—click any hollow block to answer it directly. Includes a 2D fallback for mobile and non-WebGL browsers.
+
+Scout Companion (robot/): A guided companion with a narrated tour and preset Q&A that answers strictly from verified brief data.
+
+Saved Demo Samples: Pre-loaded examples (including a complete all-green Bakery sample) clearly marked as "Saved sample".
+
+Architecture & Data Flow
+
+Browser (React 18 + Vite + TypeScript + Three.js on Vercel)
+   │
+   ▼  HTTPS (strict CORS + rate limits + delimiter neutralization)
+FastAPI Backend (11 endpoints on Render)
+   ├── 1. extract.py  ──▶ Gemini (schema-constrained JSON + timeout failover + cache)
+   ├── 2. verify.py   ──▶ Exact normalized quote match + Unicode character spans
+   ├── 3. rules.py    ──▶ Deterministic status assignment (Confirmed / Unclear / Missing)
+   ├── 4. engine.py   ──▶ Completeness check, price-ask guardrail, compound risks, score
+   ├── 5. changes.py  ──▶ /api/compare-versions (rule-based scope-creep diff)
+   ├── 6. radar.py    ──▶ /api/radar (project-type omission checklist)
+   └── 7. threads.py  ──▶ /api/threads ──▶ Supabase Postgres (`threads` table, RLS on, 7-day TTL)
+
+
+Hardest Technical Problem Solved
+
+Making the AI incapable of inventing evidence while staying resilient on real-world messages. Naive exact matching breaks on curly quotes, whitespace, and casing, while Hinglish text exposes index mismatches between Python Unicode code points and JavaScript UTF-16 string indices. We solved this with normalized matching in verify.py paired with Array.from span alignment on the frontend, plus Gemini timeout failover so slow model responses never hang the UI.
+
+Security & Privacy
+
+Zero Raw-Text Retention: Client request text is never stored on the server. Only client answers submitted via confirmation links are stored, and they auto-expire after 7 days.
+
+Split-Key Thread Access: Clients receive a public link ID; freelancers authenticate with a separate X-Owner-Key header verified via constant-time comparison.
+
+Database & API Hardening: Supabase Row-Level Security (RLS) is enabled with no public policy, secrets live strictly in Render environment variables, CORS allows only the Vercel origin, and endpoints enforce rate limits, length limits, and prompt-injection delimiter neutralization.
+
+Testing & Evaluation Benchmarks
+
+Suite
+
+Command
+
+Result
+
+Backend Unit & Integration
+
+pytest (backend/tests/)
+
+57 tests passing (verifier, rubric, engine, API, keyword mode, radar, versions, threads, prompt-injection hardening)
+
+Vague Terms Eval
+
+python -m eval.run_eval
+
+1.00 precision / recall (20 requests)
+
+Radar Classification Eval
+
+python -m eval.run_eval
+
+1.00 accuracy (24 requests)
+
+Version Changes Eval
+
+python -m eval.run_eval
+
+1.00 precision / recall (20 pairs)
+
+CI Gate
+
+.github/workflows/ci.yml
+
+Fails automatically if any eval metric drops below 0.90
+
+Frontend Build & UI
+
+npm run build
+
+Strict TypeScript compile + production build + headless checks at 1500×860 and 1366×650
+
+Repository Structure
+
+briefready/
+├── backend/
+│   ├── app/
+│   │   ├── main.py          # FastAPI app (11 REST endpoints, CORS, rate limits)
+│   │   ├── extract.py       # Gemini schema-constrained extraction + failover + cache
+│   │   ├── verify.py        # Exact Unicode span quote verifier
+│   │   ├── rules.py         # Deterministic claim classification & vague-term rules
+│   │   ├── engine.py        # Risk rubric, compound alerts, quote-readiness scoring
+│   │   ├── changes.py       # Scope-change & contradiction diffing
+│   │   ├── radar.py         # Project-type omission radar
+│   │   └── threads.py       # Supabase-backed client confirmation links
+│   ├── eval/                # Labelled eval sets + run_eval.py
+│   ├── tests/               # 57 unit, integration & hardening tests
+│   └── supabase.sql         # Postgres schema & RLS setup for `threads`
+└── frontend/
+    └── src/
+        ├── Landing.tsx      # 3D verification-lens scene + 2D fallback
+        ├── Dashboard.tsx    # Brief Dashboard, Evidence view, Risk board
+        ├── Structure.tsx    # 3D Scope Tower
+        ├── Worlds.tsx       # Two Worlds (6 forks comparison)
+        ├── Versions.tsx     # Scope-change comparison panel
+        ├── Radar.tsx        # Omission radar UI
+        ├── ClientPage.tsx   # Shareable client confirmation page
+        ├── Mic.tsx          # Voice dictation with review step
+        └── robot/           # Scout companion (narrated tour + verified Q&A)
+
+
+Local Development
+
+1. Backend (FastAPI)
+
+cd backend
+python -m venv .venv
+source .venv/bin/activate  # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env       # Add GEMINI_API_KEY, SUPABASE_URL, SUPABASE_KEY, ALLOWED_ORIGINS
+uvicorn app.main:app --reload
+
+
+Run tests and evaluations:
+
+pytest
+python -m eval.run_eval
+
+
+2. Frontend (React + Vite)
+
+cd frontend
+npm install
+cp .env.example .env       # Set VITE_API_URL=http://localhost:8000
+npm run dev
+
+
+3. Supabase Setup
+
+Run backend/supabase.sql in your Supabase SQL Editor to create the threads table with Row-Level Security enabled.
+
+Known Limitations (Stated Plainly)
+
+Team-Authored Evals: Current evaluation sets verify regression safety, not real-world generalization. An independently labelled dataset is first on the roadmap.
+
+Free-Tier Constraints: Render free-tier cold starts take ~1 minute, and Gemini quota limits can trigger keyword-only fallback mode.
+
+Two Worlds Coverage: Currently supports website, app, and dashboard project types.
+
+Browser & Heuristic Limits: Voice dictation requires Chrome-class browsers; client reply classification is heuristic (hedged replies mark as Unsure).
+
+Roadmap
+
+Independent Accuracy Benchmark (Weeks 1–2): Collect 100+ real client messages from our 23 survey practitioners and label them with two outside annotators.
+
+Freelancer Accounts & Always-On Hosting (Weeks 2–4): Add Supabase Auth for account-level saved briefs and migrate off Render's free tier.
+
+Client Delivery & Digital Sign-Off (Weeks 4–6): Send confirmation links via WhatsApp/email with reminders, capture timestamped sign-off, and export signed scopes as PDF.
+
+Wider Domain & Language Coverage (Weeks 6–10): Expand Radar and Two Worlds to branding, e-commerce, and mobile, plus native Hindi and Telugu support.
+
+Assumption-Backed Pricing Helper (Later): Turn Missing and Unclear items into structured quote ranges with explicit scope assumptions.
