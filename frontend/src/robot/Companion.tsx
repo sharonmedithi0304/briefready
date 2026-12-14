@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import Robot from "./Robot";
 import { answer, CHIPS, explainTarget, type Reply } from "./ask";
 import { explain, INTROS, SECTION_NAMES, sectionOf, type Section, type Workflow } from "./context";
-import { useNarrator } from "./narrator";
+import { chooseVoice, chosenVoice, silence, useNarrator, useVoices } from "./narrator";
 import { adopted, analysed, SCRIPT } from "./script";
 import { STATES, type RobotState } from "./states";
 import { useTour, type Box, type TourApp } from "./useTour";
@@ -86,7 +86,10 @@ export default function Companion({ go, demo, hasWorlds, ...w }: Workflow & Tour
   const section = sectionOf(w, focus);
   const [muted, setMuted] = useState(savedMute);
   const [listening, setListening] = useState(false); // the request box is taking dictation
-  const voice = useNarrator(SCRIPT.welcome, muted || listening);
+  const [paused, setPaused] = useState(false); // the tour is on hold: no speech, no timers
+  const voices = useVoices();
+  const [voiceName, setVoiceName] = useState(chosenVoice);
+  const voice = useNarrator(SCRIPT.welcome, muted || listening, paused, voiceName);
   const { narration, talking, say, add, stop } = voice;
 
   function toggleMute() {
@@ -94,7 +97,7 @@ export default function Companion({ go, demo, hasWorlds, ...w }: Workflow & Tour
     try { localStorage.setItem("br-voice", muted ? "on" : "off"); } catch { /* storage unavailable */ }
   }
 
-  const tour = useTour(w, { go, demo, hasWorlds }, narration, say, stop);
+  const tour = useTour(w, { go, demo, hasWorlds }, narration, say, stop, setPaused);
   const touring = !!tour.stopAt;
   const busyTouring = useRef(touring); // while on tour, nothing else may interrupt
   busyTouring.current = touring;
@@ -221,6 +224,23 @@ export default function Companion({ go, demo, hasWorlds, ...w }: Workflow & Tour
   const playButton = blocked && <button className="primary bot-play" onClick={replay}>▶ Play voice</button>;
 
   const card = tour.stopAt;
+  const playing = tour.auto && !paused;
+  function togglePlay() {
+    if (playing) { silence(); tour.setAuto(false); setPaused(true); }
+    else { tour.setAuto(true); setPaused(false); }
+  }
+
+  // The small thought bubble above the robot: once when the corner is first quiet, then whenever it is pointed at.
+  const speaking = !!narration && (talking || blocked);
+  const quiet = !touring && !open && !speaking && !invite;
+  const [peek, setPeek] = useState(false), [hovered, setHovered] = useState(false), peeked = useRef(false);
+  useEffect(() => {
+    if (!quiet || peeked.current) return;
+    setPeek(true);
+    const timer = setTimeout(() => { peeked.current = true; setPeek(false); }, 7000);
+    return () => clearTimeout(timer);
+  }, [quiet]);
+  const thought = !touring && !open && !speaking && (hovered || (peek && quiet));
   const progress = touring ? Math.round(((tour.index + 1) / tour.total) * 100) : 0;
   return (
     <>
@@ -261,6 +281,14 @@ export default function Companion({ go, demo, hasWorlds, ...w }: Workflow & Tour
             )}
             <button className="ghost bot-next" onClick={startTour}>🧭 Take the guided tour</button>
             {next && <button className="ghost bot-next" onClick={() => { go(next.screen); say(explain(sectionOf({ ...w, screen: next.screen, busy: false }, "classification"), w)); }}>Next: {next.label} →</button>}
+            {voices.length > 1 && (
+              <label className="bot-voice">Voice
+                <select value={voiceName} onChange={(e) => { setVoiceName(e.target.value); chooseVoice(e.target.value); }}>
+                  <option value="">Sweet default</option>
+                  {voices.map((v) => <option key={v.name} value={v.name}>{v.name.replace(/^(Microsoft|Google) /, "")}</option>)}
+                </select>
+              </label>
+            )}
             <div className="bot-controls">
               <button className="primary" onClick={() => say(explain(section, w))}>Explain this</button>
               <button className="bot-icon" disabled={!narration} onClick={replay} aria-label="Replay narration" title="Replay">↻</button>
@@ -274,11 +302,11 @@ export default function Companion({ go, demo, hasWorlds, ...w }: Workflow & Tour
           <div className="buddy-card tour-card" role="dialog" aria-label={`Guided tour: ${card.title}`}>
             <div className="tour-head"><b>{card.title}</b><small>{tour.index + 1} of {tour.total}</small></div>
             <div className="tour-bar"><i style={{ width: `${progress}%` }} /></div>
-            <p aria-live={muted || voice.status !== "ok" ? "polite" : "off"}>{tour.waiting ? "Reading the sample…" : narration ? caption : card.lines(w).join(" ")}</p>
+            <p aria-live={muted || voice.status !== "ok" ? "polite" : "off"}>{tour.waiting ? "Reading the sample…" : !narration ? card.lines(w).join(" ") : paused ? narration.lines.join(" ") : caption}</p>
             <div className="bot-controls">
               <button className="bot-icon" onClick={tour.back} disabled={tour.index === 0} aria-label="Previous stop" title="Back (←)">←</button>
               <button className="primary" onClick={tour.next} disabled={tour.waiting}>{tour.index + 1 === tour.total ? "Finish" : "Next →"}</button>
-              <button className="bot-icon" onClick={() => tour.setAuto(!tour.auto)} aria-pressed={tour.auto} aria-label="Autoplay" title={tour.auto ? "Pause autoplay" : "Autoplay"}>{tour.auto ? "⏸" : "⏵"}</button>
+              <button className="bot-icon" onClick={togglePlay} aria-pressed={!playing} aria-label={playing ? "Pause the tour" : "Resume the tour"} title={playing ? "Pause" : "Resume"}>{playing ? "❚❚" : "▶"}</button>
               <button className="bot-icon" onClick={tour.replay} aria-label="Replay this stop" title="Replay">↻</button>
               {muteButton}
               <button className="bot-icon" onClick={() => tour.end()} aria-label="Exit tour" title="Exit (Esc)">×</button>
@@ -296,9 +324,10 @@ export default function Companion({ go, demo, hasWorlds, ...w }: Workflow & Tour
             </div>
           </div>
         )}
-        <button ref={orb} className={`orb ${lit ? "lit" : ""}`} onClick={() => (touring ? tour.next() : toggle(!open))}
+        {thought && <div className="scout-thought" aria-hidden="true">I'm Scout, your AI assistant</div>}
+        <button ref={orb} onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)} onFocus={() => setHovered(true)} onBlur={() => setHovered(false)} className={`orb ${lit ? "lit" : ""}`} onClick={() => (touring ? tour.next() : toggle(!open))}
           aria-label={touring ? "Next tour stop" : open ? "Close Scout" : "Ask Scout"} aria-expanded={open} title={touring ? "Next" : "Ask Scout"}>
-          <Robot state={state} portrait={!touring} talking={talking && !muted} asleep={asleep} />
+          <Robot state={state} portrait={!touring} talking={talking && !muted && !paused} asleep={asleep} />
           {asleep && <span className="zzz" aria-hidden="true">z z z</span>}
           {w.points.length > 0 && !touring && <span className={`orb-score ${w.ready >= 85 ? "safe" : ""}`} aria-label={`${w.ready}% ready`}>{w.ready}%</span>}
         </button>

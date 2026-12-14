@@ -10,7 +10,7 @@ const phone = () => innerWidth < 760;
 const TAKEN_OVER = ["You've got the wheel.", "Press the tour button whenever you want me back."];
 
 /** Runs the tour: moves the app between screens, scrolls to each target and tracks where it is. */
-export function useTour(w: Workflow, app: TourApp, narration: Narration, say: (lines: string[]) => void, stop: () => void) {
+export function useTour(w: Workflow, app: TourApp, narration: Narration, say: (lines: string[]) => void, stop: () => void, hold: (paused: boolean) => void) {
   const [tour, setTour] = useState<{ stops: Stop[]; at: number; visit: number } | null>(null);
   const [acting, setActing] = useState(false); // the robot still has a button to press at this stop
   const visits = useRef(0);
@@ -29,8 +29,8 @@ export function useTour(w: Workflow, app: TourApp, narration: Narration, say: (l
     setActing(!!s.act && (s.act.when?.(wf) ?? true));
     say(spoken.current);
   }
-  const start = () => { setAuto(true); visit(stopsFor(!!w.points.length, app.hasWorlds), 0); };
-  const end = (farewell?: string[]) => { setTour(null); setBox(null); setWaiting(false); if (farewell) say(farewell); else stop(); };
+  const start = () => { setAuto(true); hold(false); visit(stopsFor(!!w.points.length, app.hasWorlds), 0); };
+  const end = (farewell?: string[]) => { setTour(null); setBox(null); setWaiting(false); hold(false); if (farewell) say(farewell); else stop(); };
   const back = () => { if (tour && tour.at > 0) { setAuto(false); visit(tour.stops, tour.at - 1); } };
   const next = () => {
     if (!tour || !at || waiting) return;

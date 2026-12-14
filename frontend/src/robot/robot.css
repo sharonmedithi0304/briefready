@@ -80,3 +80,12 @@ body:has(.crew-ask) .companion,body:has(.crew-ask) .buddy:not(.touring) { displa
 .buddy-card button { white-space:nowrap; }
 .buddy-card .bot-controls { flex-wrap:wrap; }
 @media (max-width:760px) { .buddy.touring .tour-card .bot-controls { flex-wrap:nowrap; gap:4px; } .buddy.touring .tour-card .bot-icon { width:28px; height:30px; } .buddy.touring .tour-card .primary { padding:6px 8px; min-width:0; } .buddy.touring .orb { width:72px; } }
+
+.bot-voice { display:flex; align-items:center; gap:8px; font-size:.72rem; color:var(--muted); }
+.bot-voice select { flex:1; min-width:0; padding:5px 8px; border-radius:8px; border:1px solid var(--line); background:var(--field); color:var(--text); font:inherit; }
+
+/* A small thought bubble above the robot. It only labels the robot and never speaks. */
+.scout-thought { position:relative; margin:0 6px 14px 0; max-width:210px; padding:8px 12px; border-radius:18px; background:var(--pop); border:1px solid var(--glass-line,var(--line)); box-shadow:0 10px 26px var(--shadow); font-size:.8rem; line-height:1.3; color:var(--text); animation:scoutin .3s ease-out; pointer-events:none; }
+.scout-thought::before,.scout-thought::after { content:""; position:absolute; border-radius:50%; background:var(--pop); border:1px solid var(--glass-line,var(--line)); }
+.scout-thought::before { width:11px; height:11px; right:34px; bottom:-14px; }
+.scout-thought::after { width:6px; height:6px; right:26px; bottom:-24px; }
