@@ -25,13 +25,14 @@ export function useTour(w: Workflow, app: TourApp, narration: Narration, say: (l
     if (wf.screen !== s.screen) app.go(s.screen);
     spoken.current = s.lines(wf);
     setBox(null);
+    hold(false);
     setTour({ stops, at: index, visit: ++visits.current });
     setActing(!!s.act && (s.act.when?.(wf) ?? true));
     say(spoken.current);
   }
   const start = () => { setAuto(true); hold(false); visit(stopsFor(!!w.points.length, app.hasWorlds), 0); };
   const end = (farewell?: string[]) => { setTour(null); setBox(null); setWaiting(false); hold(false); if (farewell) say(farewell); else stop(); };
-  const back = () => { if (tour && tour.at > 0) { setAuto(false); visit(tour.stops, tour.at - 1); } };
+  const back = () => { if (tour && tour.at > 0) { visit(tour.stops, tour.at - 1); } };
   const next = () => {
     if (!tour || !at || waiting) return;
     if (at.demo && !w.points.length) { setWaiting(true); app.demo(); return; }
