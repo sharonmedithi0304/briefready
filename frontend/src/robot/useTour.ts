@@ -11,7 +11,9 @@ const TAKEN_OVER = ["You've got the wheel.", "Press the tour button whenever you
 
 /** Runs the tour: moves the app between screens, scrolls to each target and tracks where it is. */
 export function useTour(w: Workflow, app: TourApp, narration: Narration, say: (lines: string[]) => void, stop: () => void) {
-  const [tour, setTour] = useState<{ stops: Stop[]; at: number } | null>(null);
+  const [tour, setTour] = useState<{ stops: Stop[]; at: number; visit: number } | null>(null);
+  const [acting, setActing] = useState(false); // the robot still has a button to press at this stop
+  const visits = useRef(0);
   const [auto, setAuto] = useState(true);
   const [box, setBox] = useState<Box | null>(null);
   const [waiting, setWaiting] = useState(false); // the sample is being analysed
@@ -23,7 +25,8 @@ export function useTour(w: Workflow, app: TourApp, narration: Narration, say: (l
     if (wf.screen !== s.screen) app.go(s.screen);
     spoken.current = s.lines(wf);
     setBox(null);
-    setTour({ stops, at: index });
+    setTour({ stops, at: index, visit: ++visits.current });
+    setActing(!!s.act && (s.act.when?.(wf) ?? true));
     say(spoken.current);
   }
   const start = () => { setAuto(true); visit(stopsFor(!!w.points.length, app.hasWorlds), 0); };
@@ -54,10 +57,28 @@ export function useTour(w: Workflow, app: TourApp, narration: Narration, say: (l
     if (moved && at && !waiting && w.screen !== at.screen) end(TAKEN_OVER);
   }, [w.screen]);
 
-  // Autoplay moves on once the lines are finished. It never presses the sample button for you.
   const finished = !!narration && narration.lines === spoken.current && narration.at >= narration.lines.length;
+
+  // Once the first lines are said, press the stop's button and talk about what really happened.
   useEffect(() => {
-    if (!tour || !auto || !finished || (at?.demo && !w.points.length)) return;
+    const act = at?.act;
+    if (!acting || !finished || !act) return;
+    document.querySelector<HTMLButtonElement>(act.press)?.click();
+    const since = Date.now();
+    const timer = setInterval(() => {
+      const lines = act.result() ?? (Date.now() - since > 20_000 ? act.slow : null);
+      if (!lines) return;
+      clearInterval(timer);
+      spoken.current = lines;
+      say(lines);
+      setActing(false);
+    }, 250);
+    return () => clearInterval(timer);
+  }, [acting, finished, tour?.visit]);
+
+  // Autoplay moves on once the lines are finished. It never presses the sample button for you.
+  useEffect(() => {
+    if (!tour || !auto || !finished || acting || (at?.demo && !w.points.length)) return;
     const timer = setTimeout(next, 900);
     return () => clearTimeout(timer);
   }, [finished, auto, tour?.at]);
@@ -77,7 +98,9 @@ export function useTour(w: Workflow, app: TourApp, narration: Narration, say: (l
       if (!el || at.target === "main") return;
       const r = el.getBoundingClientRect();
       const space = phone() ? innerHeight * 0.5 : innerHeight;
-      const top = r.height > space - 100 ? 74 : Math.max(74, (space - r.height) / 2);
+      // Wide panels sit near the top, so that the robot fits underneath instead of on top of them.
+      const under = !phone() && r.width > innerWidth - 660 && r.height + 420 <= innerHeight;
+      const top = under || r.height > space - 100 ? 74 : Math.max(74, (space - r.height) / 2);
       scrollTo({ top: scrollY + r.top - top, behavior: "instant" });
     };
     const frame = requestAnimationFrame(() => { reveal(); measure(); });
@@ -88,7 +111,7 @@ export function useTour(w: Workflow, app: TourApp, narration: Narration, say: (l
       cancelAnimationFrame(frame); checks.forEach(clearTimeout);
       removeEventListener("scroll", measure); removeEventListener("resize", measure);
     };
-  }, [at?.id]);
+  }, [at?.id, acting]); // again after a button press, because the panel has grown
 
   // Arrow keys step through the tour and Escape leaves it, unless the user is typing.
   const keys = useRef({ next, back, end });

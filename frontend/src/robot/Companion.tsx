@@ -25,7 +25,10 @@ function placement(box: Box | null): React.CSSProperties | undefined {
   const right = box.x + box.w + gap, left = box.x - width - gap;
   const x = right + width <= innerWidth - 8 ? right : left >= 8 ? left
     : box.x + box.w / 2 > innerWidth / 2 ? 16 : innerWidth - width - 16;
-  const y = Math.max(68, Math.min(innerHeight - height - 10, box.y + box.h / 2 - height / 2));
+  // A wide target leaves no room at the side, so go underneath it when there is space there.
+  const beside = right + width <= innerWidth - 8 || left >= 8;
+  const under = !beside && box.y + box.h + height <= innerHeight;
+  const y = under ? box.y + box.h : Math.max(68, Math.min(innerHeight - height - 10, box.y + box.h / 2 - height / 2));
   return { left: x, top: y, right: "auto", bottom: "auto" };
 }
 
@@ -285,7 +288,7 @@ export default function Companion({ go, demo, hasWorlds, ...w }: Workflow & Tour
         )}
         {!touring && !open && ((narration && (talking || blocked)) || invite) && (
           <div className="buddy-card" role="status" aria-label="Subtitles">
-            <p>{narration && (talking || blocked) ? caption : "Want a one-minute tour?"}</p>
+            <p>{narration && (talking || blocked) ? caption : "Want a quick tour?"}</p>
             <div className="bot-controls">
               {invite && <button className="primary" onClick={startTour}>Take the tour</button>}
               {playButton}{muteButton}

@@ -41,7 +41,7 @@ export default function Share({ source, points, radar, onReply }: { source: stri
       <h3>Client confirmation link</h3>
       <p className="muted">Send the client a private link. They answer the ranked questions in their own words, and you see what is answered and what is still open.</p>
       {!saved ? (
-        <div className="row"><button className="primary" disabled={busy} onClick={create}>{busy ? "Creating…" : "Create client link"}</button></div>
+        <div className="row"><button className="primary" data-act="create-link" disabled={busy} onClick={create}>{busy ? "Creating…" : "Create client link"}</button></div>
       ) : (
         <>
           <div className="linkbox"><input readOnly value={url} aria-label="Client link" onFocus={(e) => e.currentTarget.select()} /><button className="ghost" onClick={copy}>{copied ? "Copied" : "Copy"}</button></div>

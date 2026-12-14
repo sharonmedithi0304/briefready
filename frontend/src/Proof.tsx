@@ -8,6 +8,7 @@ export default function Proof({ source, discarded }: { source: string; discarded
 
   async function check(q: string) {
     setBusy(true);
+    setVerdict(null); // never leave the last answer up while the next quote is being checked
     try {
       const r = await verifyQuote(source, q);
       setVerdict(r.found ? { ok: true, text: `Verified: “${r.match}” is in the request.` }
@@ -29,8 +30,8 @@ export default function Proof({ source, discarded }: { source: string; discarded
         <button disabled={busy || !quote.trim()}>{busy ? "Checking…" : "Verify quote"}</button>
       </form>
       <div className="row tight presets">
-        <button type="button" className="ghost" onClick={() => preset("Includes online payment gateway")}>Try a claim the client never made</button>
-        <button type="button" className="ghost" onClick={() => preset(real)}>Try a real quote</button>
+        <button type="button" className="ghost" data-act="fake-claim" onClick={() => preset("Includes online payment gateway")}>Try a claim the client never made</button>
+        <button type="button" className="ghost" data-act="real-quote" onClick={() => preset(real)}>Try a real quote</button>
       </div>
       {verdict && <p role="status" className={`verdict ${verdict.ok ? "ok" : "no"}`}>{verdict.text}</p>}
       {discarded.length === 0

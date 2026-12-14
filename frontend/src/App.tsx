@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useBackButton, type Place } from "./useBackButton";
 import Board from "./Board";
 import Radar from "./Radar";
 import Particles from "./Particles";
@@ -16,6 +17,9 @@ import { kindOf } from "./forks";
 import { analyze, brief, BriefRecord, byCategory, loadHistory, SAMPLES, saveHistory, savedFor, checklist, Point, questions, resolved, Result, reviewRisk, Status, warmupServer } from "./model";
 
 const TABS = { Brief: brief, Checklist: checklist, Questions: questions };
+
+// The tour runs a sample that still has open questions, so there is something to ask the client.
+const TOUR_SAMPLE = SAMPLES.find((s) => s.name === "Gym") ?? SAMPLES[0];
 
 export default function App() {
   const [text, setText] = useState("");
@@ -44,14 +48,27 @@ export default function App() {
   useEffect(() => {
     saveHistory(history);
   }, [history]);
-  useLayoutEffect(() => {
-    if (screen === "landing") return;
-    historyReplace();
-    scrollTo({ top: 0, behavior: "instant" });
-  }, [screen]);
-  function historyReplace() {
-    globalThis.history.replaceState(null, "", location.pathname);
+
+  // Every brief shown in this visit, so the browser's Back arrow can bring it back with its answers.
+  const briefs = useRef(new Map<string, { result: Result; saved: boolean; recordId: string | null }>());
+  if (result) briefs.current.set(source, { result, saved, recordId: activeRecordId });
+
+  function restore({ screen: to, key }: Place): Place {
+    const current = result ? source : "";
+    const record = history.find((r) => r.source === key); // survives a page reload
+    const brief = briefs.current.get(key) ?? (record && { result: record.result, saved: record.saved, recordId: record.id });
+    setShowDashboard(to === "dashboard");
+    if (to === "landing" || (to !== "dashboard" && !brief)) {
+      setShowDashboard(false); setResult(null);
+      return { screen: "landing", key: "" };
+    }
+    if (to !== "dashboard") setView(to);
+    if (!brief || key === current) return { screen: to, key: current };
+    dirty.current = false;
+    setResult(brief.result); setSource(key); setText(key); setSaved(brief.saved); setActiveRecordId(brief.recordId); setActive("");
+    return { screen: to, key };
   }
+  useBackButton(screen, result ? source : "", restore);
 
   // Pre-warm the backend (e.g. Render cold start) before the user clicks Analyse.
   useEffect(() => {
@@ -256,7 +273,7 @@ export default function App() {
       <Particles />
       {/* Outside the screen switch, so it stays mounted across every view. */}
       <Companion screen={screen} busy={busy} error={error} warning={result?.warning ?? ""} text={text} source={result ? source : ""} points={points} ready={ready} alerts={compoundRisks}
-        hasWorlds={!!kind} go={go} demo={() => analyzeInput(SAMPLES[0].text)} />
+        hasWorlds={!!kind} go={go} demo={() => analyzeInput(TOUR_SAMPLE.text)} />
       <nav>
         <b className="brand" onClick={() => { setShowDashboard(false); scrollTo(0, 0); }}>Brief<span>Ready</span></b>
         {result
