@@ -1,289 +1,329 @@
-BriefReady
 
-Know which unknowns will cost you money before you quote.
+<div align="center">
 
-Every quote verified. Nothing invented. BriefReady turns messy, informal client messages into an evidence-backed project brief you can price—with verbatim proof for every displayed claim.
+# BriefReady
 
-Live App: briefready-delta.vercel.app
+### Know which unknowns will cost you money before you quote.
 
-Repository: github.com/sharonmedithi0304/briefready
+**Turn informal client messages into evidence-backed project briefs — without letting AI invent agreement.**
 
-Event: CodeAstra India 2026 · Team Stack Smugglers
+[![Live App](https://img.shields.io/badge/LIVE_APP-briefready--delta.vercel.app-10B981?style=for-the-badge&logo=vercel&logoColor=white)](https://briefready-delta.vercel.app/)
+[![Frontend](https://img.shields.io/badge/Frontend-React_%2B_Vite-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
+[![Backend](https://img.shields.io/badge/Backend-FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![Tests](https://img.shields.io/badge/Backend_Tests-54_passing-10B981?style=for-the-badge)](#testing--evaluation)
 
-Why BriefReady Exists
+[**Launch BriefReady ↗**](https://briefready-delta.vercel.app/) · [Repository](https://github.com/sharonmedithi0304/briefready)
 
-Freelancers and small teams receive project requirements through informal chat messages where critical scope, timeline, and budget details are vague or missing. Not all ambiguity carries the same cost: "modern" is a design preference that can wait until kickoff, whereas "quickly", "custom login", or uncounted pages can double engineering effort and break a flat-fee quote.
+</div>
 
-Research & directional context:
+---
 
-NaPiRE Industry Survey (228 companies): Incomplete requirements ranked as the #1 most frequently reported requirements engineering problem (Méndez Fernández et al., Empirical Software Engineering, 2017).
+## The problem is not the quote. It is everything the client forgot to say.
 
-Early Practitioner Survey (n = 23, directional sample): 22/23 respondents reported that missing requirements caused extra work, delays, or disagreements; 19/23 valued flagging missing details, exact evidence, or vague terms; 14/23 would probably or definitely use an evidence-backed brief; and 9/23 only discovered missing details after development began. (Small directional sample; not presented as representative of all freelancers.)
+A message like *"Need a modern website quickly. We'll send photos later. Can you give us a price?"* looks simple — until the page count, content ownership, deadline, budget, hosting, and definition of done become expensive assumptions.
 
-Core Engineering Principle: "Gemini Proposes. Code Decides."
+BriefReady helps freelancers and small teams inspect those unknowns **before committing to a price or scope**.
 
-A standard LLM prompt can list generic questions and silently invent client agreements. BriefReady enforces a strict architectural boundary between probabilistic AI extraction and deterministic verification:
+> [!IMPORTANT]
+> **Proof, not promises.** A claim is only `Confirmed` when its evidence can be verified against the client's original message. Anything unsupported stays `Unclear`, `Missing`, or **To be confirmed**.
 
-Candidate extraction only (Gemini API): Gemini returns schema-constrained JSON with proposed requirements and candidate quotes.
+## Product, not just a concept
 
-Fail-closed quote verification (verify.py): Deterministic Python code normalises Unicode/text and verifies every candidate quote against the raw client message using word-boundary span matching. Longest-first matching blocks confirmed sub-spans inside vague phrases (for example, "We need a custom login" cannot be promoted to "Login is confirmed"). Any unverified quote is discarded rather than displayed.
+<p align="center">
+  <img src="docs/images/evidence-workspace.png" alt="BriefReady evidence workspace" width="900" />
+</p>
 
-Deterministic risk scoring (rules.py): Ambiguity is scored in code—not by the model—across three dimensions and eight cross-category compound risk traps.
+<p align="center"><em>Evidence workspace · every displayed claim can be traced back to the source request.</em></p>
 
-Human-controlled brief: Every displayed claim either traces to a verified quote or reads "To be confirmed". Freelancers can edit classifications and brief items while readiness re-scores live.
+## What BriefReady does
 
-Live Features
+### 01 / Verify the request
 
-1. Requirement Analysis & Fail-Closed Evidence
+- Analyse English and Hinglish client messages across **10 requirement categories**.
+- Classify each item as `Confirmed`, `Unclear`, or `Missing`.
+- Attach exact source quotes and character spans to supported claims.
+- Highlight the matching source text when a requirement is selected or hovered.
+- Reject fabricated or unsupported quotes through deterministic verification.
+- Detect vague terms such as *modern*, *ASAP*, and *jaldi* using **70+ English and Hinglish triggers**.
+- Keep a price request separate from a confirmed client budget.
 
-English & Hinglish support: Analyses pasted client requests or four instant saved samples (Bakery, Gym, Hinglish, Startup) across 10 requirement categories using 70+ English and Hinglish vague-term triggers.
+### 02 / Expose the risks hiding in the brief
 
-Three-state classification: Marks every category as Confirmed, Unclear, or Missing.
+- Score ambiguity using a published, deterministic rubric.
+- Evaluate scope impact, unverifiability, and pricing dependency.
+- Surface **eight compound risk patterns**, including blind quote traps, schedule-vs-scope crunches, content blockers, and unbounded scope.
+- Prioritise clarification questions by risk instead of treating every unknown equally.
+- Show a quote-readiness verdict: `Do not quote blind`, `Clarify before quoting`, or `Safe to quote`.
 
-Interactive span tracing: Hovering or clicking any requirement highlights the exact source span in the original client message and surfaces unclaimed text.
+### 03 / Find omissions before development starts
 
-Live verifier proof ("Proof, not promises"): Lets users test any fabricated quote directly against the deterministic verifier and watch unverified claims get rejected.
+- Classify the project type and check it against a relevant requirements checklist.
+- Flag missing essentials with `High`, `Medium`, or `Low` severity.
+- Generate ready-to-send questions for each omission.
+- Show source evidence for requirements the client has already mentioned.
 
-2. Risk Intelligence & Visual Scope Exploration
+<p align="center">
+  <img src="docs/images/omission-radar.png" alt="BriefReady omission radar" width="850" />
+</p>
 
-Deterministic Risk Board: Visualises unknowns on a 3×3 scope-impact vs. pricing-dependency matrix alongside readiness and risk gauges.
+<p align="center"><em>Omission Radar · what the client did not mention can matter as much as what they did.</em></p>
 
-Two Worlds preview: Compares what the client may picture against what the developer may build across 5 decision forks for supported website, app, and dashboard requests. Nothing enters the brief until explicitly chosen.
+### 04 / Catch scope changes between messages
 
-3D Scope Tower & Landing Experience: Interactive Three.js / React Three Fiber 3D scope stack (solid = settled, glass = unclear, outline = missing) plus a scroll-driven 3D landing page with a 2D mobile fallback.
+- Compare a follow-up request with the previous version.
+- Detect changes to deadlines, page counts, budgets, and features.
+- Display old and new evidence side by side.
+- Trigger a deterministic **re-quote needed** warning when scope expands without a matching budget or deadline change.
 
-Offline deterministic Scout companion: Guides users through open blockers without requiring extra LLM calls.
+<p align="center">
+  <img src="docs/images/scope-change-detection.png" alt="BriefReady scope-change comparison" width="850" />
+</p>
 
-3. Clarification, Change Detection & Brief Management
+### 05 / Bring the client into the loop
 
-Shareable Client Confirmation Links (/api/threads): Generates a private, login-free link where clients answer prioritised pre-quote questions directly. Replies are sorted into Answered, Unsure (hedged responses), and Open, updating readiness live.
+- Generate a private, shareable client confirmation link.
+- Let clients answer prioritised questions without creating an account.
+- Store answers in Supabase with UTC timestamps.
+- Classify responses as `Answered`, `Unsure`, or `Open`.
+- Re-check the request and update the brief's readiness after client replies.
 
-Omission Radar (POST /api/radar): Classifies project type, flags missing domain essentials by High / Medium / Low severity with tailored questions, and cites verbatim quotes for already-covered items.
+<p align="center">
+  <img src="docs/images/client-reply-loop.png" alt="BriefReady client reply loop" width="850" />
+</p>
 
-Scope-Change Detection (POST /api/compare-versions): Compares request versions for deadline, page-count, budget, and feature changes, pairs old and new quotes, and fires a deterministic "re-quote needed" warning on scope creep.
+### 06 / Keep the workflow usable
 
-Client Reply Compare Loop & Brief Dashboard: Side-by-side before/after comparison (demonstrated by the saved Gym sample moving from 22% to 83% readiness as five unresolved categories are settled), browser-local dashboard supporting up to 20 briefs, one-click copy, and PDF export.
-
-Readiness indicator note: The readiness percentage (such as the saved Gym sample's 22% → 83% change) is an indicative product readiness measure reflecting unresolved requirements settled in that sample—not a guarantee that a quote is safe or a measured real-world productivity gain.
-
-Architecture & Tech Stack
-
-Layer
-
-Technology / Host
-
-Responsibility
-
-Frontend
-
-React, Vite, TypeScript, Three.js (Vercel)
-
-Scroll-driven 3D landing page (2D mobile fallback), Evidence workspace, Two Worlds, Risk Board, 3D Scope Tower, Client Reply, Radar, Dashboard, and offline Scout companion
-
-Backend API
-
-Python, FastAPI (Render)
-
-Stateless request processing, rate limiting, and deterministic core modules (verify.py, rules.py, changes.py, radar.py, threads.py)
-
-AI Extraction
-
-Google Gemini API
-
-Schema-constrained JSON candidate quote extraction only; never validates its own claims
-
-Database
-
-Supabase Postgres
-
-Persists private client confirmation links and client-written JSONB answers with UTC timestamps (threads table)
-
-Graceful Fallback
-
-Deterministic keyword engine
-
-Runs automatically with a visible limited-mode warning if the Gemini API key or database is unavailable; cold-start warm-up runs on page load
-
-Deterministic Risk Rubric & Compound Rules
-
-Each vague or unresolved requirement is scored deterministically on three 1–3 dimensions:
-
-Scope impact (1–3)
-
-Unverifiability (1–3)
-
-Pricing dependency (1–3)
-
-Risk Band
-
-Combined Score
-
-Meaning
-
-High
-
-7 or above
-
-Must clarify before quoting
-
-Medium
-
-5–6
-
-Clarify before locking scope
-
-Low
-
-4 or below
-
-Safe to refine at kickoff
-
-Eight cross-category compound risk rules:
-
-Blind quote trap
-
-Schedule vs. scope crunch
-
-Expectation mismatch
-
-Content blocker
-
-Unbounded scope
-
-Missing acceptance
-
-Budget tension
-
-Uncaptured scope
-
-Core API Endpoints
-
-Endpoint
-
-Purpose
-
-POST /analyze
-
-Runs Gemini candidate extraction (or keyword fallback), deterministic quote verification, classification, and risk scoring
-
-POST /verify
-
-Checks candidate quotes against raw client text via fail-closed Unicode/word-boundary span verification
-
-POST /risk-review
-
-Re-scores risk and readiness live after freelancer edits to classifications or the brief
-
-GET /rubric
-
-Returns the deterministic risk rubric definition
-
-POST /api/compare-versions
-
-Compares brief versions for scope creep and pairs old vs. new quotes
-
-POST /api/radar
-
-Classifies project type and flags domain-specific omissions by severity
-
-POST /api/threads
-
-Creates and manages private, 7-day-expiring client confirmation links in Supabase
-
-GET /health
-
-Health check and backend warm-up endpoint
-
-Testing & Benchmark Verification
-
-All 54 automated backend tests pass, covering quote verification, API endpoints, Hinglish span alignment, risk rules, omission radar, and scope-change detection.
-
-Evaluation Suite
-
-Sample Size
-
-Measured Result
-
-Vague-term detection
-
-20 requests
-
-Precision 1.00 / Recall 1.00
-
-Budget & deadline extraction
-
-20 requests
-
-Accuracy 1.00
-
-Omission radar
-
-24 requests
-
-Type accuracy 1.00 / High-missing P & R 1.00
-
-Scope-change detection
-
-20 version pairs
-
-Precision & Recall 1.00 / Scope-creep accuracy 1.00
-
-Methodological note: These evaluation sets were authored by the engineering team to validate deterministic correctness and regression safety; benchmarking on an independent externally labelled dataset is the planned next step. Passing tests verify engineering reliability, not real-world freelancer productivity.
-
-Privacy, Security & AI Disclosure
-
-Local brief storage: Saved briefs in the dashboard (up to 20) are retained locally in the user's browser (localStorage).
-
-Shareable client links (Supabase): Private confirmation links and client-written JSONB answers are stored in the Supabase threads table with Row-Level Security (RLS) enabled and no public policy, protected by a random public link ID, a separate owner key, and automatic 7-day link expiry.
-
-External AI processing: When Gemini candidate extraction runs, submitted request text is transmitted to the Gemini API for processing. API keys and database secrets are kept strictly server-side on Render.
-
-AI disclosure: Gemini proposes candidate quotes at runtime while deterministic code verifies every quote and decides every status and verdict. AI coding assistants (including Claude) were used during development.
-
-Local Development
-
-Prerequisites
-
-Python 3.10+
-
-Node.js 18+
-
-Optional: Gemini API key and Supabase project credentials (without them, the backend runs in deterministic limited-mode fallback with a visible warning)
-
-1. Backend (FastAPI)
-
+- Brief Dashboard with browser-local storage for up to **20 briefs**.
+- Evidence View, Risk Board, Two Worlds, Omission Radar, and Client Reply views.
+- Two Worlds preview for supported website, app, and dashboard requests.
+- Interactive 3D Scope Tower: solid blocks represent confirmed scope, glass blocks represent unclear scope, and outlined blocks represent missing scope.
+- Voice dictation with a mandatory review step before submission.
+- Offline Scout companion that answers from verified brief data without extra LLM calls.
+- One-click copy and PDF export.
+- Saved examples: Bakery, Gym, Hinglish, and Startup.
+
+## The engineering principle
+
+### Gemini proposes. Code decides.
+
+BriefReady deliberately separates probabilistic extraction from deterministic verification.
+
+```mermaid
+flowchart LR
+    A[Original client message] --> B[Gemini candidate extraction]
+    B --> C[Schema-constrained candidate quotes]
+    C --> D[Deterministic quote verifier]
+    A --> D
+    D --> E{Exact evidence found?}
+    E -->|Yes| F[Verified source span]
+    E -->|No| G[Discard unsupported claim]
+    F --> H[Rules engine]
+    G --> H
+    H --> I[Status + risk + readiness]
+    I --> J[Human review and client confirmation]
+```
+
+1. **Candidate extraction — Gemini:** produces schema-constrained JSON containing proposed requirements and candidate quotes. It does not decide whether a claim is confirmed.
+2. **Evidence verification — `verify.py`:** normalises text and checks candidate quotes against the original request using Unicode-aware matching and character spans. Unsupported quotes are rejected.
+3. **Classification — `rules.py`:** deterministic rules assign `Confirmed`, `Unclear`, or `Missing` status.
+4. **Risk evaluation — `engine.py`:** applies the published rubric and compound-risk rules in code.
+5. **Human control:** freelancers can edit the brief, review evidence, and ask the client to resolve open questions.
+
+The model can suggest a quote. **It cannot manufacture proof.**
+
+## Architecture
+
+```mermaid
+flowchart LR
+    U[Freelancer / Client] --> V[Vercel · React + Vite]
+    V -->|HTTPS| R[Render · FastAPI]
+    R -->|Candidate extraction only| G[Google Gemini API]
+    R -->|Private client links + answers| S[Supabase Postgres]
+    R -->|Verified brief + risk results| V
+```
+
+| Layer | Technology | Responsibility |
+|---|---|---|
+| Frontend | React 18, Vite, TypeScript, Three.js / React Three Fiber | Interactive workspace, evidence views, 3D landing experience, mobile fallback |
+| Backend | Python, FastAPI on Render | API, extraction orchestration, verification, rules, radar, version comparison, client threads |
+| AI extraction | Google Gemini API | Schema-constrained candidate quote extraction only |
+| Database | Supabase Postgres | Private client confirmation links and client-written answers |
+| Fallback | Deterministic keyword engine | Keeps core analysis available in visibly labelled limited mode when AI/database services are unavailable |
+| Hosting | Vercel + Render | Frontend and backend deployment |
+
+### Request lifecycle
+
+```text
+Client message
+    │
+    ▼
+FastAPI  ──► Gemini candidate extraction
+    │                    │
+    │◄──── candidate JSON┘
+    ▼
+Exact quote verification
+    ▼
+Deterministic classification + risk rules
+    ▼
+Evidence-backed brief + clarification questions
+    │
+    ├──► Scope-change comparison
+    ├──► Project-type omission radar
+    └──► Supabase client confirmation link
+```
+
+## Risk model
+
+Each vague or unresolved requirement is scored across three dimensions, each rated from **1–3**:
+
+- **Scope impact** — how much the unknown can change the work.
+- **Unverifiability** — how difficult it is to confirm what the client means.
+- **Pricing dependency** — how strongly the unknown affects estimation.
+
+| Risk band | Combined score | Interpretation |
+|---|---:|---|
+| **High** | 7+ | Must clarify before quoting |
+| **Medium** | 5–6 | Clarify before locking scope |
+| **Low** | 4 or below | Can be refined at kickoff |
+
+The engine also evaluates eight compound patterns: blind quote trap, schedule-vs-scope crunch, expectation mismatch, content blocker, unbounded scope, missing acceptance, budget tension, and uncaptured scope.
+
+## API surface
+
+The deployed FastAPI service exposes **11 endpoints**. Key documented routes include:
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `POST` | `/analyze` | Candidate extraction, evidence verification, classification, and risk scoring |
+| `POST` | `/verify` | Verify candidate quotes against original client text |
+| `POST` | `/risk-review` | Recalculate risk and readiness after edits |
+| `GET` | `/rubric` | Return the deterministic risk rubric |
+| `POST` | `/api/compare-versions` | Detect scope changes between request versions |
+| `POST` | `/api/radar` | Detect project-type omissions |
+| `POST` | `/api/threads` | Create and manage client confirmation links |
+| `GET` | `/health` | Health check and backend warm-up |
+
+## Testing & evaluation
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Automated_backend_tests-54_passing-10B981?style=for-the-badge" alt="54 automated backend tests passing" />
+  <img src="https://img.shields.io/badge/Evaluation_suites-3-7C3AED?style=for-the-badge" alt="3 evaluation suites" />
+</p>
+
+| Evaluation suite | Team-authored sample | Reported result |
+|---|---:|---:|
+| Requirement extraction (vague terms, budget, deadline) | 20 + 20 requests | Vague-term precision / recall 1.00; budget and deadline accuracy 1.00 |
+| Omission radar | 24 requests | Type accuracy 1.00; high-severity missing-item precision and recall 1.00 |
+| Scope-change detection | 20 version pairs | Precision, recall, and scope-creep accuracy 1.00 |
+
+> [!NOTE]
+> These evaluation sets were authored by the engineering team. The results demonstrate that the implemented rules behave as expected on the team's test cases; they do **not** establish independent real-world accuracy or measured freelancer productivity. An independently labelled benchmark is a planned next step.
+
+## Privacy, security & AI disclosure
+
+- **Local briefs:** dashboard briefs are stored in the user's browser using `localStorage` (up to 20 briefs).
+- **Client confirmation data:** private links and client-written answers are stored in the Supabase `threads` table with Row-Level Security enabled, a random public link ID, a separate owner key, and a 7-day expiry.
+- **External AI processing:** when Gemini extraction is used, the submitted client request text is transmitted to the Gemini API for processing.
+- **Secrets:** Gemini and database credentials are kept server-side in Render environment variables.
+- **Fallback behaviour:** if the AI key or database is unavailable, the backend uses its deterministic limited-mode fallback and indicates that state in the product.
+
+## Run locally
+
+### Prerequisites
+
+- Python 3.10+
+- Node.js 18+
+- Optional: Gemini API key and Supabase project credentials
+
+### 1. Backend
+
+```bash
 cd backend
 python -m venv .venv
-source .venv/bin/activate   # Windows: .venv\Scripts\activate
+
+# Windows
+.venv\Scripts\activate
+
+# macOS / Linux
+source .venv/bin/activate
+
 pip install -r requirements.txt
+```
 
+Create a `.env` file in the backend directory:
 
-Configure environment variables in .env:
-
+```env
 GEMINI_API_KEY=your_gemini_api_key
 SUPABASE_URL=your_supabase_url
 SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
+```
 
+Start the API and run the test suite:
 
-Run the API server and test suite:
-
+```bash
 uvicorn main:app --reload
 pytest
+```
 
+### 2. Frontend
 
-2. Frontend (React + Vite)
+In a second terminal:
 
+```bash
 cd frontend
 npm install
+```
+
+Set the API base URL in the frontend environment:
+
+```env
+VITE_API_BASE_URL=http://localhost:8000
+```
+
+Start the development server:
+
+```bash
 npm run dev
+```
 
+## Known limitations
 
-Set VITE_API_BASE_URL to point to your local FastAPI server (for example, http://localhost:8000).
+- The current evaluation sets are team-authored; independent external validation is still needed.
+- Render free-tier cold starts can delay the first backend request.
+- Gemini quota limits can trigger deterministic keyword-only fallback mode.
+- Two Worlds currently covers website, app, and dashboard project types.
+- Voice dictation depends on browser speech-recognition support.
+- Client reply classification uses heuristics to identify hedged responses as `Unsure`.
+- Readiness is an **indicative product measure**, not a guarantee that a quote is safe or a measured productivity gain.
 
-Team Stack Smugglers
+## Roadmap
 
-Medithi Sharon — Team Lead (Product direction and research)
+| Priority | Next engineering milestone | Intended outcome |
+|---|---|---|
+| `01` | Independent benchmark with 100+ real client requests and dual annotation | Measure generalisation, false confirmations, and evidence alignment beyond team-authored tests |
+| `02` | Persistent freelancer accounts and project workspaces | Move beyond browser-local brief storage and preserve project history across devices |
+| `03` | Stronger client sign-off and scope-change records | Make approvals and revisions easier to review and audit |
+| `04` | Broader project-type and multilingual coverage | Extend omission checks and improve mixed-language request handling |
+| `05` | Explainable quote ranges | Connect verified requirements, unresolved assumptions, and dependencies to transparent estimate scenarios |
 
-Vakapalli Sathvika — Frontend (UI and UX)
+*Roadmap items are planned directions, not shipped capabilities.*
 
-Narendira Kumar S V — Backend & QA (Verification pipeline, FastAPI/Supabase backend, and 54-test suite)
+## Team Stack Smugglers
+
+| Contributor | Focus |
+|---|---|
+| **Medithi Sharon** · Team Lead | Product direction and research |
+| **Vakapalli Sathvika** | Frontend, UI, and UX |
+| **Narendira Kumar S V** | Backend, verification pipeline, FastAPI / Supabase, and QA |
+
+---
+
+<div align="center">
+
+### Clarity before commitment.
+
+**BriefReady — know what you are agreeing to build before you agree to build it.**
+
+[Open the live application](https://briefready-delta.vercel.app/) · [Explore the repository](https://github.com/sharonmedithi0304/briefready)
+
+</div>
