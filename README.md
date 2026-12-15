@@ -10,7 +10,7 @@
 [![Live App](https://img.shields.io/badge/LIVE_APP-briefready--delta.vercel.app-10B981?style=for-the-badge&logo=vercel&logoColor=white)](https://briefready-delta.vercel.app/)
 [![Frontend](https://img.shields.io/badge/Frontend-React_%2B_Vite-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
 [![Backend](https://img.shields.io/badge/Backend-FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![Tests](https://img.shields.io/badge/Backend_Tests-54_passing-10B981?style=for-the-badge)](#testing--evaluation)
+[![Tests](https://img.shields.io/badge/Backend_Tests-57_passing-10B981?style=for-the-badge)](#testing--evaluation)
 
 [**Launch BriefReady ↗**](https://briefready-delta.vercel.app/) · [Repository](https://github.com/sharonmedithi0304/briefready)
 
@@ -26,14 +26,6 @@ BriefReady helps freelancers and small teams inspect those unknowns **before com
 
 > [!IMPORTANT]
 > **Proof, not promises.** A claim is only `Confirmed` when its evidence can be verified against the client's original message. Anything unsupported stays `Unclear`, `Missing`, or **To be confirmed**.
-
-## Product, not just a concept
-
-<p align="center">
-  <img src="docs/images/evidence-workspace.png" alt="BriefReady evidence workspace" width="900" />
-</p>
-
-<p align="center"><em>Evidence workspace · every displayed claim can be traced back to the source request.</em></p>
 
 ## What BriefReady does
 
@@ -62,22 +54,12 @@ BriefReady helps freelancers and small teams inspect those unknowns **before com
 - Generate ready-to-send questions for each omission.
 - Show source evidence for requirements the client has already mentioned.
 
-<p align="center">
-  <img src="docs/images/omission-radar.png" alt="BriefReady omission radar" width="850" />
-</p>
-
-<p align="center"><em>Omission Radar · what the client did not mention can matter as much as what they did.</em></p>
-
 ### 04 / Catch scope changes between messages
 
 - Compare a follow-up request with the previous version.
 - Detect changes to deadlines, page counts, budgets, and features.
 - Display old and new evidence side by side.
 - Trigger a deterministic **re-quote needed** warning when scope expands without a matching budget or deadline change.
-
-<p align="center">
-  <img src="docs/images/scope-change-detection.png" alt="BriefReady scope-change comparison" width="850" />
-</p>
 
 ### 05 / Bring the client into the loop
 
@@ -86,10 +68,6 @@ BriefReady helps freelancers and small teams inspect those unknowns **before com
 - Store answers in Supabase with UTC timestamps.
 - Classify responses as `Answered`, `Unsure`, or `Open`.
 - Re-check the request and update the brief's readiness after client replies.
-
-<p align="center">
-  <img src="docs/images/client-reply-loop.png" alt="BriefReady client reply loop" width="850" />
-</p>
 
 ### 06 / Keep the workflow usable
 
@@ -194,19 +172,19 @@ The deployed FastAPI service exposes **11 endpoints**. Key documented routes inc
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| `POST` | `/analyze` | Candidate extraction, evidence verification, classification, and risk scoring |
-| `POST` | `/verify` | Verify candidate quotes against original client text |
-| `POST` | `/risk-review` | Recalculate risk and readiness after edits |
-| `GET` | `/rubric` | Return the deterministic risk rubric |
+| `POST` | `/api/analyze` | Candidate extraction, evidence verification, classification, and risk scoring |
+| `POST` | `/api/verify` | Verify candidate quotes against original client text |
+| `POST` | `/api/risk-review` | Recalculate risk and readiness after edits |
+| `GET` | `/api/rubric` | Return the deterministic risk rubric |
 | `POST` | `/api/compare-versions` | Detect scope changes between request versions |
 | `POST` | `/api/radar` | Detect project-type omissions |
-| `POST` | `/api/threads` | Create and manage client confirmation links |
-| `GET` | `/health` | Health check and backend warm-up |
+| `POST` | `/api/threads` | Create shareable client confirmation links (paired with `GET /api/threads/{tid}`, `POST /api/threads/{tid}/answers`, and `GET /api/threads/{tid}/owner`) |
+| `GET` | `/api/health` | Health check and backend warm-up |
 
 ## Testing & evaluation
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Automated_backend_tests-54_passing-10B981?style=for-the-badge" alt="54 automated backend tests passing" />
+  <img src="https://img.shields.io/badge/Automated_backend_tests-57_passing-10B981?style=for-the-badge" alt="57 automated backend tests passing" />
   <img src="https://img.shields.io/badge/Evaluation_suites-3-7C3AED?style=for-the-badge" alt="3 evaluation suites" />
 </p>
 
@@ -233,15 +211,23 @@ The deployed FastAPI service exposes **11 endpoints**. Key documented routes inc
 
 - Python 3.10+
 - Node.js 18+
-- Optional: Gemini API key and Supabase project credentials
+- Git
+- **Optional:** Gemini API key (without it, deterministic keyword rules run cleanly offline) and Supabase project credentials (without them, local SQLite storage is used automatically)
 
-### 1. Backend
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/sharonmedithi0304/briefready.git
+cd briefready
+```
+
+### 2. Backend (`http://localhost:8000`)
 
 ```bash
 cd backend
 python -m venv .venv
 
-# Windows
+# Windows (PowerShell / CMD)
 .venv\Scripts\activate
 
 # macOS / Linux
@@ -250,34 +236,38 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Create a `.env` file in the backend directory:
+*(Optional)* Copy `backend/.env.example` to `backend/.env` if you want Gemini AI extraction or Supabase Postgres instead of local defaults:
 
 ```env
 GEMINI_API_KEY=your_gemini_api_key
+ALLOWED_ORIGINS=http://localhost:5173
+# Optional (uses local SQLite automatically when omitted; run backend/supabase.sql once if enabled):
 SUPABASE_URL=your_supabase_url
-SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
+SUPABASE_SERVICE_KEY=your_supabase_service_role_key
 ```
 
-Start the API and run the test suite:
+Run the backend test suite (optional) and start the API server:
 
 ```bash
-uvicorn main:app --reload
 pytest
+uvicorn app.main:app --reload
 ```
 
-### 2. Frontend
+Confirm the API is up at `http://localhost:8000/api/health`.
 
-In a second terminal:
+### 3. Frontend (`http://localhost:5173`)
+
+In a second terminal from the repository root:
 
 ```bash
 cd frontend
 npm install
 ```
 
-Set the API base URL in the frontend environment:
+*(Optional)* Copy `frontend/.env.example` to `frontend/.env` (`VITE_API_URL` defaults to `http://localhost:8000` automatically when omitted):
 
 ```env
-VITE_API_BASE_URL=http://localhost:8000
+VITE_API_URL=http://localhost:8000
 ```
 
 Start the development server:
@@ -285,6 +275,8 @@ Start the development server:
 ```bash
 npm run dev
 ```
+
+Open `http://localhost:5173` in your browser.
 
 ## Known limitations
 
